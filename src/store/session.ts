@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
 import { DEMO_ACCOUNTS } from '@/data/accounts'
+import { isNetworkError, useConnection } from '@/store/connection'
 import type { AppUser } from '@/types'
 
 const MOCK_KEY = 'sigaw.session.v1'
@@ -17,7 +18,8 @@ const strip = ({ password: _p, blurb: _b, ...user }: (typeof DEMO_ACCOUNTS)[numb
 
 async function loadProfile(userId: string): Promise<AppUser | null> {
   if (!supabase) return null
-  const { data } = await supabase.from('app_user').select('*').eq('user_id', userId).maybeSingle()
+  const { data, error } = await supabase.from('app_user').select('*').eq('user_id', userId).maybeSingle()
+  if (error) { if (isNetworkError(error)) throw error; return null }
   return (data as AppUser | null) ?? null
 }
 
@@ -27,9 +29,17 @@ export const useSession = create<SessionState>((set) => ({
 
   async init() {
     if (supabase) {
-      const { data } = await supabase.auth.getSession()
-      const user = data.session ? await loadProfile(data.session.user.id) : null
-      set({ user, ready: true })
+      try {
+        const { data } = await supabase.auth.getSession()
+        const user = data.session ? await loadProfile(data.session.user.id) : null
+        set({ user, ready: true })
+      } catch (e) {
+        if (!isNetworkError(e)) throw e
+        // Offline at start: fall back to a remembered demo account if there is one.
+        useConnection.getState().goOffline()
+        const match = DEMO_ACCOUNTS.find((a) => a.user_id === localStorage.getItem(MOCK_KEY))
+        set({ user: match ? strip(match) : null, ready: true })
+      }
       return
     }
     const saved = localStorage.getItem(MOCK_KEY)
@@ -39,13 +49,21 @@ export const useSession = create<SessionState>((set) => ({
 
   async signIn(email, password) {
     const clean = email.trim().toLowerCase()
-    if (supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: clean, password })
-      if (error) throw new Error('Wrong email or password. Check the demo credentials and try again.')
-      const user = await loadProfile(data.user.id)
-      if (!user) throw new Error('This account has no SIGAW profile yet. Run the seed script first.')
-      set({ user })
-      return user
+    if (supabase && useConnection.getState().mode === 'live') {
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({ email: clean, password })
+        if (error) {
+          if (isNetworkError(error)) throw error
+          throw new Error('Wrong email or password. Check the demo credentials and try again.')
+        }
+        const user = await loadProfile(data.user.id)
+        if (!user) throw new Error('This account has no SIGAW profile yet. Run the seed script first.')
+        set({ user })
+        return user
+      } catch (e) {
+        if (!isNetworkError(e)) throw e
+        useConnection.getState().goOffline() // fall through to the on-device demo accounts
+      }
     }
     const match = DEMO_ACCOUNTS.find((a) => a.email === clean && a.password === password)
     if (!match) throw new Error('Wrong email or password. Check the demo credentials and try again.')

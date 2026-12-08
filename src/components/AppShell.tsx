@@ -1,15 +1,43 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LogOut, Repeat } from 'lucide-react'
+import { useState } from 'react'
+import { LogOut, Repeat, WifiOff } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { NAV } from '@/lib/nav'
 import { cn } from '@/lib/cn'
 import { useSession } from '@/store/session'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { isLiveBackend } from '@/lib/supabase'
+import { useConnection } from '@/store/connection'
+import { api } from '@/api'
+
+function OfflineBanner({ admin, lost }: { admin: boolean; lost: boolean }) {
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  return (
+    <div role="status" className="border-b border-signal/30 bg-signal-50 px-5 py-2.5 text-sm text-signal-ink md:px-8">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-1.5">
+        <p className="flex min-w-0 flex-1 items-center gap-2 font-medium">
+          <WifiOff className="size-4 shrink-0" aria-hidden="true" />
+          {lost ? 'Connection lost. You are using demo data stored on this device; changes will not reach other people.' : 'No database is connected. This runs on demo data stored in this browser.'}
+        </p>
+        <div className="flex items-center gap-2">
+          {admin && (
+            <button disabled={busy} onClick={async () => { if (!confirm) { setConfirm(true); return } setBusy(true); await api.resetDemo(); setBusy(false); setConfirm(false) }}
+              className="rounded-md px-2.5 py-1 font-semibold underline underline-offset-2 hover:bg-signal/10">
+              {busy ? 'Resetting' : confirm ? 'Click again to reset this device’s demo data' : 'Reset demo data'}
+            </button>
+          )}
+          {lost && <button onClick={() => window.location.reload()} className="rounded-md bg-signal-ink px-3 py-1 font-semibold text-white hover:bg-[#9c3808]">Try reconnecting</button>}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function AppShell() {
   const { user, signIn, signOut } = useSession()
   const navigate = useNavigate()
+  const offline = useConnection((c) => c.mode === 'offline')
   if (!user) return null
   const items = NAV[user.role]
 
@@ -72,12 +100,13 @@ export function AppShell() {
             </button>
           </div>
           <p className="px-3 pt-2 text-[11px] text-ink-3">
-            {isLiveBackend ? 'Connected to Supabase' : 'Offline demo data'}
+            {!isLiveBackend ? 'Offline demo data' : offline ? 'Offline: demo data on this device' : 'Connected to Supabase'}
           </p>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-col pb-16 md:pb-0">
+        {(offline || !isLiveBackend) && <OfflineBanner admin={user.role === 'admin'} lost={isLiveBackend} />}
         <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-6 md:px-8 md:py-8">
           <Outlet />
         </main>
