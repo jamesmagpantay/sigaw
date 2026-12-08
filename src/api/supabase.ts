@@ -2,6 +2,7 @@ import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Pa
 import type { Api, ReportView } from '@/api/types'
 import { supabase } from '@/lib/supabase'
 import { useDataVersion } from '@/store/dataVersion'
+import { periodStart } from '@/lib/payPeriod'
 
 const sb = () => { if (!supabase) throw new Error('Supabase is not configured'); return supabase }
 const ok = <T,>({ data, error }: { data: T; error: { message: string } | null }): T => { if (error) throw new Error(error.message); return data }
@@ -131,7 +132,7 @@ export const supabaseApi: Api = {
     const { users } = await loadRefs()
     let q = sb().from('payroll').select('*')
     if (f.worker_id) q = q.eq('worker_id', f.worker_id)
-    const rows = ok(await q.order('pay_period', { ascending: false })) as Payroll[]
+    const rows = ok(await q) as Payroll[]
     return rows.map((p) => ({ ...p, worker: users.find((u) => u.user_id === p.worker_id)! }))
   },
   async processPayroll(admin_id, pay_period) {
@@ -139,6 +140,18 @@ export const supabaseApi: Api = {
       .eq('pay_period', pay_period).eq('status', 'pending').select('payroll_id'))
     bump()
     return rows?.length ?? 0
+  },
+
+  async openPayPeriod(admin_id, pay_period) {
+    const { users } = await loadRefs()
+    const all = ok(await sb().from('payroll').select('*')) as Payroll[]
+    const rows = users.filter((u) => u.role === 'worker' && !all.some((p) => p.worker_id === u.user_id && p.pay_period === pay_period)).map((w) => {
+      const last = all.filter((p) => p.worker_id === w.user_id).sort((a, b) => periodStart(b.pay_period) - periodStart(a.pay_period))[0]
+      return { worker_id: w.user_id, admin_id, amount: last?.amount ?? 8000, pay_period, status: 'pending' }
+    })
+    if (rows.length) ok(await sb().from('payroll').insert(rows))
+    bump()
+    return rows.length
   },
 
   async resetDemo() { throw new Error('With Supabase, reset the demo data by running "npm run seed".') },

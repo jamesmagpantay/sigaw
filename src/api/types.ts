@@ -48,5 +48,7 @@ export interface Api {
   listUsers(): Promise<(AppUser & { area: Area | null })[]>
   listPayroll(filter?: { worker_id?: string }): Promise<PayrollView[]>
   processPayroll(admin_id: string, pay_period: string): Promise<number>
+  /** Creates a pending payroll row per worker for a new period (amount copied from their latest period). */
+  openPayPeriod(admin_id: string, pay_period: string): Promise<number>
   resetDemo(): Promise<void>
 }

@@ -166,13 +166,13 @@ export function buildSeed(now = Date.now()): Db {
   // ----- payroll: three periods per worker; the latest period is still pending
   const payroll: Payroll[] = []
   const periods = ['Oct 16–31, 2026', 'Nov 1–15, 2026', 'Nov 16–30, 2026']
-  const wage = (u: AppUser) => 7_800 + (u.user_id.charCodeAt(1) % 5) * 350
-  workers.forEach((wk) => {
+  const wage = (i: number) => 7_800 + ((i * 3) % 5) * 350
+  workers.forEach((wk, wi) => {
     periods.forEach((pay_period, k) => {
       const paid = k < periods.length - 1
       payroll.push({
         payroll_id: uid(1, payroll.length + 1), worker_id: wk.user_id, admin_id: admins[0].user_id,
-        amount: wage(wk), pay_period, status: paid ? 'paid' : 'pending',
+        amount: wage(wi), pay_period, status: paid ? 'paid' : 'pending',
         paid_at: paid ? new Date(now - (periods.length - 1 - k) * 15 * day - 2 * day).toISOString() : null,
       })
     })

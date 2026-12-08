@@ -3,6 +3,7 @@ import type { Api, ReportView } from '@/api/types'
 import { useMockDb } from '@/store/mockDb'
 import { AREAS, routeToArea } from '@/data/areas'
 import { CATEGORIES } from '@/data/categories'
+import { periodStart } from '@/lib/payPeriod'
 
 const delay = <T,>(v: T, ms = 140) => new Promise<T>((r) => setTimeout(() => r(v), ms))
 const db = () => useMockDb.getState()
@@ -164,6 +165,20 @@ export const mockApi: Api = {
       }),
     }))
     return delay(n, 900)
+  },
+
+  openPayPeriod: async (admin_id, pay_period) => {
+    let n = 0
+    commit((d) => {
+      const workers = d.users.filter((u) => u.role === 'worker')
+      const rows = workers.filter((w) => !d.payroll.some((p) => p.worker_id === w.user_id && p.pay_period === pay_period)).map<Payroll>((w) => {
+        const last = d.payroll.filter((p) => p.worker_id === w.user_id).sort((a, b) => periodStart(b.pay_period) - periodStart(a.pay_period))[0]
+        return { payroll_id: newId(), worker_id: w.user_id, admin_id, amount: last?.amount ?? 8000, pay_period, status: 'pending', paid_at: null }
+      })
+      n = rows.length
+      return { payroll: [...d.payroll, ...rows] }
+    })
+    return delay(n, 400)
   },
 
   resetDemo: async () => { db().reset(); return delay(undefined, 200) },

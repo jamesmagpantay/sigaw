@@ -3,6 +3,7 @@ import { CheckCircle2, Clock } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
 import { PageHeader } from '@/components/PageHeader'
+import { byPeriodDesc } from '@/lib/payPeriod'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/states'
 
 export const peso = (n: number) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(n)
@@ -10,7 +11,7 @@ export const peso = (n: number) => new Intl.NumberFormat('en-PH', { style: 'curr
 export default function WorkerPayroll() {
   const user = useSession((s) => s.user)!
   const { data, error, reload } = useQuery(() => api.listPayroll({ worker_id: user.user_id }), [user.user_id])
-  const rows = [...(data ?? [])].sort((a, b) => b.pay_period.localeCompare(a.pay_period))
+  const rows = [...(data ?? [])].sort((a, b) => byPeriodDesc(a.pay_period, b.pay_period))
   const pending = rows.find((p) => p.status === 'pending')
   const paidTotal = rows.filter((p) => p.status === 'paid').reduce((s, p) => s + p.amount, 0)
 

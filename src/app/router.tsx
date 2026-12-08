@@ -21,6 +21,8 @@ const WorkerPayroll = lazy(() => import('@/features/worker/Payroll'))
 const AdminReports = lazy(() => import('@/features/admin/Reports'))
 const AdminOverview = lazy(() => import('@/features/admin/Overview'))
 const AdminMap = lazy(() => import('@/features/admin/AdminMap'))
+const AdminAlerts = lazy(() => import('@/features/admin/Alerts'))
+const AdminPayroll = lazy(() => import('@/features/admin/AdminPayroll'))
 
 /** Screens built so far, keyed by path relative to the role root ('' is the index). Anything else shows the placeholder. */
 const PAGES: Record<Role, Record<string, React.ReactNode>> = {
@@ -39,7 +41,7 @@ const PAGES: Record<Role, Record<string, React.ReactNode>> = {
     payroll: <WorkerPayroll />,
     notifications: <Notifications base="/worker" />,
   },
-  admin: { '': <AdminOverview />, reports: <AdminReports />, map: <AdminMap /> },
+  admin: { '': <AdminOverview />, reports: <AdminReports />, map: <AdminMap />, alerts: <AdminAlerts />, payroll: <AdminPayroll /> },
 }
 
 function guard(role: Role) {

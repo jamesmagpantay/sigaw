@@ -1,20 +1,13 @@
 import { Link } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
-import { FilePlus2, Megaphone, TriangleAlert, Info } from 'lucide-react'
+import { FilePlus2 } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
 import { ReportRow } from '@/components/ReportRow'
 import { ButtonLink } from '@/components/ui'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/states'
 import { cn } from '@/lib/cn'
-import type { AlertType } from '@/types'
-
-const ALERT_STYLE: Record<AlertType, { label: string; icon: typeof Info; cls: string }> = {
-  disaster: { label: 'Disaster alert', icon: TriangleAlert, cls: 'bg-danger-bg text-danger' },
-  hazard: { label: 'Hazard alert', icon: TriangleAlert, cls: 'bg-signal-50 text-signal-ink' },
-  advisory: { label: 'Advisory', icon: Info, cls: 'bg-st-assigned-bg text-st-assigned' },
-  announcement: { label: 'Announcement', icon: Megaphone, cls: 'bg-brand-50 text-brand-700' },
-}
+import { ALERT_STYLE } from '@/lib/alerts'
 
 export default function CitizenDashboard() {
   const user = useSession((s) => s.user)!
