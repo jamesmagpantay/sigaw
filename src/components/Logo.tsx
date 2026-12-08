@@ -1,22 +1,31 @@
 import { cn } from '@/lib/cn'
+import { LOCKUP, MARK, WORD } from '@/components/logoPaths'
 
-export function LogoMark({ className }: { className?: string }) {
+type Tone = 'dark' | 'light'
+
+// Dark tone is for light backgrounds (green mark, ink wordmark). Light tone is for green backgrounds.
+const MARK_FILL: Record<Tone, string> = { dark: 'var(--color-brand-600)', light: 'var(--color-brand-50)' }
+const WORD_FILL: Record<Tone, string> = { dark: 'var(--color-ink)', light: 'var(--color-brand-50)' }
+
+/** The S-pin mark on its own: a shout leaving a place on the map. */
+export function LogoMark({ className, tone = 'dark' }: { className?: string; tone?: Tone }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn('size-8', className)} aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="currentColor" />
-      <path d="M16 6.5a6.2 6.2 0 0 0-6.2 6.2c0 4.6 6.2 12.3 6.2 12.3s6.2-7.7 6.2-12.3A6.2 6.2 0 0 0 16 6.5Z" fill="var(--color-ground)" />
-      <circle cx="16" cy="12.7" r="2.4" fill="var(--color-brand-600)" />
+    <svg viewBox={`0 0 ${MARK.w} ${MARK.h}`} className={cn('h-9 w-auto', className)} role="img" aria-label="SIGAW">
+      <path d={MARK.d} fill={MARK_FILL[tone]} fillRule="evenodd" />
+      <circle cx={MARK.dot.cx} cy={MARK.dot.cy} r={MARK.dot.r} fill="var(--color-signal)" />
     </svg>
   )
 }
 
-export function Logo({ className, tone = 'dark' }: { className?: string; tone?: 'dark' | 'light' }) {
+/** Mark plus wordmark. Size it with a height class; the width follows. */
+export function Logo({ className, tone = 'dark' }: { className?: string; tone?: Tone }) {
   return (
-    <span className={cn('inline-flex items-center gap-2.5', className)}>
-      <LogoMark className={tone === 'dark' ? 'text-brand-600' : 'text-brand-50 [&_path]:fill-brand-700 [&_circle]:fill-signal'} />
-      <span translate="no" className={cn('font-display text-xl font-bold tracking-tight', tone === 'light' && 'text-brand-50')}>
-        SIGAW
-      </span>
-    </span>
+    <svg viewBox={`0 0 ${LOCKUP.w} ${LOCKUP.h}`} className={cn('h-9 w-auto', className)} role="img" aria-label="SIGAW">
+      <path d={MARK.d} fill={MARK_FILL[tone]} fillRule="evenodd" />
+      <circle cx={MARK.dot.cx} cy={MARK.dot.cy} r={MARK.dot.r} fill="var(--color-signal)" />
+      <g transform={`translate(${LOCKUP.wordX} ${LOCKUP.wordY}) scale(${LOCKUP.wordScale})`}>
+        <path d={WORD.d} fill={WORD_FILL[tone]} fillRule="evenodd" />
+      </g>
+    </svg>
   )
 }

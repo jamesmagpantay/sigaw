@@ -42,7 +42,7 @@ Geotagged citizen reports routed automatically to the responsible area's LGU, wi
 
 ## Brand Commitments
 
-No logo or brand assets exist. A simple SIGAW wordmark is to be designed. ("Sigaw" means "shout" in Filipino.)
+The team's logo is an S drawn as one line that ends in a map pin with a lime dot, with sound rings leaving it, plus a heavy rounded wordmark whose A holds a small pin. It is traced to vectors in `src/components/logoPaths.ts` and exported in `public/brand/`. ("Sigaw" means "shout" in Filipino.)
 
 ## Evidence on Hand
 

@@ -40,7 +40,7 @@ export default function LoginPage() {
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <section className="relative isolate hidden overflow-hidden bg-brand-700 p-12 text-brand-50 lg:flex lg:flex-col lg:justify-between">
         <ContourArt className="absolute inset-0 -z-10 size-full text-brand-100" />
-        <Logo tone="light" />
+        <Logo tone="light" className="h-11 self-start" />
         <div className="max-w-md">
           <h1 className="text-[2.75rem] font-bold leading-[1.05] text-white">
             Spotted by neighbors. Fixed by the LGU.
