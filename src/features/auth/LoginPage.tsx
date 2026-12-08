@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Loader2 } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { ContourArt } from '@/components/ContourArt'
@@ -10,12 +10,16 @@ import { cn } from '@/lib/cn'
 export default function LoginPage() {
   const { user, signIn } = useSession()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const next = params.get('next')
+  // Only follow a same-role in-app path, so the link cannot send people elsewhere.
+  const dest = (role: keyof typeof ROLE_HOME) => (next && (next === ROLE_HOME[role] || next.startsWith(ROLE_HOME[role] + '/')) ? next : ROLE_HOME[role])
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (user) return <Navigate to={ROLE_HOME[user.role]} replace />
+  if (user) return <Navigate to={dest(user.role)} replace />
 
   const picked = DEMO_ACCOUNTS.find((a) => a.email === email && a.password === password)
 
@@ -25,7 +29,7 @@ export default function LoginPage() {
     setError(null)
     try {
       const u = await signIn(email, password)
-      navigate(ROLE_HOME[u.role], { replace: true })
+      navigate(dest(u.role), { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in. Try again.')
       setBusy(false)

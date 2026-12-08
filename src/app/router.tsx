@@ -6,6 +6,7 @@ import { useSession } from '@/store/session'
 import { NAV } from '@/lib/nav'
 import type { Role } from '@/types'
 
+const Landing = lazy(() => import('@/features/landing/Landing'))
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'))
 const Placeholder = lazy(() => import('@/features/PlaceholderPage'))
 const CitizenDashboard = lazy(() => import('@/features/citizen/Dashboard'))
@@ -77,6 +78,7 @@ export const createAppRouter = () => createBrowserRouter([
   {
     element: <Suspense fallback={<Fallback />}><Outlet /></Suspense>,
     children: [
+      { path: '/', element: <Landing /> },
       { path: '/login', element: <LoginPage /> },
       roleRoute('citizen'),
       roleRoute('worker'),

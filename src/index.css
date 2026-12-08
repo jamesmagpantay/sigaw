@@ -141,3 +141,19 @@ dialog.drawer { overscroll-behavior: contain; }
 }
 .skip-link:focus { transform: translateY(0); }
 #main:focus { outline: none; }
+
+/* Landing page: pins drop in once, and a placed pin sends out rings like a shout. */
+@keyframes pin-drop {
+  from { transform: translateY(-34px); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes pin-ripple {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to { transform: scale(5); opacity: 0; }
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nudge { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
+.pin-drop, .pin-drop-user { animation: pin-drop 0.7s var(--ease-out-expo) both; }
+.pin-drop-user { animation-duration: 0.5s; }
+.pin-ripple { transform-box: fill-box; transform-origin: center; animation: pin-ripple 2.2s var(--ease-out-expo) infinite; opacity: 0; }
