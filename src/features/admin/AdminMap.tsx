@@ -53,7 +53,7 @@ export default function AdminMap() {
           <div className="flex h-[34rem] flex-col overflow-hidden rounded-lg border border-line bg-surface">
             {picked && (
               <div className="border-b border-line p-4">
-                <img src={picked.photos[0]?.image_url} alt="" className="mb-3 aspect-[16/9] w-full rounded-md object-cover" />
+                <img src={picked.photos[0]?.image_url} alt="" width={480} height={270} decoding="async" className="mb-3 aspect-[16/9] w-full rounded-md object-cover" />
                 <div className="flex items-center justify-between gap-2"><p className="font-semibold">{picked.category.name}</p><StatusBadge status={picked.status} /></div>
                 <p className="mt-1 line-clamp-2 text-sm text-ink-2">{picked.description}</p>
                 <Link to={`/admin/reports?report=${picked.report_id}`} className="mt-2 inline-block text-sm font-semibold text-brand-700 underline-offset-2 hover:underline">

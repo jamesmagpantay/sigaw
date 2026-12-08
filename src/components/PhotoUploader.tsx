@@ -49,7 +49,7 @@ export function PhotoUploader({ value, onChange, max = 4, sample }: { value: str
           </button>
         )}
       </div>
-      <input autoComplete="off" ref={input} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} onChange={(e) => add(e.target.files)} />
+      <input autoComplete="off" ref={input} type="file" aria-label={max === 1 ? "Choose a photo" : "Choose photos"} accept="image/*" multiple className="sr-only" tabIndex={-1} onChange={(e) => add(e.target.files)} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-ink-2">{max === 1 ? "One photo" : `Up to ${max} photos`}. Show the hazard and what is around it.</p>
         {sample && value.length < max && (

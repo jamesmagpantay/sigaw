@@ -40,7 +40,7 @@ export default function ReportDetail() {
                 {r.photos.map((p, i) => (
                   <button key={p.photo_id} onClick={() => setPhoto(i)} aria-label={`Show photo ${i + 1}`} aria-pressed={i === photo}
                     className={`size-16 overflow-hidden rounded-md border-2 ${i === photo ? 'border-brand-600' : 'border-transparent opacity-75 hover:opacity-100'}`}>
-                    <img src={p.image_url} alt="" className="size-full object-cover" />
+                    <img src={p.image_url} alt="" width={56} height={56} loading="lazy" decoding="async" className="size-full object-cover" />
                   </button>
                 ))}
               </div>

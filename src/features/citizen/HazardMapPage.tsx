@@ -46,7 +46,7 @@ export default function HazardMapPage() {
             </div>
             {sel ? (
               <div className="rounded-lg border border-line bg-surface p-4">
-                <img src={sel.photos[0]?.image_url} alt="" className="mb-3 aspect-[3/2] w-full rounded-md object-cover" />
+                <img src={sel.photos[0]?.image_url} alt="" width={480} height={320} decoding="async" className="mb-3 aspect-[3/2] w-full rounded-md object-cover" />
                 <div className="flex items-center justify-between gap-2"><p className="font-semibold">{sel.category.name}</p><StatusBadge status={sel.status} /></div>
                 <p className="mt-1 line-clamp-3 text-sm text-ink-2">{sel.description}</p>
                 {sel.user_id === user.user_id && <Link to={`/citizen/reports/${sel.report_id}`} className="mt-3 inline-block text-sm font-medium text-brand-700 underline-offset-2 hover:underline">Open your report</Link>}

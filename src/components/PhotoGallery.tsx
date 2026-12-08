@@ -12,7 +12,7 @@ export function PhotoGallery({ photos, className = 'aspect-[3/2]' }: { photos: R
           {photos.map((p, k) => (
             <button key={p.photo_id} onClick={() => setI(k)} aria-label={`Show photo ${k + 1}`} aria-pressed={k === i}
               className={`size-14 overflow-hidden rounded-md border-2 ${k === i ? 'border-brand-600' : 'border-transparent opacity-75 hover:opacity-100'}`}>
-              <img src={p.image_url} alt="" className="size-full object-cover" />
+              <img src={p.image_url} alt="" width={56} height={56} loading="lazy" decoding="async" className="size-full object-cover" />
             </button>
           ))}
         </div>

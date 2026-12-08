@@ -7,7 +7,7 @@ import type { ReportView } from '@/api'
 export function ReportRow({ report, to }: { report: ReportView; to: string }) {
   return (
     <Link to={to} className="flex gap-4 p-4 transition-colors hover:bg-sunken/70 focus-visible:relative focus-visible:z-10">
-      <img src={report.photos[0]?.image_url} alt="" loading="lazy" className="size-16 shrink-0 rounded-md bg-sunken object-cover" />
+      <img src={report.photos[0]?.image_url} alt="" width={64} height={64} loading="lazy" decoding="async" className="size-16 shrink-0 rounded-md bg-sunken object-cover" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="font-semibold">{report.category.name}</p>

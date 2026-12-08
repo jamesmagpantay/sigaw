@@ -64,7 +64,11 @@ export function HazardMap({ reports, selectedId, onSelect, className = 'h-[28rem
             position={[r.latitude, r.longitude]}
             icon={pinIcon(STATUS_META[r.status as ReportStatus].pin, r.report_id === selectedId, r.status === 'resolved')}
             zIndexOffset={r.report_id === selectedId ? 1000 : 0}
-            eventHandlers={{ click: () => onSelect?.(r.report_id) }}
+            eventHandlers={{
+              click: () => onSelect?.(r.report_id),
+              // divIcon markers have no text, so name each one for screen readers and keyboard users
+              add: (e) => e.target.getElement()?.setAttribute('aria-label', `${r.category.name}, ${STATUS_META[r.status as ReportStatus].label}`),
+            }}
           >
             <Tooltip direction="top" offset={[0, -26]}>{r.category.name}</Tooltip>
           </Marker>

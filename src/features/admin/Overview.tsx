@@ -95,7 +95,7 @@ export default function AdminOverview() {
               {stale.slice(0, 5).map((r) => (
                 <li key={r.report_id}>
                   <Link to={`/admin/reports?report=${r.report_id}`} className="flex items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-sunken">
-                    <img src={r.photos[0]?.image_url} alt="" className="size-10 shrink-0 rounded-md bg-sunken object-cover" />
+                    <img src={r.photos[0]?.image_url} alt="" width={40} height={40} loading="lazy" decoding="async" className="size-10 shrink-0 rounded-md bg-sunken object-cover" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{r.category.name}</span>
                       <span className="block truncate text-xs text-ink-2">{r.area?.area_name} · {formatDistanceToNowStrict(new Date(r.created_at))} ago</span>

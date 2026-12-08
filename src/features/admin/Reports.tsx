@@ -82,7 +82,7 @@ export default function AdminReports() {
                   <tr key={r.report_id} onClick={() => setOpenId(r.report_id)} className="cursor-pointer transition-colors hover:bg-sunken/60">
                     <td className="max-w-md px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <img src={r.photos[0]?.image_url} alt="" loading="lazy" className="size-11 shrink-0 rounded-md bg-sunken object-cover" />
+                        <img src={r.photos[0]?.image_url} alt="" width={44} height={44} loading="lazy" decoding="async" className="size-11 shrink-0 rounded-md bg-sunken object-cover" />
                         <div className="min-w-0">
                           <p className="font-semibold">{r.category.name}</p>
                           <p className="line-clamp-1 text-ink-2">{r.description}</p>
