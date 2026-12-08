@@ -5,10 +5,10 @@ import type { ReportStatus } from '@/types'
 import { AdminPanel, BASE_ROWS, Phone, Rings, type PhoneView, type Row } from './Parts'
 
 const STEPS: { who: string; title: string; body: string; status: ReportStatus; view: PhoneView }[] = [
-  { who: 'Citizen', title: 'A neighbor reports it', body: 'A photo, a pin and a category. The report is geotagged the moment it is filed, and the resident never has to know which office to call.', status: 'pending', view: 'report' },
-  { who: 'LGU admin', title: 'It lands with the right crew', body: 'The pin decides the area and the area decides the LGU team. The admin sees it arrive, with the photo and the exact spot, and assigns a worker.', status: 'assigned', view: 'sent' },
-  { who: 'Worker', title: 'The worker acts', body: 'The assigned worker finds it in their queue, goes to the location, and records what was done. The status updates for everyone watching.', status: 'in_progress', view: 'worker' },
-  { who: 'Citizen and LGU', title: 'Proof closes it', body: 'A resolution photo and timestamp go on the record. The resident who reported it is notified, and the admin sees one more report resolved.', status: 'resolved', view: 'resolved' },
+  { who: 'Citizen', title: 'A neighbor reports it', body: 'The resident adds a photo, a pin and a category. The report is geotagged when it is filed, so nobody needs to know which office to call.', status: 'pending', view: 'report' },
+  { who: 'LGU admin', title: 'It lands with the right crew', body: 'The pin decides the area, and the area decides the LGU team. The admin sees the photo and the exact spot, then assigns a worker.', status: 'assigned', view: 'sent' },
+  { who: 'Worker', title: 'The worker acts', body: 'The worker finds the report in their queue, goes to the location and records what was done. The status updates for everyone following it.', status: 'in_progress', view: 'worker' },
+  { who: 'Citizen and LGU', title: 'Proof closes it', body: 'The worker uploads a resolution photo, and the time goes on the record. The resident who reported it is notified.', status: 'resolved', view: 'resolved' },
 ]
 
 function rowsFor(step: number): Row[] {
@@ -47,18 +47,18 @@ export function Story() {
   }
 
   return (
-    <section id="how" ref={sec} className="relative scroll-mt-16 bg-brand-800 text-brand-50 lg:h-[400vh]">
+    <section id="how" ref={sec} className="relative scroll-mt-16 bg-brand-800 text-brand-50 lg:h-[340vh]">
       {/* Desktop: one pinned stage that changes with scroll */}
       <div className="sticky top-0 hidden h-dvh overflow-hidden lg:block">
         <Rings className="absolute -right-40 top-1/2 size-[56rem] -translate-y-1/2 text-brand-100 opacity-15" pulse />
         <div className="relative mx-auto grid h-full max-w-6xl grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-16 px-5">
           <div>
-            <h2 className="text-[clamp(2.25rem,4vw,3.5rem)] font-bold leading-[1.05] text-white">One report, from the street to signed off</h2>
+            <h2 className="text-[clamp(2.25rem,4vw,3.5rem)] font-bold leading-[1.05] text-white">Follow one report from the street to the proof photo</h2>
             <ol className="mt-9 space-y-1">
               {STEPS.map((s, i) => (
                 <li key={s.title}>
                   <button type="button" onClick={() => jump(i)} aria-current={i === step ? 'step' : undefined}
-                    className={cn('w-full rounded-lg px-4 py-3 text-left transition-all duration-500', i === step ? 'bg-white/10' : 'opacity-55 hover:opacity-90')}>
+                    className={cn('w-full rounded-lg px-4 py-3 text-left transition-[background-color,opacity] duration-500', i === step ? 'bg-white/10' : 'opacity-55 hover:opacity-90')}>
                     <span className="flex items-center gap-3">
                       <StatusBadge status={s.status} />
                       <span className="text-sm text-brand-100">{s.who}</span>
@@ -81,7 +81,7 @@ export function Story() {
 
       {/* Tablet and phone: each step carries its own device */}
       <div className="mx-auto max-w-2xl px-5 py-20 lg:hidden">
-        <h2 className="text-[clamp(2rem,7vw,3rem)] font-bold leading-[1.05] text-white">One report, from the street to signed off</h2>
+        <h2 className="text-[clamp(2rem,7vw,3rem)] font-bold leading-[1.05] text-white">Follow one report from the street to the proof photo</h2>
         <ol className="mt-12 space-y-16">
           {STEPS.map((s) => (
             <li key={s.title}>

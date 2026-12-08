@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn'
 const base = 'inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50'
 const variants = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700',
-  signal: 'bg-signal-ink text-white hover:bg-[#9c3808]',
+  signal: 'bg-signal text-ink ring-1 ring-inset ring-brand-800/25 hover:bg-signal-hover',
   quiet: 'border border-line-strong bg-surface text-ink hover:bg-sunken',
   ghost: 'text-ink-2 hover:bg-sunken',
 }

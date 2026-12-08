@@ -1,9 +1,9 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Table2, BarChart3 } from 'lucide-react'
 
-/** Chart tokens: validated with the dataviz palette script (light surface). Orange = reported, teal = resolved. */
+/** Chart tokens: validated with the dataviz palette script (light surface). Blue = reported, teal = resolved. */
 export const CHART = {
-  reported: '#e8590c',
+  reported: '#2d5fa8',
   resolved: '#1a9c7b',
   single: '#1a9c7b',
   grid: '#e6e4da',

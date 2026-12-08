@@ -13,10 +13,9 @@ import { Duotone, ProofArt, Rings } from './Parts'
 export function Gap() {
   return (
     <section className="relative overflow-hidden py-24 md:py-36">
-      <Rings className="absolute -left-40 top-6 size-[40rem] text-brand-600 opacity-[0.09]" />
       <div className="relative mx-auto max-w-6xl px-5">
         <h2 className="max-w-[15ch] text-[clamp(2.6rem,7.2vw,6rem)] font-bold leading-[0.96] tracking-[-0.035em]">
-          Residents see it first. The city hears last.
+          Residents see the hazard first. The LGU finds out later.
         </h2>
         <div className="mt-14 grid gap-10 md:grid-cols-12 md:gap-12">
           <Duotone
@@ -26,10 +25,10 @@ export function Gap() {
           />
           <div className="flex flex-col gap-6 md:col-span-5 md:pt-10">
             <p className="max-w-[44ch] text-xl text-ink-2">
-              A blocked drain is obvious to everyone who walks past it. To the LGU it stays invisible until someone phones in, or the street goes under.
+              Everyone on the street can see a blocked drain. The LGU only learns about it when someone phones in or the street floods.
             </p>
             <p className="max-w-[44ch] text-ink-2">
-              Crews end up reacting to damage instead of responding to reports. SIGAW closes the gap: every report arrives with a photo, a pin, and the crew for that area already attached.
+              Crews then clean up damage instead of answering reports. With SIGAW, each report arrives with a photo, a pin and the crew for that area already attached.
             </p>
             <Duotone
               src="/hazards/flooding-1.jpg" alt="A flooded street"
@@ -56,21 +55,21 @@ export function Alerts() {
   return (
     <section id="alerts" className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
-        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">When the rain is coming, the area hears first</h2>
+        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Alerts reach the zone that needs them</h2>
         <div className="mt-7 max-w-[52ch] space-y-4 text-lg text-ink-2">
-          <p>An admin sends an alert to one area. Everyone who lives there gets it in their notifications, with the type spelled out, so a flood warning never reads like a schedule change.</p>
+          <p>An admin sends an alert to one area. Residents there see it in their notifications, labelled as a disaster alert, hazard, advisory or announcement.</p>
           <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts appear inside the app.</p>
         </div>
         <div className="mt-8 flex items-center gap-5">
           <svg viewBox="0 0 120 120" className="size-28 shrink-0 overflow-visible rounded-lg border border-line bg-sunken" role="img" aria-label="An alert covering one of four zones">
             <path d="M60 0V120M0 60H120" stroke="var(--color-brand-600)" strokeOpacity=".5" strokeDasharray="3 3" />
             <rect x="0" y="60" width="60" height="60" fill="var(--color-brand-600)" fillOpacity=".14" />
-            <g fill="none" stroke="var(--color-signal)" strokeWidth="1.6">
+            <g fill="none" stroke="var(--color-brand-600)" strokeWidth="1.6">
               {[0, 0.6, 1.2].map((d) => <circle key={d} className="pin-ripple" cx="30" cy="90" r="9" style={{ animationDelay: `${d}s` }} />)}
             </g>
-            <circle cx="30" cy="90" r="4" fill="var(--color-signal)" />
+            <circle cx="30" cy="90" r="4" fill="var(--color-brand-600)" />
           </svg>
-          <p className="max-w-[30ch] text-sm text-ink-2">An alert reaches residents of the zone it is sent to, not the whole city.</p>
+          <p className="max-w-[30ch] text-sm text-ink-2">This alert goes to Old Sta. Mesa only.</p>
         </div>
       </div>
 
@@ -96,7 +95,7 @@ export function Alerts() {
 /* ---------- Accountability ---------- */
 
 function ProofSlider() {
-  const [v, setV] = useState(55)
+  const [v, setV] = useState(38)
   return (
     <div className="relative isolate aspect-[4/3] select-none overflow-hidden rounded-xl bg-brand-800 shadow-pop focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600">
       <ProofArt className="absolute inset-0 size-full" />
@@ -175,10 +174,10 @@ export function Accountability() {
       <div className="mx-auto max-w-6xl px-5">
         <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-20">
           <div className="order-2 md:order-1"><ProofSlider />
-            <p className="mt-3 text-sm text-ink-3">Drag to compare. The proof photo here is an illustration; in the app it is the worker&rsquo;s own photo.</p>
+            <p className="mt-3 text-sm text-ink-3">Drag to compare. These are two sample photos from different places. In the app, the proof is the worker&rsquo;s own photo of the same spot.</p>
           </div>
           <div className="order-1 md:order-2">
-            <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Every report leaves a record</h2>
+            <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Each report keeps its own record</h2>
             <ol className="mt-8 space-y-0">
               {RECORD.map(([t, d]) => (
                 <li key={t} className="flex gap-4 border-t border-line-strong/70 py-3.5 first:border-t-0">
@@ -187,7 +186,7 @@ export function Accountability() {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 max-w-[50ch] text-ink-2">The same system pays the workers who did the work, so payroll no longer means lining up in person for a salary.</p>
+            <p className="mt-4 max-w-[50ch] text-ink-2">Workers are paid through the same system, so payroll no longer means collecting a salary in person.</p>
           </div>
         </div>
         <Ledger />
@@ -199,15 +198,15 @@ export function Accountability() {
 /* ---------- For LGUs ---------- */
 
 const FLOW = [
-  ['A pin', 'Every report carries its exact location.'],
-  ['An area', 'The location picks the zone it belongs to.'],
-  ['An LGU crew', 'That zone has a team responsible for it.'],
-  ['A worker', 'An admin assigns one person and the work is recorded.'],
+  ['A pin', 'The report carries its exact location.'],
+  ['An area', 'The location decides the zone.'],
+  ['An LGU crew', 'Each zone has a team responsible for it.'],
+  ['A worker', 'An admin assigns one person, and the work is recorded.'],
 ]
 
 const KEY = 'sigaw.lgu-interest.v1'
 
-function InterestForm() {
+export function InterestForm() {
   const [done, setDone] = useState(false)
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -221,8 +220,8 @@ function InterestForm() {
   if (done) {
     return (
       <div role="status" className="rounded-xl border border-line bg-surface p-6">
-        <p className="font-display text-xl font-semibold">Thanks, noted.</p>
-        <p className="mt-2 text-ink-2">This is a student demo, so your details are stored only in this browser and are not sent to anyone.</p>
+        <p className="font-display text-xl font-semibold">Details saved.</p>
+        <p className="mt-2 text-ink-2">This is a student demo. Your details stay in this browser and are not sent to anyone.</p>
       </div>
     )
   }
@@ -230,7 +229,7 @@ function InterestForm() {
     <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-line bg-surface p-6 shadow-pop">
       <div>
         <h3 className="font-display text-xl font-semibold">Is your LGU interested?</h3>
-        <p className="mt-1 text-sm text-ink-2">Leave a note and a contact. This demo keeps it on your device only.</p>
+        <p className="mt-1 text-sm text-ink-2">Leave your office and a contact. This demo keeps it on your device only.</p>
       </div>
       <div>
         <label htmlFor="lgu" className="mb-1.5 block text-sm font-medium">LGU or office</label>
@@ -251,7 +250,7 @@ function InterestForm() {
         <textarea id="note" name="note" rows={3} className={cn(fieldClass, 'py-2.5')} />
       </div>
       <button type="submit" className="inline-flex h-11 items-center gap-2 rounded-md bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">
-        Send my interest <ArrowRight className="size-4" aria-hidden="true" />
+        Send details <ArrowRight className="size-4" aria-hidden="true" />
       </button>
     </form>
   )
@@ -259,33 +258,30 @@ function InterestForm() {
 
 export function ForLgus() {
   return (
-    <section id="lgu" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-24 md:py-36">
-      <h2 className="max-w-[18ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Built so the LGU can see, assign and answer</h2>
+    <section id="lgu" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-24 md:py-32">
+      <h2 className="max-w-[18ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">What the LGU gets</h2>
       <p className="mt-6 max-w-[56ch] text-lg text-ink-2">
-        SIGAW does not replace the crews. It tells them where to go, who is responsible, and keeps the proof that the job was done.
+        Each report goes to the crew responsible for that area, with the photo and the exact location. An admin assigns a worker, and the proof photo stays on file.
       </p>
       <ol className="mt-14 grid gap-0 md:grid-cols-4">
         {FLOW.map(([t, d], i) => (
           <li key={t} className="relative border-t-2 border-brand-600 pb-8 pr-6 pt-5 md:pb-0">
-            <span className="absolute -top-[7px] left-0 size-3 rounded-full bg-signal" aria-hidden="true" />
+            <span className="absolute -top-[7px] left-0 size-3 rounded-full bg-signal ring-2 ring-brand-600" aria-hidden="true" />
             <p className="font-display text-2xl font-semibold">{t}</p>
             <p className="mt-1.5 text-ink-2">{d}</p>
             {i < FLOW.length - 1 && <span className="sr-only">leads to</span>}
           </li>
         ))}
       </ol>
-      <div className="mt-20 grid grid-cols-[minmax(0,1fr)] items-start gap-12 md:grid-cols-2 md:gap-20">
-        <ul className="space-y-6 text-lg">
-          {[
-            ['Reports arrive sorted by area', 'No inbox to triage by hand: the pin already says whose job it is.'],
-            ['Alerts go to the people affected', 'Disaster alerts and advisories reach one zone, with the type labelled.'],
-            ['Payroll in the same place', 'Worker pay is recorded in the system instead of an in-person pickup.'],
-          ].map(([t, d]) => (
-            <li key={t}><p className="font-display text-xl font-semibold">{t}</p><p className="mt-1 text-ink-2">{d}</p></li>
-          ))}
-        </ul>
-        <InterestForm />
-      </div>
+      <ul className="mt-16 grid gap-10 md:grid-cols-3 md:gap-12">
+        {[
+          ['Reports sorted by area', 'The pin already says which crew is responsible, so nobody triages an inbox by hand.'],
+          ['Alerts for one zone', 'Send a flood warning or an advisory to the residents it affects.'],
+          ['Payroll in the same system', 'Worker pay is recorded in SIGAW instead of handed out in person.'],
+        ].map(([t, d]) => (
+          <li key={t}><p className="font-display text-xl font-semibold">{t}</p><p className="mt-1.5 text-ink-2">{d}</p></li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -312,10 +308,9 @@ export function DemoStrip() {
 
   return (
     <section id="demo" className="relative isolate scroll-mt-16 overflow-hidden bg-brand-700 py-24 text-brand-50 md:py-32">
-      <Rings className="absolute -right-24 -top-24 -z-10 size-[34rem] text-brand-100 opacity-20" pulse />
       <div className="mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[16ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em] text-white">Step into the demo as any of the three</h2>
-        <p className="mt-5 max-w-[54ch] text-lg text-brand-100">One click signs you in with a fake account. Everything inside is sample data for Sta. Mesa, Manila.</p>
+        <h2 className="max-w-[16ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em] text-white">Try the demo as a citizen, worker or admin</h2>
+        <p className="mt-5 max-w-[54ch] text-lg text-brand-100">One click signs you in with a fake account. Everything inside is sample data for Sta.&nbsp;Mesa, Manila.</p>
         <ul className="mt-12 divide-y divide-white/20 border-y border-white/20">
           {DEMO_ACCOUNTS.map((a) => (
             <li key={a.role}>

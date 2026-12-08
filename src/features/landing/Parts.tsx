@@ -35,23 +35,9 @@ export function Duotone({
 }
 
 
-/** Illustrative stand-in for a worker's proof photo. Real proof photos come from the app. */
+/** Sample proof photo: a cleared street drain (Panek, CC BY 3.0, via Wikimedia Commons). In the app this is the worker's own photo. */
 export function ProofArt({ className }: { className?: string }) {
-  return (
-  <svg viewBox="0 0 640 480" className={className} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="640" height="480" fill="var(--color-brand-100)" />
-      <rect y="250" width="640" height="230" fill="#8d9a95" />
-      <rect y="238" width="640" height="26" fill="#c9d2ce" />
-      <path d="M0 330H640M0 410H640" stroke="#7a8782" strokeWidth="3" />
-      <g transform="translate(150 292)">
-        <rect width="340" height="130" rx="10" fill="#4f5d58" />
-        {Array.from({ length: 9 }, (_, i) => <rect key={i} x={26 + i * 33} y="16" width="14" height="98" rx="7" fill="#1d2926" />)}
-      </g>
-      <path d="M0 238C120 210 220 226 330 214S520 196 640 214V238H0Z" fill="#5c8a2e" opacity=".55" />
-      <rect y="440" width="640" height="40" fill="#16231f" opacity=".6" />
-      <text x="20" y="466" fontFamily="var(--font-sans)" fontSize="20" fontWeight="600" fill="#fff">Illustrative proof: drain cleared</text>
-    </svg>
-  )
+  return <img src="/landing/proof-after.jpg" alt="A street drain with a clear grate" width="960" height="720" loading="lazy" decoding="async" className={cn('object-cover', className)} />
 }
 
 export type PhoneView = 'idle' | 'report' | 'sent' | 'worker' | 'resolved'
@@ -90,7 +76,7 @@ export function Phone({
                 ))}
               </div>
               <p className="mt-3 text-xs text-ink-2">Routed to the crew for <b className="text-ink">{area}</b></p>
-              <span className="mt-3 flex h-10 items-center justify-center rounded-md bg-signal-ink text-sm font-semibold text-white">Send report</span>
+              <span className="mt-3 flex h-10 items-center justify-center rounded-md bg-signal text-sm font-semibold text-ink">Send report</span>
             </div>
           )}
           {view === 'sent' && (
@@ -125,7 +111,7 @@ export function Phone({
               <p className="text-xs font-semibold text-st-resolved">Your report is resolved</p>
               <p className="mt-1 font-display text-lg font-semibold leading-tight">{category} cleared</p>
               <ProofArt className="mt-3 aspect-[4/3] w-full rounded-lg" />
-              <p className="mt-2 text-xs text-ink-2">Proof photo and time are on the record. Sample image for the demo.</p>
+              <p className="mt-2 text-xs text-ink-2">The proof photo and time are on the record. Sample photo.</p>
               <StatusBadge status="resolved" className="mt-2" />
             </div>
           )}

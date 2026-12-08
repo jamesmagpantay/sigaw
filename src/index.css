@@ -22,9 +22,10 @@
   --color-brand-600: #0f5c4d;
   --color-brand-700: #0b4a3e;
   --color-brand-800: #083a31;
-  --color-signal: #e8590c;
-  --color-signal-ink: #b9440a;
-  --color-signal-50: #fdeee3;
+  --color-signal: #c4e86b;
+  --color-signal-ink: #3f5f0d;
+  --color-signal-hover: #d6f08c;
+  --color-signal-50: #eef7d3;
 
   /* Report status: always paired with an icon and a label */
   --color-st-pending: #8a5a00;
@@ -50,6 +51,7 @@
 
 @layer base {
   html {
+    scroll-padding-top: 4.5rem;
     background: var(--color-ground);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -160,3 +162,5 @@ dialog.drawer { overscroll-behavior: contain; }
 @keyframes row-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes ring-breathe { 0%, 100% { opacity: var(--ring-o, 0.5); } 50% { opacity: 0.08; } }
 .ring-breathe { animation: ring-breathe 5s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }

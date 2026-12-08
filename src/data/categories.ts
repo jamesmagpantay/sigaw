@@ -10,7 +10,7 @@ export const CATEGORIES: (HazardCategory & { slug: string; color: string })[] = 
   { category_id: id(5), slug: 'tree', name: 'Fallen or leaning tree', description: 'Trees or large branches that block roads or threaten homes.', color: '#3f7a4f' },
   { category_id: id(6), slug: 'streetlight', name: 'Broken streetlight', description: 'Unlit or damaged lamp posts that leave streets dark.', color: '#b7791f' },
   { category_id: id(7), slug: 'manhole', name: 'Open manhole', description: 'Missing or broken manhole covers.', color: '#a23b2a' },
-  { category_id: id(8), slug: 'burning', name: 'Burning refuse', description: 'Open burning of trash that creates smoke or fire risk.', color: '#c2410c' },
+  { category_id: id(8), slug: 'burning', name: 'Burning refuse', description: 'Open burning of trash that creates smoke or fire risk.', color: '#a8325e' },
   { category_id: id(9), slug: 'road', name: 'Road damage', description: 'Potholes, cracked pavement or sunken road sections.', color: '#6b5b4b' },
   { category_id: id(10), slug: 'poles', name: 'Downed poles and wires', description: 'Leaning or fallen utility poles and low-hanging cables.', color: '#7a4a8c' },
 ]

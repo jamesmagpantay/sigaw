@@ -87,9 +87,9 @@ export function HeroStage() {
             {SEEDED.map((p, i) => (
               <g key={i} transform={`translate(${p.x} ${p.y - 20})`}>
                 <g className="pin-drop" style={{ animationDelay: `${0.6 + i * 0.11}s` }}>
-                  {p.open && <circle className="pin-ripple" cx="0" cy="20" r="10" fill="none" stroke="var(--color-signal)" strokeWidth="2" style={{ animationDelay: `${1.8 + i * 0.4}s` }} />}
-                  <path d={PIN} transform="scale(.8) translate(0 -2)" fill={p.open ? 'var(--color-signal)' : 'var(--color-brand-600)'} />
-                  <circle cx="0" cy="-5" r="4" fill="var(--color-ground)" />
+                  {p.open && <circle className="pin-ripple" cx="0" cy="20" r="10" fill="none" stroke="var(--color-brand-600)" strokeWidth="2" style={{ animationDelay: `${1.8 + i * 0.4}s` }} />}
+                  <path d={PIN} transform="scale(.8) translate(0 -2)" fill={p.open ? 'var(--color-signal)' : 'var(--color-brand-600)'} stroke={p.open ? 'var(--color-brand-800)' : 'none'} strokeWidth="1.6" />
+                  <circle cx="0" cy="-5" r="4" fill={p.open ? 'var(--color-brand-800)' : 'var(--color-ground)'} />
                 </g>
               </g>
             ))}
@@ -97,11 +97,11 @@ export function HeroStage() {
             {pin && (
               <g key={pin.n} transform={`translate(${pin.x} ${pin.y - 20})`}>
                 {[0, 0.35, 0.7].map((d, i) => (
-                  <circle key={i} className="pin-ripple" cx="0" cy="20" r="12" fill="none" stroke="var(--color-signal)" strokeWidth={2.5 - i * 0.5} style={{ animationDelay: `${d}s` }} />
+                  <circle key={i} className="pin-ripple" cx="0" cy="20" r="12" fill="none" stroke="var(--color-brand-600)" strokeWidth={2.5 - i * 0.5} style={{ animationDelay: `${d}s` }} />
                 ))}
                 <g className="pin-drop-user">
                   <ellipse cx="0" cy="20" rx="9" ry="3" fill="var(--color-ink)" opacity="0.2" />
-                  <path d={PIN} transform="scale(1.35) translate(0 -3)" fill="var(--color-signal)" stroke="var(--color-ground)" strokeWidth="2" />
+                  <path d={PIN} transform="scale(1.35) translate(0 -3)" fill="var(--color-signal)" stroke="var(--color-brand-800)" strokeWidth="2.4" />
                   <circle cx="0" cy="-8" r="6" fill="var(--color-brand-800)" />
                 </g>
               </g>
@@ -136,7 +136,7 @@ export function HeroStage() {
       {pin && area && (
         <Link
           to={reportHref}
-          className="mt-4 inline-flex h-11 items-center gap-2 rounded-md bg-signal px-5 text-sm font-semibold text-ink transition-colors hover:bg-[#ff7a2e] md:absolute md:bottom-20 md:right-0 md:mt-0"
+          className="mt-4 inline-flex h-11 items-center gap-2 rounded-md bg-signal px-5 text-sm font-semibold text-ink transition-colors hover:bg-signal-hover md:absolute md:bottom-20 md:right-0 md:mt-0"
         >
           File this report
           <ArrowRight className="size-4" aria-hidden="true" />

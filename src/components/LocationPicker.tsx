@@ -51,7 +51,7 @@ export function LocationPicker({ value, onChange }: { value: LatLng | null; onCh
           <Clicks onPick={pick} />
           <Recenter to={recenter} />
           {value && (
-            <Marker position={[value.lat, value.lng]} draggable icon={pinIcon('#e8590c', true)}
+            <Marker position={[value.lat, value.lng]} draggable icon={pinIcon('#0b4a3e', true)}
               eventHandlers={{ dragend: (e) => { const ll = (e.target as L.Marker).getLatLng(); pick({ lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) }) } }} />
           )}
         </MapContainer>

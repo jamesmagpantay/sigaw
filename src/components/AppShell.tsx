@@ -27,7 +27,7 @@ function OfflineBanner({ admin, lost }: { admin: boolean; lost: boolean }) {
               {busy ? 'Resetting' : confirm ? 'Click again to reset this device’s demo data' : 'Reset demo data'}
             </button>
           )}
-          {lost && <button onClick={() => window.location.reload()} className="rounded-md bg-signal-ink px-3 py-1 font-semibold text-white hover:bg-[#9c3808]">Try reconnecting</button>}
+          {lost && <button onClick={() => window.location.reload()} className="rounded-md bg-signal px-3 py-1 font-semibold text-ink hover:bg-signal-hover">Try reconnecting</button>}
         </div>
       </div>
     </div>
