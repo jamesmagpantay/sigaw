@@ -12,7 +12,7 @@ import { ErrorState } from '@/components/states'
 import { StatusBadge } from '@/components/StatusBadge'
 import { AREAS, routeToArea } from '@/data/areas'
 import { CATEGORIES } from '@/data/categories'
-import { placeholderPhoto } from '@/lib/placeholderPhoto'
+import { ALL_HAZARD_PHOTOS } from '@/data/hazardPhotos'
 import { cn } from '@/lib/cn'
 
 const STEPS = ['Photos', 'Details', 'Location'] as const
@@ -79,7 +79,7 @@ export default function ReportWizard() {
         {step === 0 && (
           <fieldset>
             <legend className="mb-3 font-display text-lg font-semibold">Add photos of the hazard</legend>
-            <PhotoUploader value={photos} onChange={setPhotos} sample={() => placeholderPhoto(null, photos.length + 3)} />
+            <PhotoUploader value={photos} onChange={setPhotos} sample={() => ALL_HAZARD_PHOTOS[(photos.length * 5 + description.length) % ALL_HAZARD_PHOTOS.length]} />
           </fieldset>
         )}
 

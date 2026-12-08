@@ -3,6 +3,7 @@ import { AREAS, AREA_IDS } from '@/data/areas'
 import { CATEGORIES } from '@/data/categories'
 import { DEMO_ACCOUNTS } from '@/data/accounts'
 import { placeholderPhoto } from '@/lib/placeholderPhoto'
+import { HAZARD_PHOTOS } from '@/data/hazardPhotos'
 
 export interface Db {
   users: AppUser[]
@@ -66,6 +67,14 @@ const TEXT: Record<string, [string[], string[]]> = {
     ['Walang takip ang manhole sa gitna ng kalsada, delikado sa motor.', 'Manhole cover is cracked and sunk below road level.'],
     ['Nilagyan ng bagong takip at tinakpan ang butas.', 'Installed a replacement cover and marked the spot.'],
   ],
+  road: [
+    ['May malaking butas sa kalsada, delikado sa motor at tricycle.', 'Pothole in the middle of the lane keeps getting bigger after every rain.'],
+    ['Tinambakan at pinatag ang butas, nilagyan ng bagong aspalto.', 'Filled and patched the pothole with asphalt mix.'],
+  ],
+  poles: [
+    ['Nakahilig na poste at nakalaylay ang mga kable sa tapat ng eskuwelahan.', 'Utility pole is leaning and the cables hang low over the sidewalk.'],
+    ['Na-secure ang poste at nilagyan ng harang, naabisuhan ang kompanya ng kuryente.', 'Cordoned off the area and escalated to the power utility for pole repair.'],
+  ],
   burning: [
     ['Nagsusunog ng basura sa likod ng palengke, makapal ang usok.', 'Residents are burning trash near the houses again.'],
     ['Pinatay ang apoy at kinausap ang mga residente, inilipat ang basura sa koleksyon.', 'Put out the fire and arranged a pickup for the pile.'],
@@ -116,9 +125,11 @@ export function buildSeed(now = Date.now()): Db {
       longitude: +(w + 0.0008 + rand() * (e - w - 0.0016)).toFixed(6),
       status, created_at: new Date(created).toISOString(),
     })
-    const nPhotos = 1 + Math.floor(rand() * 3)
+    const real = HAZARD_PHOTOS[cat.slug]
+    const nPhotos = real ? Math.min(real.length, 1 + Math.floor(rand() * 2)) : 1 + Math.floor(rand() * 3)
     for (let p = 0; p < nPhotos; p++) {
-      photos.push({ photo_id: uid(8, photos.length + 1), report_id, image_url: placeholderPhoto(cat.category_id, i + p), uploaded_at: new Date(created).toISOString() })
+      const url = real ? real[(i + p) % real.length] : placeholderPhoto(cat.category_id, i + p)
+      photos.push({ photo_id: uid(8, photos.length + 1), report_id, image_url: url, uploaded_at: new Date(created).toISOString() })
     }
     if (status !== 'pending') {
       const local = workers.filter((x) => x.area_id === area.area_id)
