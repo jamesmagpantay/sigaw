@@ -106,7 +106,7 @@ export default function AdminOverview() {
               ))}
             </ul>
           )}
-          {stale.length > 5 && <Link to="/admin/reports" className="mt-3 inline-block text-sm font-medium text-brand-700 underline-offset-2 hover:underline">All {stale.length} pending reports</Link>}
+          {stale.length > 5 && <Link to="/admin/reports" className="touch-link mt-3 text-sm font-medium text-brand-700 underline-offset-2 hover:underline">All {stale.length} pending reports</Link>}
         </section>
 
         <ChartCard title="Reports by category" description={`All ${m.total} reports`}

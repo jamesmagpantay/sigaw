@@ -14,7 +14,7 @@ export function Logo({ className, tone = 'dark' }: { className?: string; tone?: 
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <LogoMark className={tone === 'dark' ? 'text-brand-600' : 'text-brand-50 [&_path]:fill-brand-700'} />
-      <span className={cn('font-display text-xl font-bold tracking-tight', tone === 'light' && 'text-brand-50')}>
+      <span translate="no" className={cn('font-display text-xl font-bold tracking-tight', tone === 'light' && 'text-brand-50')}>
         SIGAW
       </span>
     </span>

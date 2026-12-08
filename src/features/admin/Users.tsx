@@ -32,7 +32,7 @@ export default function AdminUsers() {
         </div>
         <div className="relative min-w-56 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
-          <input type="search" aria-label="Search users" placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} className={cn(fieldClass, 'h-10 pl-9')} />
+          <input autoComplete="off" type="search" aria-label="Search users" placeholder="Search name or email…" value={q} onChange={(e) => setQ(e.target.value)} className={cn(fieldClass, 'h-10 pl-9')} />
         </div>
       </div>
       {error ? <ErrorState message={error} onRetry={reload} />

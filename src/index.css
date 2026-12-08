@@ -85,7 +85,9 @@
     border: 3px solid transparent;
     background-clip: content-box;
   }
-  button, [role='button'], a { -webkit-tap-highlight-color: transparent; }
+  button, [role='button'], a, input, select, textarea, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  /* Scroll boxes must be positioned, or sr-only text inside them escapes and widens the page. */
+  .overflow-x-auto { position: relative; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -121,3 +123,21 @@ dialog.drawer::backdrop {
 }
 dialog.drawer:not([open])::backdrop { opacity: 0; }
 @starting-style { dialog.drawer[open]::backdrop { opacity: 0; } }
+
+dialog.drawer { overscroll-behavior: contain; }
+
+/* Finger-sized controls on touch screens; mouse layouts keep their denser sizing. */
+@media (pointer: coarse) {
+  button:not(.sr-only), [role='tab'], select, input:not([type='checkbox'], [type='radio'], [type='hidden']) { min-height: 44px; }
+  main a.touch-link { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+.skip-link {
+  position: fixed; left: 0.75rem; top: 0.75rem; z-index: 100;
+  transform: translateY(-200%);
+  background: var(--color-brand-600); color: #fff; font-weight: 600;
+  padding: 0.6rem 1rem; border-radius: var(--radius-md);
+  transition: transform 0.15s var(--ease-out-expo);
+}
+.skip-link:focus { transform: translateY(0); }
+#main:focus { outline: none; }

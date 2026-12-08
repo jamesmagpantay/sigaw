@@ -131,7 +131,7 @@ export default function AdminPayroll() {
             <p className="mt-0.5 text-sm text-ink-2">Creates a pending payment for every worker, using each worker’s latest amount.</p>
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <div><label htmlFor="np-in" className="mb-1 block text-sm font-medium">Period label</label>
-                <input id="np-in" value={nextLabel} onChange={(e) => setNext(e.target.value)} placeholder="Dec 1–15, 2026" className={cn(fieldClass, 'h-10 w-56')} /></div>
+                <input autoComplete="off" id="np-in" value={nextLabel} onChange={(e) => setNext(e.target.value)} placeholder="e.g. Dec 1–15, 2026…" className={cn(fieldClass, 'h-10 w-56')} /></div>
               <Button variant="quiet" disabled={!nextLabel.trim() || periods.includes(nextLabel.trim())} loading={busy} onClick={openPeriod}><Plus className="size-4" aria-hidden="true" />Open period</Button>
             </div>
           </section>

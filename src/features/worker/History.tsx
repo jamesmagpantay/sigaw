@@ -24,7 +24,7 @@ export default function History() {
               <tbody className="divide-y divide-line">
                 {done.map((r) => (
                   <tr key={r.report_id} className="hover:bg-sunken/60">
-                    <td className="px-4 py-3"><Link to={`/worker/reports/${r.report_id}`} className="font-semibold text-brand-700 underline-offset-2 hover:underline">{r.category.name}</Link><p className="line-clamp-1 text-ink-2">{r.description}</p></td>
+                    <td className="px-4 py-3"><Link to={`/worker/reports/${r.report_id}`} className="touch-link font-semibold text-brand-700 underline-offset-2 hover:underline">{r.category.name}</Link><p className="line-clamp-1 text-ink-2">{r.description}</p></td>
                     <td className="px-4 py-3 text-ink-2">{r.area?.area_name}</td>
                     <td className="tnum px-4 py-3 text-ink-2">{format(new Date(r.assignment!.resolved_at!), 'MMM d, h:mm a')}</td>
                     <td className="px-4 py-3 text-ink-2">{took(r.assignment!.assigned_at, r.assignment!.resolved_at!)}</td>

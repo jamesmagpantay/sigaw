@@ -104,8 +104,8 @@ export default function ReportWizard() {
             </fieldset>
             <div>
               <label htmlFor="desc" className="mb-1.5 block font-display text-lg font-semibold">What do you see?</label>
-              <textarea id="desc" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={400}
-                placeholder="Describe it in English or Filipino. Mention nearby landmarks if you can."
+              <textarea autoComplete="off" id="desc" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={400}
+                placeholder="e.g. Barado ang kanal sa tapat ng sari-sari store, malapit sa basketball court…"
                 className={cn(fieldClass, 'py-2.5')} />
               <p className="mt-1 text-sm text-ink-3"><span className="tnum">{description.trim().length}</span>/400 · at least 10 characters</p>
             </div>

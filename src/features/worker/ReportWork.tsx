@@ -63,8 +63,8 @@ export default function ReportWork() {
               <h2 className="text-lg">Submit proof of resolution</h2>
               <div>
                 <label htmlFor="action" className="mb-1.5 block text-sm font-medium">Action taken</label>
-                <textarea id="action" rows={3} value={action} onChange={(e) => setAction(e.target.value)} maxLength={400} required
-                  placeholder="What did you do on site?" className={cn(fieldClass, 'py-2.5')} />
+                <textarea autoComplete="off" id="action" rows={3} value={action} onChange={(e) => setAction(e.target.value)} maxLength={400} required
+                  placeholder="e.g. Cleared the drain and hauled away the debris…" className={cn(fieldClass, 'py-2.5')} />
               </div>
               <div>
                 <p className="mb-1.5 text-sm font-medium">Photo after the fix</p>

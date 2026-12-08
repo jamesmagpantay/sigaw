@@ -58,7 +58,7 @@ export default function AdminReports() {
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="relative min-w-56 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
-          <input type="search" aria-label="Search reports" placeholder="Search description or reporter" value={q} onChange={(e) => setQ(e.target.value)} className={cn(fieldClass, 'h-10 pl-9')} />
+          <input autoComplete="off" type="search" aria-label="Search reports" placeholder="Search description or reporter…" value={q} onChange={(e) => setQ(e.target.value)} className={cn(fieldClass, 'h-10 pl-9')} />
         </div>
         <select aria-label="Zone" value={area} onChange={(e) => setArea(e.target.value)} className={cn(fieldClass, 'h-10 w-auto pr-8')}>
           <option value="">All zones</option>{areas.data?.map((a) => <option key={a.area_id} value={a.area_id}>{a.area_name}</option>)}

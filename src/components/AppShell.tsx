@@ -1,6 +1,6 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import { LogOut, Repeat, WifiOff } from 'lucide-react'
+import { Ellipsis, LogOut, Repeat, WifiOff } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { NAV } from '@/lib/nav'
 import { cn } from '@/lib/cn'
@@ -38,6 +38,11 @@ export function AppShell() {
   const { user, signIn, signOut } = useSession()
   const navigate = useNavigate()
   const offline = useConnection((c) => c.mode === 'offline')
+  const { pathname } = useLocation()
+  // The menu belongs to the page it was opened on, so navigating closes it without an effect.
+  const [moreAt, setMoreAt] = useState<string | null>(null)
+  const more = moreAt === pathname
+  const setMore = (v: boolean | ((m: boolean) => boolean)) => setMoreAt((typeof v === 'function' ? v(more) : v) ? pathname : null)
   if (!user) return null
   const items = NAV[user.role]
 
@@ -48,6 +53,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15.5rem_1fr]">
+      <a href="#main" className="skip-link">Skip to main content</a>
       <aside className="hidden flex-col border-r border-line bg-surface md:flex">
         <div className="px-5 pb-4 pt-5"><Logo /></div>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 px-3">
@@ -107,31 +113,48 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-col pb-16 md:pb-0">
         {(offline || !isLiveBackend) && <OfflineBanner admin={user.role === 'admin'} lost={isLiveBackend} />}
-        <main id="main" className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-6 md:px-8 md:py-8">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
+          <Logo />
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="min-w-0 truncate text-sm text-ink-2">{user.full_name}</p>
+            <button onClick={async () => { await signOut(); navigate('/login') }} aria-label="Sign out" className="grid size-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-sunken">
+              <LogOut className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-6 md:px-8 md:py-8">
           <Outlet />
         </main>
       </div>
 
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface md:hidden"
-      >
-        {items.slice(0, 5).map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3',
-                isActive && 'text-brand-700',
-              )
-            }
-          >
-            <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
-            <span className="max-w-full truncate px-1">{label}</span>
-          </NavLink>
-        ))}
+      {more && <div className="fixed inset-0 z-30 md:hidden" onClick={() => setMore(false)} aria-hidden="true" />}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+        {more && (
+          <ul id="more-nav" className="absolute inset-x-3 bottom-[calc(100%+0.5rem)] rounded-lg border border-line bg-surface p-1.5 shadow-pop">
+            {items.slice(4).map(({ to, label, icon: Icon, end }) => (
+              <li key={to}>
+                <NavLink to={to} end={end} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-ink-2 hover:bg-sunken', isActive && 'bg-brand-100 font-semibold text-brand-800')}>
+                  <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />{label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="flex">
+          {(items.length > 5 ? items.slice(0, 4) : items).map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end}
+              className={({ isActive }) => cn('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3', isActive && 'text-brand-700')}>
+              <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+              <span className="max-w-full truncate px-1">{label}</span>
+            </NavLink>
+          ))}
+          {items.length > 5 && (
+            <button onClick={() => setMore((m) => !m)} aria-expanded={more} aria-controls="more-nav"
+              className={cn('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3', items.slice(4).some((i) => pathname.startsWith(i.to) && i.to !== '/admin') && 'text-brand-700')}>
+              <Ellipsis className="size-5" strokeWidth={1.75} aria-hidden="true" />More
+            </button>
+          )}
+        </div>
       </nav>
     </div>
   )

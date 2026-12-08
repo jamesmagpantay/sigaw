@@ -87,8 +87,8 @@ export default function AdminAlerts() {
                   className="rounded-full border border-line-strong px-2.5 py-1 text-xs font-medium text-ink-2 transition-colors hover:bg-sunken">{t.label}</button>
               ))}
             </div>
-            <textarea id="msg" rows={4} maxLength={MAX} value={message} onChange={(e) => setMessage(e.target.value)}
-              placeholder="Say what is happening and what people should do." className={cn(fieldClass, 'py-2.5')} />
+            <textarea autoComplete="off" id="msg" rows={4} maxLength={MAX} value={message} onChange={(e) => setMessage(e.target.value)}
+              placeholder="e.g. Heavy rain expected tonight. Move valuables up and avoid low streets…" className={cn(fieldClass, 'py-2.5')} />
           </div>
 
           <div className="rounded-md bg-sunken/70 p-3">

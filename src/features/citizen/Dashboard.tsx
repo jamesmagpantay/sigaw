@@ -36,7 +36,7 @@ export default function CitizenDashboard() {
         <section aria-labelledby="mine">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 id="mine" className="text-lg">Your recent reports</h2>
-            <Link to="/citizen/reports" className="text-sm font-medium text-brand-700 underline-offset-2 hover:underline">View all</Link>
+            <Link to="/citizen/reports" className="touch-link text-sm font-medium text-brand-700 underline-offset-2 hover:underline">View all</Link>
           </div>
           {reports.error ? <ErrorState message={reports.error} onRetry={reports.reload} />
             : !reports.data ? <ListSkeleton />
