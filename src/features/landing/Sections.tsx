@@ -1,169 +1,44 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, BellRing, Loader2 } from 'lucide-react'
-import { StatusBadge } from '@/components/StatusBadge'
-import { ContourArt } from '@/components/ContourArt'
+import { ArrowRight, BellRing, Check, Loader2 } from 'lucide-react'
 import { buildSeed } from '@/data/seed'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
+import { fieldClass } from '@/components/ui'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
-import type { ReportStatus } from '@/types'
+import { Duotone, ProofArt, Rings } from './Parts'
 
 /* ---------- The gap ---------- */
 
 export function Gap() {
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-[1.05fr_1fr] md:gap-16 md:py-32">
-      <div className="relative mx-auto aspect-[5/4] w-full max-w-lg">
-        <figure className="absolute left-0 top-0 w-[68%] -rotate-2 rounded-md bg-surface p-2 pb-8 shadow-pop">
-          <img src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves" width="640" height="480" loading="lazy" className="aspect-[4/3] w-full rounded-sm object-cover" />
-          <figcaption className="absolute inset-x-0 bottom-2 px-3 text-xs text-ink-3">Seen by the whole street</figcaption>
-        </figure>
-        <figure className="absolute bottom-0 right-0 w-[60%] rotate-3 rounded-md bg-surface p-2 pb-8 shadow-pop">
-          <img src="/hazards/flooding-1.jpg" alt="A flooded street" width="640" height="480" loading="lazy" className="aspect-[4/3] w-full rounded-sm object-cover" />
-          <figcaption className="absolute inset-x-0 bottom-2 px-3 text-xs text-ink-3">Seen by the LGU after it floods</figcaption>
-        </figure>
-      </div>
-      <div>
-        <h2 className="text-[clamp(2rem,4.2vw,3.25rem)] font-bold">Residents see it first. The city hears last.</h2>
-        <div className="mt-6 max-w-[58ch] space-y-4 text-lg text-ink-2">
-          <p>
-            A blocked drain is obvious to everyone who walks past it. To the LGU it stays invisible until someone phones in or the street goes under.
-          </p>
-          <p>
-            So cleaning crews end up reacting to damage instead of responding to reports. SIGAW closes that gap: every report arrives with a photo, a pin, and the crew for that area already attached.
-          </p>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/* ---------- How it works ---------- */
-
-const STEPS: { status: ReportStatus; title: string; body: string }[] = [
-  { status: 'pending', title: 'A neighbor reports it', body: 'Take a photo, drop a pin, pick what it is. The report is geotagged the moment it is filed.' },
-  { status: 'assigned', title: 'It lands with the right crew', body: 'The pin decides the area, and the area decides the LGU team. An admin assigns a worker from that team.' },
-  { status: 'in_progress', title: 'The worker acts', body: 'The assigned worker sees it in their queue, goes to the spot, and records what was done.' },
-  { status: 'resolved', title: 'Proof closes it', body: 'A resolution photo and timestamp go on the record, and the resident who reported it is notified.' },
-]
-
-export function HowItWorks() {
-  const list = useRef<HTMLOListElement>(null)
-  const [fill, setFill] = useState(0)
-
-  useEffect(() => {
-    const el = list.current
-    if (!el) return
-    const on = () => {
-      const r = el.getBoundingClientRect()
-      const p = (window.innerHeight * 0.6 - r.top) / r.height
-      setFill(Math.min(1, Math.max(0, p)))
-    }
-    on()
-    window.addEventListener('scroll', on, { passive: true })
-    window.addEventListener('resize', on)
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
-  }, [])
-
-  return (
-    <section id="how" className="scroll-mt-4 bg-sunken/60 py-24 md:py-32">
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-12 px-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-20">
-        <div className="md:sticky md:top-16 md:self-start">
-          <h2 className="text-[clamp(2rem,4.2vw,3.25rem)] font-bold">From a shout to a signed-off fix</h2>
-          <p className="mt-6 max-w-[48ch] text-lg text-ink-2">
-            One report, four statuses, nothing lost in between. Anyone can follow it from the first photo to the proof.
-          </p>
-        </div>
-        <ol ref={list} className="relative space-y-12 pl-10">
-          <span aria-hidden="true" className="absolute bottom-2 left-[11px] top-2 w-0.5 bg-line-strong" />
-          <span aria-hidden="true" className="absolute left-[11px] top-2 w-0.5 origin-top bg-signal" style={{ height: 'calc(100% - 1rem)', transform: `scaleY(${fill})` }} />
-          {STEPS.map((s, i) => (
-            <li key={s.status} className="relative">
-              <span
-                aria-hidden="true"
-                className={cn('absolute -left-10 top-1 grid size-6 place-items-center rounded-full border-2 bg-ground transition-colors duration-500', fill > (i + 0.2) / STEPS.length ? 'border-signal' : 'border-line-strong')}
-              >
-                <span className={cn('size-2 rounded-full transition-colors duration-500', fill > (i + 0.2) / STEPS.length ? 'bg-signal' : 'bg-line-strong')} />
-              </span>
-              <StatusBadge status={s.status} />
-              <h3 className="mt-3 text-2xl font-semibold">{s.title}</h3>
-              <p className="mt-2 max-w-[46ch] text-ink-2">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  )
-}
-
-/* ---------- Roles ---------- */
-
-const ROLES = [
-  { key: 'citizen', tab: 'Citizen', img: '/landing/citizen.png', title: 'Report it and follow it', body: 'File a hazard with photos and a pin, track every status change, and read the alerts sent to your area.' },
-  { key: 'worker', tab: 'Worker', img: '/landing/worker.png', title: 'Know where to go next', body: 'See the reports assigned to you, update progress, upload proof, and check payroll and payment history.' },
-  { key: 'admin', tab: 'LGU admin', img: '/landing/admin.png', title: 'See the whole picture', body: 'Watch every area on one map, assign workers, send alerts, manage people, and run digital payroll.' },
-] as const
-
-export function Roles() {
-  const [i, setI] = useState(0)
-  const refs = useRef<(HTMLButtonElement | null)[]>([])
-
-  function onKey(e: KeyboardEvent) {
-    const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
-    if (!d) return
-    e.preventDefault()
-    const n = (i + d + ROLES.length) % ROLES.length
-    setI(n)
-    refs.current[n]?.focus()
-  }
-
-  return (
-    <section id="roles" className="scroll-mt-4 relative isolate overflow-hidden bg-brand-800 py-24 text-brand-50 md:py-32">
-      <ContourArt className="absolute inset-0 -z-10 size-full text-brand-100 opacity-60" />
-      <div className="mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[20ch] text-[clamp(2rem,4.2vw,3.25rem)] font-bold text-white">Three people, one shared record</h2>
-        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-14">
-          <div role="tablist" aria-label="Who uses SIGAW" aria-orientation="vertical" onKeyDown={onKey} className="flex gap-2 overflow-x-auto lg:flex-col lg:overflow-visible">
-            {ROLES.map((r, n) => (
-              <button
-                key={r.key}
-                ref={(el) => { refs.current[n] = el }}
-                role="tab"
-                id={`role-tab-${r.key}`}
-                aria-selected={i === n}
-                aria-controls="role-panel"
-                tabIndex={i === n ? 0 : -1}
-                onClick={() => setI(n)}
-                className={cn(
-                  'shrink-0 rounded-lg px-4 py-3 text-left transition-colors lg:px-5 lg:py-4',
-                  i === n ? 'bg-brand-50 text-ink' : 'text-brand-100 hover:bg-white/10',
-                )}
-              >
-                <span className="block font-display text-lg font-semibold">{r.tab}</span>
-                <span className={cn('mt-1 hidden text-sm lg:block', i === n ? 'text-ink-2' : 'text-brand-100')}>{r.title}</span>
-              </button>
-            ))}
-          </div>
-          <div id="role-panel" role="tabpanel" aria-labelledby={`role-tab-${ROLES[i].key}`}>
-            <p className="mb-5 max-w-[56ch] text-lg text-brand-100">{ROLES[i].body}</p>
-            <div className="overflow-hidden rounded-lg border border-white/20 bg-ground shadow-[0_30px_60px_-24px_rgb(0_0_0/0.6)]">
-              <div className="flex items-center gap-1.5 border-b border-line bg-sunken px-3 py-2" aria-hidden="true">
-                <span className="size-2.5 rounded-full bg-line-strong" /><span className="size-2.5 rounded-full bg-line-strong" /><span className="size-2.5 rounded-full bg-line-strong" />
-                <span className="ml-3 truncate rounded bg-surface px-3 py-0.5 text-xs text-ink-3">sigaw.app/{ROLES[i].key === 'admin' ? 'admin' : ROLES[i].key}</span>
-              </div>
-              <img
-                key={ROLES[i].key}
-                src={ROLES[i].img}
-                width="1700"
-                height="1063"
-                loading="lazy"
-                alt={`The ${ROLES[i].tab} screen of the SIGAW demo app`}
-                className="block h-auto w-full motion-safe:animate-[fade-in_0.4s_ease-out]"
-              />
-            </div>
+    <section className="relative overflow-hidden py-24 md:py-36">
+      <Rings className="absolute -left-40 top-6 size-[40rem] text-brand-600 opacity-[0.09]" />
+      <div className="relative mx-auto max-w-6xl px-5">
+        <h2 className="max-w-[15ch] text-[clamp(2.6rem,7.2vw,6rem)] font-bold leading-[0.96] tracking-[-0.035em]">
+          Residents see it first. The city hears last.
+        </h2>
+        <div className="mt-14 grid gap-10 md:grid-cols-12 md:gap-12">
+          <Duotone
+            src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves"
+            stamp={{ coords: '14.5987° N, 121.0102° E', area: 'Old Sta. Mesa' }}
+            className="aspect-[4/3] rounded-xl shadow-pop md:col-span-7"
+          />
+          <div className="flex flex-col gap-6 md:col-span-5 md:pt-10">
+            <p className="max-w-[44ch] text-xl text-ink-2">
+              A blocked drain is obvious to everyone who walks past it. To the LGU it stays invisible until someone phones in, or the street goes under.
+            </p>
+            <p className="max-w-[44ch] text-ink-2">
+              Crews end up reacting to damage instead of responding to reports. SIGAW closes the gap: every report arrives with a photo, a pin, and the crew for that area already attached.
+            </p>
+            <Duotone
+              src="/hazards/flooding-1.jpg" alt="A flooded street"
+              stamp={{ coords: '14.6061° N, 121.0191° E', area: 'Aurora and Teresa' }}
+              className="mt-2 aspect-[16/10] rounded-xl shadow-pop md:-ml-16"
+            />
           </div>
         </div>
+        <p className="mt-6 text-sm text-ink-3">Sample photos with sample geotags.</p>
       </div>
     </section>
   )
@@ -171,47 +46,81 @@ export function Roles() {
 
 /* ---------- Alerts ---------- */
 
-const ALERTS = [
-  { tone: 'bg-danger-bg text-danger', type: 'Disaster alert', area: 'Old Sta. Mesa', text: 'Flood warning: heavy rain expected tonight. Move valuables up and avoid low streets.' },
-  { tone: 'bg-st-pending-bg text-st-pending', type: 'Hazard', area: 'PUP and V. Mapa', text: 'Road partly closed on V. Mapa while crews clear a fallen tree. Use Magsaysay Blvd.' },
-  { tone: 'bg-st-assigned-bg text-st-assigned', type: 'Advisory', area: 'Pureza and Magsaysay', text: 'Drainage declogging along Pureza this week. Please keep canals free of trash.' },
+const NOTES = [
+  { tone: 'text-danger', type: 'Disaster alert', text: 'Flood warning: heavy rain expected tonight. Move valuables up and avoid low streets.' },
+  { tone: 'text-st-pending', type: 'Hazard', text: 'Road partly closed on V. Mapa while crews clear a fallen tree.' },
+  { tone: 'text-st-assigned', type: 'Advisory', text: 'Drainage declogging along Pureza this week. Keep canals free of trash.' },
 ]
 
 export function Alerts() {
   return (
-    <section id="alerts" className="scroll-mt-4 mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-32">
+    <section id="alerts" className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
-        <h2 className="text-[clamp(2rem,4.2vw,3.25rem)] font-bold">When the rain is coming, the area hears first</h2>
-        <div className="mt-6 max-w-[54ch] space-y-4 text-lg text-ink-2">
-          <p>An admin sends an alert to one area. Everyone who lives there gets it in their notifications, with the type spelled out so a flood warning never looks like a schedule change.</p>
-          <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts show up inside the app.</p>
+        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">When the rain is coming, the area hears first</h2>
+        <div className="mt-7 max-w-[52ch] space-y-4 text-lg text-ink-2">
+          <p>An admin sends an alert to one area. Everyone who lives there gets it in their notifications, with the type spelled out, so a flood warning never reads like a schedule change.</p>
+          <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts appear inside the app.</p>
+        </div>
+        <div className="mt-8 flex items-center gap-5">
+          <svg viewBox="0 0 120 120" className="size-28 shrink-0 overflow-visible rounded-lg border border-line bg-sunken" role="img" aria-label="An alert covering one of four zones">
+            <path d="M60 0V120M0 60H120" stroke="var(--color-brand-600)" strokeOpacity=".5" strokeDasharray="3 3" />
+            <rect x="0" y="60" width="60" height="60" fill="var(--color-brand-600)" fillOpacity=".14" />
+            <g fill="none" stroke="var(--color-signal)" strokeWidth="1.6">
+              {[0, 0.6, 1.2].map((d) => <circle key={d} className="pin-ripple" cx="30" cy="90" r="9" style={{ animationDelay: `${d}s` }} />)}
+            </g>
+            <circle cx="30" cy="90" r="4" fill="var(--color-signal)" />
+          </svg>
+          <p className="max-w-[30ch] text-sm text-ink-2">An alert reaches residents of the zone it is sent to, not the whole city.</p>
         </div>
       </div>
-      <ul className="space-y-3">
-        {ALERTS.map((a, n) => (
-          <li
-            key={a.type}
-            className="rounded-lg border border-line bg-surface p-4 shadow-pop"
-            style={{ marginLeft: `${n % 2 ? 1.5 : 0}rem`, marginRight: `${n % 2 ? 0 : 1.5}rem` }}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', a.tone)}>
-                <BellRing className="size-3.5" aria-hidden="true" />
-                {a.type}
-              </span>
-              <span className="text-sm text-ink-3">for {a.area}</span>
-            </div>
-            <p className="mt-2.5">{a.text}</p>
-          </li>
-        ))}
-      </ul>
+
+      <div className="mx-auto w-full max-w-sm rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-24px_rgb(22_35_31/0.6)]">
+        <div className="relative isolate overflow-hidden rounded-[1.8rem] bg-brand-800 px-4 pb-8 pt-7 text-white">
+          <Rings className="absolute left-1/2 top-24 -z-10 size-[30rem] -translate-x-1/2 text-brand-100 opacity-20" pulse />
+          <p className="text-center text-sm text-brand-100">Tuesday</p>
+          <p className="tnum text-center font-display text-6xl font-semibold leading-none">9:41</p>
+          <ul className="mt-9 space-y-2.5">
+            {NOTES.map((n, i) => (
+              <li key={n.type} className="rounded-2xl bg-ground/95 p-3.5 text-ink motion-safe:animate-[row-in_0.7s_var(--ease-out-expo)_both]" style={{ animationDelay: `${0.3 + i * 0.5}s` }}>
+                <p className={cn('flex items-center gap-1.5 text-xs font-semibold', n.tone)}><BellRing className="size-3.5" aria-hidden="true" />{n.type}</p>
+                <p className="mt-1 text-sm leading-snug">{n.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </section>
   )
 }
 
 /* ---------- Accountability ---------- */
 
-export function Ledger() {
+function ProofSlider() {
+  const [v, setV] = useState(55)
+  return (
+    <div className="relative isolate aspect-[4/3] select-none overflow-hidden rounded-xl bg-brand-800 shadow-pop focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600">
+      <ProofArt className="absolute inset-0 size-full" />
+      <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - v}% 0 0)` }}>
+        <img src="/hazards/drainage-1.jpg" alt="" width="640" height="480" className="size-full object-cover" />
+      </div>
+      <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-semibold text-white">Reported</span>
+      <span className="absolute right-3 top-3 rounded-full bg-st-resolved px-2.5 py-1 text-xs font-semibold text-white">Proof</span>
+      <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-white" style={{ left: `${v}%` }}>
+        <span className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-xs font-bold text-brand-700 shadow-pop">&harr;</span>
+      </span>
+      <input type="range" min={0} max={100} value={v} onChange={(e) => setV(+e.target.value)} aria-label="Compare the reported photo with the proof photo" className="absolute inset-0 size-full cursor-ew-resize opacity-0" />
+    </div>
+  )
+}
+
+const RECORD = [
+  ['Reported', 'Maria Santos, with photo and pin'],
+  ['Assigned', 'Jun dela Cruz, crew for Old Sta. Mesa'],
+  ['Action taken', 'Canal cleared of plastic and silt'],
+  ['Proof uploaded', 'Resolution photo and time on file'],
+]
+
+function Ledger() {
   const rows = useMemo(() => {
     const db = buildSeed(Date.UTC(2026, 11, 1))
     const byArea = db.areas.map((a) => {
@@ -219,61 +128,163 @@ export function Ledger() {
       return { name: a.area_name, total: rs.length, resolved: rs.filter((r) => r.status === 'resolved').length }
     })
     const created = new Map(db.reports.map((r) => [r.report_id, new Date(r.created_at).getTime()]))
-    const hours = db.assignments
-      .filter((x) => x.resolved_at && created.has(x.report_id))
-      .map((x) => (new Date(x.resolved_at!).getTime() - created.get(x.report_id)!) / 36e5)
-    const avg = hours.length ? Math.round(hours.reduce((s, h) => s + h, 0) / hours.length) : null
-    return { byArea, avg, total: db.reports.length }
+    const hours = db.assignments.filter((x) => x.resolved_at && created.has(x.report_id)).map((x) => (new Date(x.resolved_at!).getTime() - created.get(x.report_id)!) / 36e5)
+    return { byArea, avg: hours.length ? Math.round(hours.reduce((s, h) => s + h, 0) / hours.length) : null, total: db.reports.length }
   }, [])
-
+  const resolved = rows.byArea.reduce((s, r) => s + r.resolved, 0)
   return (
-    <section className="bg-sunken/60 py-24 md:py-32">
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-12 px-5 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-20">
-        <div>
-          <h2 className="text-[clamp(2rem,4.2vw,3.25rem)] font-bold">Every report leaves a record</h2>
-          <div className="mt-6 max-w-[52ch] space-y-4 text-lg text-ink-2">
-            <p>Who was assigned, what they did, when it was done, and a photo that shows it. Residents can check it. Admins can count it.</p>
-            <p>The same system pays the workers who did the work, so payroll no longer means lining up in person to receive a salary.</p>
+    <div className="mt-16 overflow-x-auto rounded-xl border border-line bg-surface">
+      <table className="w-full min-w-[28rem] text-left">
+        <caption className="border-b border-line px-5 py-3 text-left text-sm text-ink-2">
+          What the demo database holds right now. Sample data{rows.avg !== null && `, resolved reports took about ${rows.avg} hours from report to proof`}.
+        </caption>
+        <thead>
+          <tr className="text-sm text-ink-3">
+            <th scope="col" className="px-5 py-2.5 font-medium">Area</th>
+            <th scope="col" className="px-3 py-2.5 text-right font-medium">Reports</th>
+            <th scope="col" className="px-3 py-2.5 text-right font-medium">Resolved</th>
+            <th scope="col" className="px-5 py-2.5 text-right font-medium">Still open</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.byArea.map((r) => (
+            <tr key={r.name}>
+              <th scope="row" className="px-5 py-3 font-medium">{r.name}</th>
+              <td className="tnum px-3 py-3 text-right">{r.total}</td>
+              <td className="tnum px-3 py-3 text-right text-st-resolved">{r.resolved}</td>
+              <td className="tnum px-5 py-3 text-right">{r.total - r.resolved}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="border-t border-line-strong bg-ground font-semibold">
+            <th scope="row" className="px-5 py-3">All areas</th>
+            <td className="tnum px-3 py-3 text-right">{rows.total}</td>
+            <td className="tnum px-3 py-3 text-right text-st-resolved">{resolved}</td>
+            <td className="tnum px-5 py-3 text-right">{rows.total - resolved}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  )
+}
+
+export function Accountability() {
+  return (
+    <section className="bg-sunken/70 py-24 md:py-36">
+      <div className="mx-auto max-w-6xl px-5">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-20">
+          <div className="order-2 md:order-1"><ProofSlider />
+            <p className="mt-3 text-sm text-ink-3">Drag to compare. The proof photo here is an illustration; in the app it is the worker&rsquo;s own photo.</p>
+          </div>
+          <div className="order-1 md:order-2">
+            <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Every report leaves a record</h2>
+            <ol className="mt-8 space-y-0">
+              {RECORD.map(([t, d]) => (
+                <li key={t} className="flex gap-4 border-t border-line-strong/70 py-3.5 first:border-t-0">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" strokeWidth={3} aria-hidden="true" /></span>
+                  <span><span className="block font-semibold">{t}</span><span className="block text-ink-2">{d}</span></span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 max-w-[50ch] text-ink-2">The same system pays the workers who did the work, so payroll no longer means lining up in person for a salary.</p>
           </div>
         </div>
+        <Ledger />
+      </div>
+    </section>
+  )
+}
+
+/* ---------- For LGUs ---------- */
+
+const FLOW = [
+  ['A pin', 'Every report carries its exact location.'],
+  ['An area', 'The location picks the zone it belongs to.'],
+  ['An LGU crew', 'That zone has a team responsible for it.'],
+  ['A worker', 'An admin assigns one person and the work is recorded.'],
+]
+
+const KEY = 'sigaw.lgu-interest.v1'
+
+function InterestForm() {
+  const [done, setDone] = useState(false)
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const data = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
+    try {
+      const prev = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown[]
+      localStorage.setItem(KEY, JSON.stringify([...prev, { ...data, at: new Date().toISOString() }]))
+    } catch { /* storage unavailable: the confirmation below still tells the truth */ }
+    setDone(true)
+  }
+  if (done) {
+    return (
+      <div role="status" className="rounded-xl border border-line bg-surface p-6">
+        <p className="font-display text-xl font-semibold">Thanks, noted.</p>
+        <p className="mt-2 text-ink-2">This is a student demo, so your details are stored only in this browser and are not sent to anyone.</p>
+      </div>
+    )
+  }
+  return (
+    <form onSubmit={onSubmit} className="space-y-4 rounded-xl border border-line bg-surface p-6 shadow-pop">
+      <div>
+        <h3 className="font-display text-xl font-semibold">Is your LGU interested?</h3>
+        <p className="mt-1 text-sm text-ink-2">Leave a note and a contact. This demo keeps it on your device only.</p>
+      </div>
+      <div>
+        <label htmlFor="lgu" className="mb-1.5 block text-sm font-medium">LGU or office</label>
+        <input id="lgu" name="lgu" required autoComplete="organization" className={cn(fieldClass, 'h-11')} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-            <table className="w-full min-w-[26rem] text-left">
-              <caption className="border-b border-line px-5 py-3 text-left text-sm text-ink-2">
-                What the demo database holds right now, by area
-              </caption>
-              <thead>
-                <tr className="text-sm text-ink-3">
-                  <th scope="col" className="px-5 py-2.5 font-medium">Area</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Reports</th>
-                  <th scope="col" className="px-3 py-2.5 text-right font-medium">Resolved</th>
-                  <th scope="col" className="px-5 py-2.5 text-right font-medium">Still open</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {rows.byArea.map((r) => (
-                  <tr key={r.name}>
-                    <th scope="row" className="px-5 py-3 font-medium">{r.name}</th>
-                    <td className="tnum px-3 py-3 text-right">{r.total}</td>
-                    <td className="tnum px-3 py-3 text-right text-st-resolved">{r.resolved}</td>
-                    <td className="tnum px-5 py-3 text-right">{r.total - r.resolved}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-line-strong bg-ground">
-                  <th scope="row" className="px-5 py-3">All areas</th>
-                  <td className="tnum px-3 py-3 text-right font-semibold">{rows.total}</td>
-                  <td className="tnum px-3 py-3 text-right font-semibold text-st-resolved">{rows.byArea.reduce((s, r) => s + r.resolved, 0)}</td>
-                  <td className="tnum px-5 py-3 text-right font-semibold">{rows.total - rows.byArea.reduce((s, r) => s + r.resolved, 0)}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <p className="mt-3 max-w-[56ch] text-sm text-ink-3">
-            Sample data generated for this demo. {rows.avg !== null && `Resolved sample reports took about ${rows.avg} hours from report to proof.`}
-          </p>
+          <label htmlFor="who" className="mb-1.5 block text-sm font-medium">Your name</label>
+          <input id="who" name="name" required autoComplete="name" className={cn(fieldClass, 'h-11')} />
         </div>
+        <div>
+          <label htmlFor="mail" className="mb-1.5 block text-sm font-medium">Email</label>
+          <input id="mail" name="email" type="email" required autoComplete="email" spellCheck={false} className={cn(fieldClass, 'h-11')} />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="note" className="mb-1.5 block text-sm font-medium">What would you want it to handle? <span className="text-ink-3">(optional)</span></label>
+        <textarea id="note" name="note" rows={3} className={cn(fieldClass, 'py-2.5')} />
+      </div>
+      <button type="submit" className="inline-flex h-11 items-center gap-2 rounded-md bg-brand-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-700">
+        Send my interest <ArrowRight className="size-4" aria-hidden="true" />
+      </button>
+    </form>
+  )
+}
+
+export function ForLgus() {
+  return (
+    <section id="lgu" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-24 md:py-36">
+      <h2 className="max-w-[18ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Built so the LGU can see, assign and answer</h2>
+      <p className="mt-6 max-w-[56ch] text-lg text-ink-2">
+        SIGAW does not replace the crews. It tells them where to go, who is responsible, and keeps the proof that the job was done.
+      </p>
+      <ol className="mt-14 grid gap-0 md:grid-cols-4">
+        {FLOW.map(([t, d], i) => (
+          <li key={t} className="relative border-t-2 border-brand-600 pb-8 pr-6 pt-5 md:pb-0">
+            <span className="absolute -top-[7px] left-0 size-3 rounded-full bg-signal" aria-hidden="true" />
+            <p className="font-display text-2xl font-semibold">{t}</p>
+            <p className="mt-1.5 text-ink-2">{d}</p>
+            {i < FLOW.length - 1 && <span className="sr-only">leads to</span>}
+          </li>
+        ))}
+      </ol>
+      <div className="mt-20 grid grid-cols-[minmax(0,1fr)] items-start gap-12 md:grid-cols-2 md:gap-20">
+        <ul className="space-y-6 text-lg">
+          {[
+            ['Reports arrive sorted by area', 'No inbox to triage by hand: the pin already says whose job it is.'],
+            ['Alerts go to the people affected', 'Disaster alerts and advisories reach one zone, with the type labelled.'],
+            ['Payroll in the same place', 'Worker pay is recorded in the system instead of an in-person pickup.'],
+          ].map(([t, d]) => (
+            <li key={t}><p className="font-display text-xl font-semibold">{t}</p><p className="mt-1 text-ink-2">{d}</p></li>
+          ))}
+        </ul>
+        <InterestForm />
       </div>
     </section>
   )
@@ -300,32 +311,25 @@ export function DemoStrip() {
   }
 
   return (
-    <section id="demo" className="scroll-mt-4 relative isolate overflow-hidden bg-brand-700 py-24 text-brand-50 md:py-28">
-      <ContourArt className="absolute inset-0 -z-10 size-full text-brand-100 opacity-40" />
+    <section id="demo" className="relative isolate scroll-mt-16 overflow-hidden bg-brand-700 py-24 text-brand-50 md:py-32">
+      <Rings className="absolute -right-24 -top-24 -z-10 size-[34rem] text-brand-100 opacity-20" pulse />
       <div className="mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[22ch] text-[clamp(2rem,4.2vw,3.25rem)] font-bold text-white">Step into the demo as any of the three</h2>
-        <p className="mt-5 max-w-[56ch] text-lg text-brand-100">
-          One click signs you in with a fake account. Everything inside is sample data for Sta. Mesa, Manila.
-        </p>
-        <div className="mt-10 grid gap-3 md:grid-cols-3">
+        <h2 className="max-w-[16ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em] text-white">Step into the demo as any of the three</h2>
+        <p className="mt-5 max-w-[54ch] text-lg text-brand-100">One click signs you in with a fake account. Everything inside is sample data for Sta. Mesa, Manila.</p>
+        <ul className="mt-12 divide-y divide-white/20 border-y border-white/20">
           {DEMO_ACCOUNTS.map((a) => (
-            <button
-              key={a.role}
-              type="button"
-              disabled={busy !== null}
-              onClick={() => go(a.email, a.password, a.role)}
-              className="group flex flex-col items-start rounded-lg bg-brand-50 p-5 text-left text-ink transition-transform hover:-translate-y-0.5 disabled:opacity-70"
-            >
-              <span className="font-display text-xl font-semibold">{ROLE_LABEL[a.role]}</span>
-              <span className="mt-1.5 text-sm text-ink-2">{a.blurb}</span>
-              <span className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-700">
-                {busy === a.role ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-                {busy === a.role ? 'Signing in' : `Open as ${ROLE_LABEL[a.role]}`}
-                {busy !== a.role && <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />}
-              </span>
-            </button>
+            <li key={a.role}>
+              <button type="button" disabled={busy !== null} onClick={() => go(a.email, a.password, a.role)}
+                className="group grid w-full items-center gap-2 px-2 py-6 text-left transition-colors hover:bg-white/10 disabled:opacity-60 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_auto] md:gap-8 md:px-5">
+                <span className="font-display text-3xl font-semibold text-white md:text-4xl">{ROLE_LABEL[a.role]}</span>
+                <span className="text-brand-100">{a.blurb}</span>
+                <span className="inline-flex items-center gap-2 font-semibold text-white">
+                  {busy === a.role ? <><Loader2 className="size-4 animate-spin" aria-hidden="true" />Signing in</> : <>Open<ArrowRight className="size-5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></>}
+                </span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
         {error && <p role="alert" className="mt-4 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger">{error}</p>}
       </div>
     </section>
