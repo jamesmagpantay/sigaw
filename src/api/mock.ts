@@ -1,0 +1,170 @@
+import type { Alert, Assignment, Notification, Payroll, Report, ReportPhoto } from '@/types'
+import type { Api, ReportView } from '@/api/types'
+import { useMockDb } from '@/store/mockDb'
+import { AREAS, routeToArea } from '@/data/areas'
+import { CATEGORIES } from '@/data/categories'
+
+const delay = <T,>(v: T, ms = 140) => new Promise<T>((r) => setTimeout(() => r(v), ms))
+const db = () => useMockDb.getState()
+const commit = db().commit
+let counter = 0
+const newId = () => `${Date.now().toString(16)}-${(counter++).toString(16)}-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, '0')}`
+const areaOf = (id: string | null) => AREAS.find((a) => a.area_id === id) ?? null
+const strip = ({ bounds: _b, ...a }: (typeof AREAS)[number]) => a
+
+function view(r: Report): ReportView {
+  const { users, photos, assignments } = db()
+  const asg = assignments.filter((a) => a.report_id === r.report_id).sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
+  const area = areaOf(r.area_id)
+  return {
+    ...r,
+    category: CATEGORIES.find((c) => c.category_id === r.category_id)!,
+    area: area && strip(area),
+    reporter: users.find((u) => u.user_id === r.user_id)!,
+    photos: photos.filter((p) => p.report_id === r.report_id),
+    assignment: asg ? { ...asg, worker: users.find((u) => u.user_id === asg.worker_id)! } : null,
+  }
+}
+
+export const mockApi: Api = {
+  listAreas: () => delay(AREAS.map(strip)),
+  listCategories: () => delay(CATEGORIES.map(({ slug: _s, color: _c, ...c }) => c)),
+
+  listReports: async (f = {}) => {
+    const { reports, assignments } = db()
+    const mine = f.worker_id
+      ? new Set(assignments.filter((a) => a.worker_id === f.worker_id).map((a) => a.report_id))
+      : null
+    const rows = reports
+      .filter((r) => (!f.status || r.status === f.status) && (!f.area_id || r.area_id === f.area_id)
+        && (!f.user_id || r.user_id === f.user_id) && (!mine || mine.has(r.report_id)))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map(view)
+    return delay(rows)
+  },
+  getReport: async (id) => {
+    const r = db().reports.find((x) => x.report_id === id)
+    return delay(r ? view(r) : null)
+  },
+
+  createReport: async (input) => {
+    const report: Report = {
+      report_id: newId(), user_id: input.user_id, category_id: input.category_id,
+      area_id: routeToArea(input.latitude, input.longitude),
+      description: input.description, latitude: input.latitude, longitude: input.longitude,
+      status: 'pending', created_at: new Date().toISOString(),
+    }
+    const photos: ReportPhoto[] = input.photos.map((image_url) => ({
+      photo_id: newId(), report_id: report.report_id, image_url, uploaded_at: report.created_at,
+    }))
+    commit((d) => ({ reports: [report, ...d.reports], photos: [...d.photos, ...photos] }))
+    return delay(view(report), 400)
+  },
+
+  assignWorker: async (report_id, worker_id) => {
+    const now = new Date().toISOString()
+    const asg: Assignment = {
+      assignment_id: newId(), report_id, worker_id, assigned_at: now,
+      action_taken: null, proof_photo_url: null, resolved_at: null,
+    }
+    commit((d) => {
+      const rep = d.reports.find((r) => r.report_id === report_id)!
+      const notes: Notification[] = [
+        { notif_id: newId(), user_id: rep.user_id, alert_id: null, report_id, message: 'A worker has been assigned to your report.', is_read: false, sent_at: now },
+        { notif_id: newId(), user_id: worker_id, alert_id: null, report_id, message: 'You have a new assignment.', is_read: false, sent_at: now },
+      ]
+      return {
+        assignments: [...d.assignments, asg],
+        reports: d.reports.map((r) => (r.report_id === report_id && r.status === 'pending' ? { ...r, status: 'assigned' } : r)),
+        notifications: [...notes, ...d.notifications],
+      }
+    })
+    return delay(undefined)
+  },
+
+  startWork: async (report_id) => {
+    commit((d) => ({ reports: d.reports.map((r) => (r.report_id === report_id ? { ...r, status: 'in_progress' } : r)) }))
+    return delay(undefined)
+  },
+
+  resolveReport: async (report_id, action_taken, proof_photo_url) => {
+    const now = new Date().toISOString()
+    commit((d) => {
+      const rep = d.reports.find((r) => r.report_id === report_id)!
+      const latest = d.assignments.filter((a) => a.report_id === report_id).sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
+      return {
+        assignments: d.assignments.map((a) => (a === latest ? { ...a, action_taken, proof_photo_url, resolved_at: now } : a)),
+        reports: d.reports.map((r) => (r.report_id === report_id ? { ...r, status: 'resolved' } : r)),
+        notifications: [
+          { notif_id: newId(), user_id: rep.user_id, alert_id: null, report_id, message: 'Your report was resolved. See the proof photo.', is_read: false, sent_at: now },
+          ...d.notifications,
+        ],
+      }
+    })
+    return delay(undefined, 500)
+  },
+
+  listNotifications: (user_id) =>
+    delay(db().notifications.filter((n) => n.user_id === user_id).sort((a, b) => b.sent_at.localeCompare(a.sent_at))),
+  markNotificationsRead: async (user_id) => {
+    commit((d) => ({ notifications: d.notifications.map((n) => (n.user_id === user_id ? { ...n, is_read: true } : n)) }))
+    return delay(undefined, 60)
+  },
+
+  listAlerts: (area_id) =>
+    delay(db().alerts.filter((a) => !area_id || a.area_id === area_id).sort((a, b) => b.created_at.localeCompare(a.created_at))),
+
+  createAlert: async (input) => {
+    const alert: Alert = {
+      alert_id: newId(), report_id: input.report_id ?? null, area_id: input.area_id,
+      alert_type: input.alert_type, message: input.message, created_at: new Date().toISOString(),
+    }
+    commit((d) => ({
+      alerts: [alert, ...d.alerts],
+      notifications: [
+        ...d.users.filter((u) => u.area_id === alert.area_id && u.role !== 'admin').map<Notification>((u) => ({
+          notif_id: newId(), user_id: u.user_id, alert_id: alert.alert_id, report_id: null,
+          message: alert.message, is_read: false, sent_at: alert.created_at,
+        })),
+        ...d.notifications,
+      ],
+    }))
+    return delay(alert, 300)
+  },
+
+  listWorkers: async () => {
+    const { users, assignments, reports } = db()
+    const status = new Map(reports.map((r) => [r.report_id, r.status]))
+    return delay(users.filter((u) => u.role === 'worker').map((w) => {
+      const mine = assignments.filter((a) => a.worker_id === w.user_id)
+      const resolved = mine.filter((a) => status.get(a.report_id) === 'resolved').length
+      const area = areaOf(w.area_id)
+      return { ...w, area: area && strip(area), open: mine.length - resolved, resolved }
+    }))
+  },
+
+  listUsers: async () =>
+    delay(db().users.map((u) => { const a = areaOf(u.area_id); return { ...u, area: a && strip(a) } })),
+
+  listPayroll: async (f = {}) => {
+    const { users, payroll } = db()
+    return delay(payroll
+      .filter((p) => !f.worker_id || p.worker_id === f.worker_id)
+      .map((p) => ({ ...p, worker: users.find((u) => u.user_id === p.worker_id)! })))
+  },
+
+  processPayroll: async (admin_id, pay_period) => {
+    const now = new Date().toISOString()
+    let n = 0
+    commit((d) => ({
+      payroll: d.payroll.map<Payroll>((p) => {
+        if (p.pay_period !== pay_period || p.status === 'paid') return p
+        n++
+        return { ...p, admin_id, status: 'paid', paid_at: now }
+      }),
+    }))
+    return delay(n, 900)
+  },
+
+  resetDemo: async () => { db().reset(); return delay(undefined, 200) },
+}

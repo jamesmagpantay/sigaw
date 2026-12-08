@@ -1,0 +1,123 @@
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/public-sans';
+@import 'tailwindcss';
+
+@theme {
+  --font-display: 'Bricolage Grotesque Variable', 'Public Sans Variable', system-ui, sans-serif;
+  --font-sans: 'Public Sans Variable', system-ui, sans-serif;
+
+  /* Surfaces and ink: neutrals tinted toward the green primary */
+  --color-ground: #f6f5f0;
+  --color-surface: #ffffff;
+  --color-sunken: #eceae2;
+  --color-line: #dedcd1;
+  --color-line-strong: #c4c2b4;
+  --color-ink: #16231f;
+  --color-ink-2: #46544f;
+  --color-ink-3: #66736e;
+
+  /* Brand */
+  --color-brand-50: #e6f2ee;
+  --color-brand-100: #c8e3da;
+  --color-brand-600: #0f5c4d;
+  --color-brand-700: #0b4a3e;
+  --color-brand-800: #083a31;
+  --color-signal: #e8590c;
+  --color-signal-ink: #b9440a;
+  --color-signal-50: #fdeee3;
+
+  /* Report status: always paired with an icon and a label */
+  --color-st-pending: #8a5a00;
+  --color-st-pending-bg: #fdf0cf;
+  --color-st-assigned: #1d4f9c;
+  --color-st-assigned-bg: #dfeafb;
+  --color-st-progress: #5b3fa6;
+  --color-st-progress-bg: #e9e2f8;
+  --color-st-resolved: #14683a;
+  --color-st-resolved-bg: #d9f0e2;
+  --color-danger: #b42318;
+  --color-danger-bg: #fde7e4;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-pop: 0 1px 2px rgb(22 35 31 / 0.06), 0 8px 24px -6px rgb(22 35 31 / 0.14);
+  --shadow-drawer: -12px 0 32px -12px rgb(22 35 31 / 0.2);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body { min-height: 100dvh; }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    line-height: 1.15;
+  }
+  p { text-wrap: pretty; }
+  table, .tnum { font-variant-numeric: tabular-nums; }
+
+  ::selection { background: var(--color-brand-100); color: var(--color-brand-800); }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  input, textarea, select { caret-color: var(--color-brand-600); }
+
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  button, [role='button'], a { -webkit-tap-highlight-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Side drawer built on <dialog>: native focus trap, Esc to close, slide-in via @starting-style. */
+dialog.drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(34rem, 100vw);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-drawer);
+  overflow: hidden;
+  transform: translateX(0);
+  transition: transform 0.3s var(--ease-out-expo), overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+}
+dialog.drawer:not([open]) { transform: translateX(100%); }
+@starting-style { dialog.drawer[open] { transform: translateX(100%); } }
+dialog.drawer::backdrop {
+  background: rgb(22 35 31 / 0.38);
+  transition: opacity 0.3s ease, overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+}
+dialog.drawer:not([open])::backdrop { opacity: 0; }
+@starting-style { dialog.drawer[open]::backdrop { opacity: 0; } }

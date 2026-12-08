@@ -1,0 +1,52 @@
+import type {
+  Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportPhoto, ReportStatus,
+} from '@/types'
+
+/** A report joined with everything a screen needs. */
+export interface ReportView extends Report {
+  category: HazardCategory
+  area: Area | null
+  reporter: AppUser
+  photos: ReportPhoto[]
+  /** Latest assignment, if any. */
+  assignment: (Assignment & { worker: AppUser }) | null
+}
+
+export interface NewReport {
+  user_id: string
+  category_id: string
+  description: string
+  latitude: number
+  longitude: number
+  photos: string[]
+}
+
+export interface NewAlert {
+  area_id: string
+  alert_type: Alert['alert_type']
+  message: string
+  report_id?: string | null
+}
+
+export interface WorkerView extends AppUser { area: Area | null; open: number; resolved: number }
+export interface PayrollView extends Payroll { worker: AppUser }
+
+export interface Api {
+  listAreas(): Promise<Area[]>
+  listCategories(): Promise<HazardCategory[]>
+  listReports(filter?: { status?: ReportStatus; area_id?: string; user_id?: string; worker_id?: string }): Promise<ReportView[]>
+  getReport(id: string): Promise<ReportView | null>
+  createReport(input: NewReport): Promise<ReportView>
+  assignWorker(report_id: string, worker_id: string): Promise<void>
+  startWork(report_id: string): Promise<void>
+  resolveReport(report_id: string, action_taken: string, proof_photo_url: string): Promise<void>
+  listNotifications(user_id: string): Promise<Notification[]>
+  markNotificationsRead(user_id: string): Promise<void>
+  listAlerts(area_id: string | null): Promise<Alert[]>
+  createAlert(input: NewAlert): Promise<Alert>
+  listWorkers(): Promise<WorkerView[]>
+  listUsers(): Promise<(AppUser & { area: Area | null })[]>
+  listPayroll(filter?: { worker_id?: string }): Promise<PayrollView[]>
+  processPayroll(admin_id: string, pay_period: string): Promise<number>
+  resetDemo(): Promise<void>
+}

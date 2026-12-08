@@ -1,0 +1,157 @@
+import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportPhoto } from '@/types'
+import type { Api, ReportView } from '@/api/types'
+import { supabase } from '@/lib/supabase'
+import { useDataVersion } from '@/store/dataVersion'
+
+const sb = () => { if (!supabase) throw new Error('Supabase is not configured'); return supabase }
+const ok = <T,>({ data, error }: { data: T; error: { message: string } | null }): T => { if (error) throw new Error(error.message); return data }
+const bump = () => useDataVersion.getState().bump()
+
+// Reference data changes rarely; cache per session.
+let refs: Promise<{ areas: Area[]; categories: HazardCategory[]; users: AppUser[] }> | null = null
+const loadRefs = () => (refs ??= Promise.all([
+  sb().from('area').select('area_id, area_name, city_muni, lgu_name').order('area_name').then(ok),
+  sb().from('hazard_category').select('*').order('name').then(ok),
+  sb().from('app_user').select('*').then(ok),
+]).then(([areas, categories, users]) => ({ areas: areas as Area[], categories: categories as HazardCategory[], users: users as AppUser[] }))
+  .catch((e) => { refs = null; throw e }))
+
+type Row = Report & { report_photo: ReportPhoto[]; assignment: Assignment[] }
+const SELECT = '*, report_photo(*), assignment(*)'
+
+async function toView(rows: Row[]): Promise<ReportView[]> {
+  const { areas, categories, users } = await loadRefs()
+  return rows.map(({ report_photo, assignment, ...r }) => {
+    const latest = [...assignment].sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
+    return {
+      ...r,
+      category: categories.find((c) => c.category_id === r.category_id)!,
+      area: areas.find((a) => a.area_id === r.area_id) ?? null,
+      reporter: users.find((u) => u.user_id === r.user_id)!,
+      photos: report_photo,
+      assignment: latest ? { ...latest, worker: users.find((u) => u.user_id === latest.worker_id)! } : null,
+    }
+  })
+}
+
+async function upload(dataUrl: string, path: string): Promise<string> {
+  const blob = await (await fetch(dataUrl)).blob()
+  const ext = blob.type.includes('svg') ? 'svg' : 'jpg'
+  const full = `${path}.${ext}`
+  ok(await sb().storage.from('report-photos').upload(full, blob, { contentType: blob.type, upsert: true }))
+  return sb().storage.from('report-photos').getPublicUrl(full).data.publicUrl
+}
+
+async function latestAssignmentId(report_id: string): Promise<string> {
+  const rows = ok(await sb().from('assignment').select('assignment_id').eq('report_id', report_id).order('assigned_at', { ascending: false }).limit(1))
+  if (!rows?.length) throw new Error('This report has no assignment yet.')
+  return rows[0].assignment_id
+}
+
+export const supabaseApi: Api = {
+  listAreas: async () => (await loadRefs()).areas,
+  listCategories: async () => (await loadRefs()).categories,
+
+  async listReports(f = {}) {
+    let q = sb().from('report').select(f.worker_id ? `${SELECT}, mine:assignment!inner(worker_id)` : SELECT)
+    if (f.status) q = q.eq('status', f.status)
+    if (f.area_id) q = q.eq('area_id', f.area_id)
+    if (f.user_id) q = q.eq('user_id', f.user_id)
+    if (f.worker_id) q = q.eq('mine.worker_id', f.worker_id)
+    const rows = ok(await q.order('created_at', { ascending: false })) as unknown as Row[]
+    return toView(rows)
+  },
+  async getReport(id) {
+    const rows = ok(await sb().from('report').select(SELECT).eq('report_id', id).limit(1)) as unknown as Row[]
+    return (await toView(rows))[0] ?? null
+  },
+
+  async createReport(input) {
+    const report_id = crypto.randomUUID()
+    ok(await sb().from('report').insert({
+      report_id, user_id: input.user_id, category_id: input.category_id, description: input.description,
+      latitude: input.latitude, longitude: input.longitude,
+    }))
+    const urls = await Promise.all(input.photos.map((p, i) => (p.startsWith('data:') ? upload(p, `${report_id}/${i}`) : Promise.resolve(p))))
+    ok(await sb().from('report_photo').insert(urls.map((image_url) => ({ report_id, image_url }))))
+    const view = await this.getReport(report_id)
+    bump()
+    return view!
+  },
+
+  async assignWorker(report_id, worker_id) {
+    ok(await sb().from('assignment').insert({ report_id, worker_id }))
+    bump()
+  },
+  async startWork(report_id) {
+    ok(await sb().from('report').update({ status: 'in_progress' }).eq('report_id', report_id))
+    bump()
+  },
+  async resolveReport(report_id, action_taken, proof) {
+    const proof_photo_url = proof.startsWith('data:') ? await upload(proof, `${report_id}/proof`) : proof
+    const id = await latestAssignmentId(report_id)
+    ok(await sb().from('assignment').update({ action_taken, proof_photo_url, resolved_at: new Date().toISOString() }).eq('assignment_id', id))
+    bump()
+  },
+
+  async listNotifications(user_id) {
+    return ok(await sb().from('notification').select('*').eq('user_id', user_id).order('sent_at', { ascending: false })) as Notification[]
+  },
+  async markNotificationsRead(user_id) {
+    ok(await sb().from('notification').update({ is_read: true }).eq('user_id', user_id).eq('is_read', false))
+    bump()
+  },
+
+  async listAlerts(area_id) {
+    let q = sb().from('alert').select('*')
+    if (area_id) q = q.eq('area_id', area_id)
+    return ok(await q.order('created_at', { ascending: false })) as Alert[]
+  },
+  async createAlert(input) {
+    const row = ok(await sb().from('alert').insert({ ...input, report_id: input.report_id ?? null }).select().single()) as Alert
+    bump()
+    return row
+  },
+
+  async listWorkers() {
+    const { areas, users } = await loadRefs()
+    const rows = ok(await sb().from('assignment').select('worker_id, report!inner(status)')) as unknown as { worker_id: string; report: { status: string } }[]
+    return users.filter((u) => u.role === 'worker').map((w) => {
+      const mine = rows.filter((r) => r.worker_id === w.user_id)
+      const resolved = mine.filter((r) => r.report.status === 'resolved').length
+      return { ...w, area: areas.find((a) => a.area_id === w.area_id) ?? null, open: mine.length - resolved, resolved }
+    })
+  },
+  async listUsers() {
+    const { areas, users } = await loadRefs()
+    return users.map((u) => ({ ...u, area: areas.find((a) => a.area_id === u.area_id) ?? null }))
+  },
+
+  async listPayroll(f = {}) {
+    const { users } = await loadRefs()
+    let q = sb().from('payroll').select('*')
+    if (f.worker_id) q = q.eq('worker_id', f.worker_id)
+    const rows = ok(await q.order('pay_period', { ascending: false })) as Payroll[]
+    return rows.map((p) => ({ ...p, worker: users.find((u) => u.user_id === p.worker_id)! }))
+  },
+  async processPayroll(admin_id, pay_period) {
+    const rows = ok(await sb().from('payroll').update({ status: 'paid', admin_id, paid_at: new Date().toISOString() })
+      .eq('pay_period', pay_period).eq('status', 'pending').select('payroll_id'))
+    bump()
+    return rows?.length ?? 0
+  },
+
+  async resetDemo() { throw new Error('With Supabase, reset the demo data by running "npm run seed".') },
+}
+
+/** Push realtime changes into the same refetch signal the mock adapter uses. */
+export function startRealtime() {
+  if (!supabase) return
+  let t: ReturnType<typeof setTimeout> | undefined
+  const poke = () => { clearTimeout(t); t = setTimeout(bump, 150) }
+  supabase.channel('sigaw-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'report' }, poke)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'assignment' }, poke)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notification' }, poke)
+    .subscribe()
+}
