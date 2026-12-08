@@ -15,3 +15,13 @@ export const CATEGORIES: (HazardCategory & { slug: string; color: string })[] = 
   { category_id: id(10), slug: 'poles', name: 'Downed poles and wires', description: 'Leaning or fallen utility poles and low-hanging cables.', color: '#7a4a8c' },
 ]
 export const CATEGORY_BY_ID = new Map(CATEGORIES.map((c) => [c.category_id, c]))
+
+const FALLBACK = ['#2f6f9f', '#5c8a2e', '#8a6a3d', '#7a4a8c', '#b7791f', '#3f7a4f', '#a23b2a', '#6b5b4b']
+/** Seeded categories keep their color; admin-created ones get a stable color from their id. */
+export function categoryColor(id: string): string {
+  const known = CATEGORY_BY_ID.get(id)
+  if (known) return known.color
+  let h = 0
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return FALLBACK[h % FALLBACK.length]
+}

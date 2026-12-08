@@ -7,12 +7,12 @@ import { HazardMap } from '@/components/HazardMap'
 import { StatusBadge } from '@/components/StatusBadge'
 import { ErrorState, Skeleton } from '@/components/states'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
-import { CATEGORIES } from '@/data/categories'
 import { cn } from '@/lib/cn'
 
 export default function HazardMapPage() {
   const user = useSession((s) => s.user)!
   const { data, error, reload } = useQuery(() => api.listReports({ area_id: user.area_id ?? undefined }), [user.area_id])
+  const cats = useQuery(() => api.listCategories())
   const [cat, setCat] = useState<string>('all')
   const [selected, setSelected] = useState<string | null>(null)
   const shown = data?.filter((r) => cat === 'all' || r.category_id === cat) ?? []
@@ -22,7 +22,7 @@ export default function HazardMapPage() {
     <>
       <PageHeader title="Hazard map" description="Reports in your area, from you and your neighbors. Dashed lines mark the LGU zones." />
       <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter by category">
-        {[{ category_id: 'all', name: 'All hazards' }, ...CATEGORIES].map((c) => (
+        {[{ category_id: 'all', name: 'All hazards' }, ...(cats.data ?? [])].map((c) => (
           <button key={c.category_id} aria-pressed={cat === c.category_id} onClick={() => setCat(c.category_id)}
             className={cn('rounded-full border px-3 py-1.5 text-sm font-medium transition-colors', cat === c.category_id ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong bg-surface text-ink-2 hover:bg-sunken')}>
             {c.name}

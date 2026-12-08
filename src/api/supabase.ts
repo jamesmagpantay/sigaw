@@ -52,6 +52,23 @@ async function latestAssignmentId(report_id: string): Promise<string> {
 export const supabaseApi: Api = {
   listAreas: async () => (await loadRefs()).areas,
   listCategories: async () => (await loadRefs()).categories,
+  async saveCategory(input) {
+    const body = { name: input.name.trim(), description: input.description.trim() || null }
+    const q = input.category_id ? sb().from('hazard_category').update(body).eq('category_id', input.category_id) : sb().from('hazard_category').insert(body)
+    const { data, error } = await q.select().single()
+    if (error) throw new Error(/duplicate|unique/i.test(error.message) ? 'A category with that name already exists.' : error.message)
+    refs = null; bump()
+    return data as HazardCategory
+  },
+  async deleteCategory(id) {
+    const { error } = await sb().from('hazard_category').delete().eq('category_id', id)
+    if (error) throw new Error(/foreign key|violates/i.test(error.message) ? 'Reports still use this category, so it cannot be deleted.' : error.message)
+    refs = null; bump()
+  },
+  async updateArea(id, patch) {
+    ok(await sb().from('area').update({ area_name: patch.area_name.trim(), lgu_name: patch.lgu_name.trim() }).eq('area_id', id))
+    refs = null; bump()
+  },
 
   async listReports(f = {}) {
     let q = sb().from('report').select(f.worker_id ? `${SELECT}, mine:assignment!inner(worker_id)` : SELECT)

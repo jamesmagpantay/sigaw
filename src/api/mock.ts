@@ -1,8 +1,7 @@
 import type { Alert, Assignment, Notification, Payroll, Report, ReportPhoto } from '@/types'
 import type { Api, ReportView } from '@/api/types'
 import { useMockDb } from '@/store/mockDb'
-import { AREAS, routeToArea } from '@/data/areas'
-import { CATEGORIES } from '@/data/categories'
+import { routeToArea } from '@/data/areas'
 import { periodStart } from '@/lib/payPeriod'
 
 const delay = <T,>(v: T, ms = 140) => new Promise<T>((r) => setTimeout(() => r(v), ms))
@@ -10,8 +9,7 @@ const db = () => useMockDb.getState()
 const commit = db().commit
 let counter = 0
 const newId = () => `${Date.now().toString(16)}-${(counter++).toString(16)}-4000-8000-${Math.random().toString(16).slice(2, 14).padEnd(12, '0')}`
-const areaOf = (id: string | null) => AREAS.find((a) => a.area_id === id) ?? null
-const strip = ({ bounds: _b, ...a }: (typeof AREAS)[number]) => a
+const areaOf = (id: string | null) => db().areas.find((a) => a.area_id === id) ?? null
 
 function view(r: Report): ReportView {
   const { users, photos, assignments } = db()
@@ -19,8 +17,8 @@ function view(r: Report): ReportView {
   const area = areaOf(r.area_id)
   return {
     ...r,
-    category: CATEGORIES.find((c) => c.category_id === r.category_id)!,
-    area: area && strip(area),
+    category: db().categories.find((c) => c.category_id === r.category_id)!,
+    area,
     reporter: users.find((u) => u.user_id === r.user_id)!,
     photos: photos.filter((p) => p.report_id === r.report_id),
     assignment: asg ? { ...asg, worker: users.find((u) => u.user_id === asg.worker_id)! } : null,
@@ -28,8 +26,23 @@ function view(r: Report): ReportView {
 }
 
 export const mockApi: Api = {
-  listAreas: () => delay(AREAS.map(strip)),
-  listCategories: () => delay(CATEGORIES.map(({ slug: _s, color: _c, ...c }) => c)),
+  listAreas: () => delay([...db().areas]),
+  listCategories: () => delay([...db().categories].sort((a, b) => a.name.localeCompare(b.name))),
+  saveCategory: async (input) => {
+    const row = { category_id: input.category_id ?? newId(), name: input.name.trim(), description: input.description.trim() || null }
+    if (db().categories.some((c) => c.name.toLowerCase() === row.name.toLowerCase() && c.category_id !== row.category_id)) throw new Error('A category with that name already exists.')
+    commit((d) => ({ categories: input.category_id ? d.categories.map((c) => (c.category_id === row.category_id ? row : c)) : [...d.categories, row] }))
+    return delay(row, 250)
+  },
+  deleteCategory: async (id) => {
+    if (db().reports.some((r) => r.category_id === id)) throw new Error('Reports still use this category, so it cannot be deleted.')
+    commit((d) => ({ categories: d.categories.filter((c) => c.category_id !== id) }))
+    return delay(undefined, 200)
+  },
+  updateArea: async (id, patch) => {
+    commit((d) => ({ areas: d.areas.map((a) => (a.area_id === id ? { ...a, area_name: patch.area_name.trim(), lgu_name: patch.lgu_name.trim() } : a)) }))
+    return delay(undefined, 250)
+  },
 
   listReports: async (f = {}) => {
     const { reports, assignments } = db()
@@ -139,13 +152,12 @@ export const mockApi: Api = {
     return delay(users.filter((u) => u.role === 'worker').map((w) => {
       const mine = assignments.filter((a) => a.worker_id === w.user_id)
       const resolved = mine.filter((a) => status.get(a.report_id) === 'resolved').length
-      const area = areaOf(w.area_id)
-      return { ...w, area: area && strip(area), open: mine.length - resolved, resolved }
+      return { ...w, area: areaOf(w.area_id), open: mine.length - resolved, resolved }
     }))
   },
 
   listUsers: async () =>
-    delay(db().users.map((u) => { const a = areaOf(u.area_id); return { ...u, area: a && strip(a) } })),
+    delay(db().users.map((u) => ({ ...u, area: areaOf(u.area_id) }))),
 
   listPayroll: async (f = {}) => {
     const { users, payroll } = db()

@@ -34,6 +34,10 @@ export interface PayrollView extends Payroll { worker: AppUser }
 export interface Api {
   listAreas(): Promise<Area[]>
   listCategories(): Promise<HazardCategory[]>
+  saveCategory(input: { category_id?: string; name: string; description: string }): Promise<HazardCategory>
+  /** Rejects with a readable message when reports still use the category. */
+  deleteCategory(category_id: string): Promise<void>
+  updateArea(area_id: string, patch: { area_name: string; lgu_name: string }): Promise<void>
   listReports(filter?: { status?: ReportStatus; area_id?: string; user_id?: string; worker_id?: string }): Promise<ReportView[]>
   getReport(id: string): Promise<ReportView | null>
   createReport(input: NewReport): Promise<ReportView>

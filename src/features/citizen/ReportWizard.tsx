@@ -11,7 +11,7 @@ import { Button, ButtonLink, fieldClass } from '@/components/ui'
 import { ErrorState } from '@/components/states'
 import { StatusBadge } from '@/components/StatusBadge'
 import { AREAS, routeToArea } from '@/data/areas'
-import { CATEGORIES } from '@/data/categories'
+import { categoryColor } from '@/data/categories'
 import { ALL_HAZARD_PHOTOS } from '@/data/hazardPhotos'
 import { cn } from '@/lib/cn'
 
@@ -90,12 +90,11 @@ export default function ReportWizard() {
               {categories.error ? <ErrorState message={categories.error} onRetry={categories.reload} /> : (
                 <div role="radiogroup" className="grid gap-2 sm:grid-cols-2">
                   {(categories.data ?? []).map((c) => {
-                    const meta = CATEGORIES.find((x) => x.category_id === c.category_id)!
                     const on = categoryId === c.category_id
                     return (
                       <button key={c.category_id} type="button" role="radio" aria-checked={on} onClick={() => setCategoryId(c.category_id)}
                         className={cn('flex items-start gap-3 rounded-md border p-3 text-left transition-colors hover:bg-sunken', on ? 'border-brand-600 bg-brand-50 hover:bg-brand-50' : 'border-line')}>
-                        <span className="mt-1 size-3 shrink-0 rounded-full" style={{ background: meta.color }} aria-hidden="true" />
+                        <span className="mt-1 size-3 shrink-0 rounded-full" style={{ background: categoryColor(c.category_id) }} aria-hidden="true" />
                         <span><span className="block text-sm font-semibold">{c.name}</span><span className="block text-sm text-ink-2">{c.description}</span></span>
                       </button>
                     )

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { formatDistanceToNowStrict } from 'date-fns'
-import { CheckCircle2, Search } from 'lucide-react'
+import { CheckCircle2, Search, X } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { PageHeader } from '@/components/PageHeader'
 import { Drawer } from '@/components/Drawer'
@@ -22,14 +22,15 @@ export default function AdminReports() {
   const [cat, setCat] = useState('')
   const [q, setQ] = useState('')
   const [sp, setSp] = useSearchParams()
+  const workerId = sp.get('worker')
   const [openId, setOpenId] = useState<string | null>(sp.get('report'))
   const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4500); return () => clearTimeout(t) }, [notice])
 
   const rows = useMemo(() => (data ?? []).filter((r) =>
-    (status === 'all' || r.status === status) && (!area || r.area_id === area) && (!cat || r.category_id === cat)
-    && (!q || `${r.description} ${r.category.name} ${r.reporter.full_name}`.toLowerCase().includes(q.toLowerCase()))), [data, status, area, cat, q])
+    (status === 'all' || r.status === status) && (!workerId || r.assignment?.worker_id === workerId) && (!area || r.area_id === area) && (!cat || r.category_id === cat)
+    && (!q || `${r.description} ${r.category.name} ${r.reporter.full_name}`.toLowerCase().includes(q.toLowerCase()))), [data, status, area, cat, q, workerId])
   const open = data?.find((r) => r.report_id === openId)
   const count = (s: ReportStatus) => data?.filter((r) => r.status === s).length
 
@@ -48,6 +49,12 @@ export default function AdminReports() {
           </button>
         ))}
       </div>
+      {workerId && (
+        <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-brand-100 py-1 pl-3 pr-1.5 text-sm font-medium text-brand-800">
+          Worker: {data?.find((r) => r.assignment?.worker_id === workerId)?.assignment?.worker.full_name ?? 'selected worker'}
+          <button onClick={() => setSp({}, { replace: true })} aria-label="Clear worker filter" className="grid size-6 place-items-center rounded-full hover:bg-brand-50"><X className="size-4" aria-hidden="true" /></button>
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="relative min-w-56 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />

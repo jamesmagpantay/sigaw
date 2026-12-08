@@ -1,4 +1,4 @@
-import type { Alert, AppUser, Assignment, Notification, Payroll, Report, ReportPhoto, ReportStatus } from '@/types'
+import type { Alert, Area, AppUser, HazardCategory, Assignment, Notification, Payroll, Report, ReportPhoto, ReportStatus } from '@/types'
 import { AREAS, AREA_IDS } from '@/data/areas'
 import { CATEGORIES } from '@/data/categories'
 import { DEMO_ACCOUNTS } from '@/data/accounts'
@@ -6,6 +6,8 @@ import { placeholderPhoto } from '@/lib/placeholderPhoto'
 import { HAZARD_PHOTOS } from '@/data/hazardPhotos'
 
 export interface Db {
+  areas: Area[]
+  categories: HazardCategory[]
   users: AppUser[]
   reports: Report[]
   photos: ReportPhoto[]
@@ -189,5 +191,7 @@ export function buildSeed(now = Date.now()): Db {
     })
   })
 
-  return { users, reports, photos, assignments, alerts, notifications, payroll }
+  const areasOut: Area[] = AREAS.map(({ bounds: _b, ...a }) => a)
+  const categoriesOut: HazardCategory[] = CATEGORIES.map(({ slug: _s, color: _c, ...c }) => c)
+  return { areas: areasOut, categories: categoriesOut, users, reports, photos, assignments, alerts, notifications, payroll }
 }
