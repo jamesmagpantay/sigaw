@@ -47,7 +47,7 @@ export function Gap() {
 
 const NOTES = [
   { tone: 'text-danger', type: 'Disaster alert', text: 'Flood warning: heavy rain expected tonight. Move valuables up and avoid low streets.' },
-  { tone: 'text-st-pending', type: 'Hazard', text: 'Road partly closed on V. Mapa while crews clear a fallen tree.' },
+  { tone: 'text-signal-ink', type: 'Hazard', text: 'Road partly closed on V. Mapa while crews clear a fallen tree.' },
   { tone: 'text-st-assigned', type: 'Advisory', text: 'Drainage declogging along Pureza this week. Keep canals free of trash.' },
 ]
 

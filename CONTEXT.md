@@ -85,7 +85,7 @@ Screens only import `api` from `src/api`. Do not call Supabase directly from a s
 Defined in `src/index.css` (`@theme`).
 
 - Colors: paper ground `#f6f5f0`, ink `#16231f`, brand green `#0f5c4d` (50/100/600/700/800), one lime **signal** accent `#c4e86b` (hover `signal-hover`, pale `signal-50`, and `signal-ink` `#3f5f0d` for text on pale lime). Lime buttons always carry dark ink text. The nav and primary buttons on light backgrounds add a thin green ring so the lime reads against paper.
-- Report statuses always use color **plus** icon **plus** label (`StatusBadge`). Never color alone.
+- Report statuses always use color **plus** icon **plus** label (`StatusBadge`). Never color alone. Status colors come from the brand family: pending = warm neutral, assigned = teal, in progress = lime, resolved = brand green (`--color-st-*` in `src/index.css`, map pins in `src/lib/status.ts`).
 - Type: Bricolage Grotesque (display) and Public Sans (body), both self-hosted via Fontsource.
 - Motif: topographic contour lines (`ContourArt`) and concentric sound rings (`Rings`).
 - Accessibility baseline: keyboard operable, visible focus, 4.5:1 contrast, reduced motion respected.

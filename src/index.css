@@ -28,14 +28,14 @@
   --color-signal-50: #eef7d3;
 
   /* Report status: always paired with an icon and a label */
-  --color-st-pending: #8a5a00;
-  --color-st-pending-bg: #fdf0cf;
-  --color-st-assigned: #1d4f9c;
-  --color-st-assigned-bg: #dfeafb;
-  --color-st-progress: #5b3fa6;
-  --color-st-progress-bg: #e9e2f8;
-  --color-st-resolved: #14683a;
-  --color-st-resolved-bg: #d9f0e2;
+  --color-st-pending: #4f5a55;
+  --color-st-pending-bg: #e9e7dc;
+  --color-st-assigned: #0f5568;
+  --color-st-assigned-bg: #d6ebf0;
+  --color-st-progress: #3f5f0d;
+  --color-st-progress-bg: #e4f1b8;
+  --color-st-resolved: #0b4a3e;
+  --color-st-resolved-bg: #c8e3da;
   --color-danger: #b42318;
   --color-danger-bg: #fde7e4;
 
