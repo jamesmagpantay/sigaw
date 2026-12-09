@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { createBrowserRouter, Navigate, Outlet, redirect } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet, redirect, type RouteObject } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
 import { ROLE_HOME } from '@/data/accounts'
 import { useSession } from '@/store/session'
@@ -13,7 +13,6 @@ const CitizenDashboard = lazy(() => import('@/features/citizen/Dashboard'))
 const ReportWizard = lazy(() => import('@/features/citizen/ReportWizard'))
 const MyReports = lazy(() => import('@/features/citizen/MyReports'))
 const ReportDetail = lazy(() => import('@/features/citizen/ReportDetail'))
-const HazardMapPage = lazy(() => import('@/features/citizen/HazardMapPage'))
 const Notifications = lazy(() => import('@/features/citizen/Notifications'))
 const WorkerQueue = lazy(() => import('@/features/worker/Queue'))
 const ReportWork = lazy(() => import('@/features/worker/ReportWork'))
@@ -31,9 +30,6 @@ const AdminSettings = lazy(() => import('@/features/admin/Settings'))
 /** Screens built so far, keyed by path relative to the role root ('' is the index). Anything else shows the placeholder. */
 const PAGES: Record<Role, Record<string, React.ReactNode>> = {
   citizen: {
-    '': <CitizenDashboard />,
-    'report/new': <ReportWizard />,
-    map: <HazardMapPage />,
     reports: <MyReports />,
     'reports/:id': <ReportDetail />,
     notifications: <Notifications />,
@@ -59,18 +55,27 @@ function guard(role: Role) {
 
 const Fallback = () => <div className="p-8 text-ink-3" role="status">Loading</div>
 
+/** The citizen map home and the report popup share one mounted screen (report/new is its child route), so the map never reloads. */
+const MAP_HOME = ['', 'report/new']
+const citizenHome: RouteObject = {
+  element: <CitizenDashboard />,
+  children: [{ index: true }, { path: 'report/new', element: <ReportWizard /> }],
+}
+
 function roleRoute(role: Role) {
+  const rels = [...new Set(['', ...NAV[role].map((n) => n.to.replace(new RegExp(`^/${role}/?`), '')), ...Object.keys(PAGES[role])])]
   return {
     path: role,
     loader: guard(role),
     element: <AppShell />,
     children: [
-      ...new Set(['', ...NAV[role].map((n) => n.to.replace(new RegExp(`^/${role}/?`), '')), ...Object.keys(PAGES[role])]),
-    ].map((rel) => ({
-      path: rel || undefined,
-      index: rel === '',
-      element: PAGES[role][rel] ?? <Placeholder />,
-    })),
+      ...(role === 'citizen' ? [citizenHome] : []),
+      ...rels.filter((rel) => !(role === 'citizen' && MAP_HOME.includes(rel))).map((rel): RouteObject => ({
+        path: rel || undefined,
+        index: rel === '',
+        element: PAGES[role][rel] ?? <Placeholder />,
+      } as RouteObject)),
+    ],
   }
 }
 

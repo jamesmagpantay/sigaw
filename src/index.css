@@ -164,3 +164,8 @@ dialog.drawer { overscroll-behavior: contain; }
 .ring-breathe { animation: ring-breathe 5s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Full-bleed map: keep MapLibre controls and attribution clear of the overlay panels. */
+.awareness-map .maplibregl-ctrl-bottom-right { right: var(--map-inset-right, 0px); bottom: var(--map-inset-bottom, 0px); }
+.awareness-map .maplibregl-ctrl-bottom-left { bottom: var(--map-inset-bottom, 0px); }
+.awareness-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0 16px 16px 0; }

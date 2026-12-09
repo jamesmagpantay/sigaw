@@ -45,6 +45,8 @@ export function AppShell() {
   const setMore = (v: boolean | ((m: boolean) => boolean)) => setMoreAt((typeof v === 'function' ? v(more) : v) ? pathname : null)
   if (!user) return null
   const items = NAV[user.role]
+  // The citizen home is a full-bleed map: no page padding or max width.
+  const bleed = user.role === 'citizen' && ['/citizen', '/citizen/report/new'].includes(pathname.replace(/\/$/, ''))
 
   async function switchTo(email: string, password: string, home: string) {
     await signIn(email, password)
@@ -111,7 +113,7 @@ export function AppShell() {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-col pb-16 md:pb-0">
+      <div className="flex min-h-dvh min-w-0 flex-col pb-16 md:min-h-0 md:pb-0">
         {(offline || !isLiveBackend) && <OfflineBanner admin={user.role === 'admin'} lost={isLiveBackend} />}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
           <Logo />
@@ -122,7 +124,7 @@ export function AppShell() {
             </button>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-6 md:px-8 md:py-8">
+        <main id="main" tabIndex={-1} className={cn('w-full flex-1', bleed ? 'relative min-h-[32rem]' : 'mx-auto max-w-[1280px] px-5 py-6 md:px-8 md:py-8')}>
           <Outlet />
         </main>
       </div>
