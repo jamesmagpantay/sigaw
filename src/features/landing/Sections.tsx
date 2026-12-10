@@ -14,17 +14,17 @@ export function Gap() {
   return (
     <section className="relative overflow-hidden py-24 md:py-36">
       <div className="relative mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[15ch] text-[clamp(2.6rem,7.2vw,6rem)] font-bold leading-[0.96] tracking-[-0.035em]">
+        <h2 className="max-w-[22ch] text-balance text-[clamp(2.4rem,5.4vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.03em]">
           Everyone on the street sees the blocked drain. The LGU hears when the street floods.
         </h2>
-        <div className="mt-14 grid gap-10 md:grid-cols-12 md:gap-12">
+        <div className="mt-16 grid gap-10 md:grid-cols-12 md:gap-14">
           <Duotone
             src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves"
             stamp={{ coords: '14.5987° N, 121.0102° E', area: 'Old Sta. Mesa' }}
             className="aspect-[4/3] rounded-xl shadow-pop md:col-span-7"
           />
           <div className="flex flex-col gap-6 md:col-span-5 md:pt-10">
-            <p className="max-w-[44ch] text-xl text-ink-2">
+            <p className="max-w-[40ch] text-balance text-xl leading-relaxed text-ink-2">
               Most LGUs learn about a hazard from a phone call or a flooded street, after the damage is done.
             </p>
             <p className="max-w-[44ch] text-ink-2">
@@ -33,7 +33,7 @@ export function Gap() {
             <Duotone
               src="/hazards/flooding-1.jpg" alt="A flooded street"
               stamp={{ coords: '14.6061° N, 121.0191° E', area: 'Aurora and Teresa' }}
-              className="mt-2 aspect-[16/10] rounded-xl shadow-pop md:-ml-16"
+              className="mt-4 aspect-[16/10] rounded-xl shadow-pop"
             />
           </div>
         </div>

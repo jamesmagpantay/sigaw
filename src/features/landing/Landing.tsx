@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUp } from 'lucide-react'
 import { Logo } from '@/components/Logo'
@@ -41,7 +41,7 @@ function Nav({ reportHref }: { reportHref: string }) {
   const [past, setPast] = useState(false)
   const active = useActiveSection(NAV_IDS)
   useEffect(() => {
-    const on = () => setPast(window.scrollY > window.innerHeight - 96)
+    const on = () => setPast(window.scrollY > (document.getElementById('hero')?.offsetHeight ?? window.innerHeight) - 96)
     on()
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
@@ -77,6 +77,62 @@ function Nav({ reportHref }: { reportHref: string }) {
   )
 }
 
+/** The pinned hero. Scrolling through it slides the divider from the flooded street to the resolved one. */
+function Hero({ reportHref }: { reportHref: string }) {
+  const wrap = useRef<HTMLElement>(null)
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    let raf = 0
+    const on = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const el = wrap.current
+        if (!el) return
+        const travel = el.offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight
+        setProgress(Math.min(1, Math.max(0, -el.getBoundingClientRect().top / travel)))
+      })
+    }
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    window.addEventListener('resize', on)
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
+  }, [])
+
+  return (
+    <header ref={wrap} id="hero" className="relative h-[calc(100svh+75svh)]">
+      <Compare
+        intro eager start={54} handleAt={34} progress={progress}
+        before={{ src: '/landing/hero-before.jpg', alt: 'A Manila street under knee-deep floodwater, with people wading past a school wall', label: 'Reported', position: '50% 60%' }}
+        after={{ src: '/landing/hero-after.jpg', alt: 'A dry Old Sta. Mesa street with clear gutters and a crosswalk', label: 'Resolved', position: '50% 60%' }}
+        className="sticky top-0 h-[100svh] min-h-[40rem]"
+      >
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-brand-800/80 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[66%] bg-gradient-to-t from-brand-800/95 via-brand-800/60 to-transparent" />
+        <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
+          <div className="mx-auto max-w-6xl px-5 pb-8 md:pb-10">
+            <h1 className="max-w-[20ch] text-balance text-[clamp(2.5rem,5.4vw,4.75rem)] font-bold leading-[1.02] tracking-[-0.03em] text-white [text-shadow:0_2px_24px_rgb(8_58_49/0.55)]">
+              Report a hazard and see the proof it was fixed
+            </h1>
+            <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-brand-50 [text-shadow:0_1px_12px_rgb(8_58_49/0.7)] md:text-xl">
+              Take a photo and drop a pin. SIGAW sends the report to the LGU crew for your area and keeps the proof when the job is done.
+            </p>
+            <div className="pointer-events-auto mt-9 flex flex-wrap items-center gap-4">
+              <Link to={reportHref} className="group inline-flex h-12 items-center gap-2 rounded-md bg-signal px-6 text-base font-semibold text-ink transition-colors hover:bg-signal-hover">
+                Report a hazard
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+              <a href="#lgu" className="inline-flex h-12 items-center rounded-md border border-white/40 px-6 text-base font-semibold text-white transition-colors hover:bg-white/10">For LGUs</a>
+            </div>
+            <p className="mt-12 max-w-[56ch] text-sm leading-relaxed text-brand-100">
+              Drag the pane or scroll. Sample photos from two Manila streets, credited below.
+            </p>
+          </div>
+        </main>
+      </Compare>
+    </header>
+  )
+}
+
 export default function Landing() {
   const user = useSession((s) => s.user)
   const reportHref = user ? '/citizen/report/new' : '/login?next=/citizen/report/new'
@@ -92,37 +148,7 @@ export default function Landing() {
       <a href="#main" className="skip-link">Skip to content</a>
       <Nav reportHref={reportHref} />
 
-      <header className="relative">
-        <Compare
-          intro eager start={54} handleAt={36}
-          before={{ src: '/landing/hero-before.jpg', alt: 'A Manila street under knee-deep floodwater, with people wading past a school wall', label: 'Reported', position: '50% 60%' }}
-          after={{ src: '/landing/hero-after.jpg', alt: 'The same kind of street in Old Sta. Mesa on a dry day, with clear gutters and a crosswalk', label: 'Resolved', position: '50% 60%' }}
-          className="h-[100svh] min-h-[40rem] max-h-[60rem]"
-        >
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-brand-800/80 to-transparent" />
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[62%] bg-gradient-to-t from-brand-800/95 via-brand-800/55 to-transparent" />
-          <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
-            <div className="mx-auto max-w-6xl px-5 pb-10 md:pb-14">
-              <h1 className="max-w-[17ch] text-balance text-[clamp(2.5rem,5.6vw,5rem)] [text-shadow:0_2px_24px_rgb(8_58_49/0.55)] font-bold leading-[0.98] tracking-[-0.035em] text-white">
-                Report a hazard and see the proof it was fixed
-              </h1>
-              <p className="mt-5 max-w-[46ch] text-lg text-brand-50 [text-shadow:0_1px_12px_rgb(8_58_49/0.7)] md:text-xl">
-                Take a photo and drop a pin. SIGAW sends the report to the LGU crew for your area and keeps the proof when the job is done.
-              </p>
-              <div className="pointer-events-auto mt-7 flex flex-wrap items-center gap-3">
-                <Link to={reportHref} className="group inline-flex h-12 items-center gap-2 rounded-md bg-signal px-6 text-base font-semibold text-ink transition-colors hover:bg-signal-hover">
-                  Report a hazard
-                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                </Link>
-                <a href="#lgu" className="inline-flex h-12 items-center rounded-md border border-white/40 px-6 text-base font-semibold text-white transition-colors hover:bg-white/10">For LGUs</a>
-              </div>
-              <p className="mt-6 max-w-[60ch] text-sm text-brand-100">
-                Drag the pane. Two sample photos from different Manila streets, credited below. SIGAW is a student project by Group 4 and runs on sample data.
-              </p>
-            </div>
-          </main>
-        </Compare>
-      </header>
+      <Hero reportHref={reportHref} />
 
       <Gap />
       <Story />
