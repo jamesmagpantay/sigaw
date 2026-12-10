@@ -50,6 +50,13 @@ const NOTES = [
   { tone: 'text-st-assigned', type: 'Advisory', text: 'Drainage declogging along Pureza this week. Keep canals free of trash.' },
 ]
 
+const ZONES = [
+  { name: 'Pureza and Magsaysay', sent: false },
+  { name: 'Aurora and Teresa', sent: false },
+  { name: 'Old Sta. Mesa', sent: true },
+  { name: 'PUP and V. Mapa', sent: false },
+]
+
 export function Alerts() {
   return (
     <section id="alerts" className="scroll-mt-16 bg-brand-50"><div className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
@@ -59,17 +66,24 @@ export function Alerts() {
           <p>An admin picks an area and sends the alert. Residents there see it in their notifications, labelled as a disaster alert, hazard, advisory or announcement.</p>
           <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts appear inside the app.</p>
         </div>
-        <div className="mt-10 flex items-center gap-5">
-          <svg viewBox="0 0 120 120" className="size-28 shrink-0 overflow-visible rounded-lg border border-line bg-sunken" role="img" aria-label="An alert covering one of four zones">
-            <path d="M60 0V120M0 60H120" stroke="var(--color-brand-600)" strokeOpacity=".5" strokeDasharray="3 3" />
-            <rect x="0" y="60" width="60" height="60" fill="var(--color-brand-600)" fillOpacity=".14" />
-            <g fill="none" stroke="var(--color-brand-600)" strokeWidth="1.6">
-              {[0, 0.6, 1.2].map((d) => <circle key={d} className="pin-ripple" cx="30" cy="90" r="9" style={{ animationDelay: `${d}s` }} />)}
-            </g>
-            <circle cx="30" cy="90" r="4" fill="var(--color-brand-600)" />
-          </svg>
-          <p className="max-w-[30ch] text-sm text-ink-2">This alert goes to Old Sta. Mesa only.</p>
-        </div>
+        <figure className="mt-10 max-w-md">
+          <div className="grid aspect-[16/10] grid-cols-2 grid-rows-2 gap-1.5 rounded-xl border border-line bg-surface p-1.5" role="img" aria-label="Map of four zones. The alert goes to Old Sta. Mesa only; the other three zones receive nothing.">
+            {ZONES.map((z) => (
+              <div key={z.name} className={cn('relative grid place-items-center overflow-hidden rounded-lg border-2 text-center', z.sent ? 'border-brand-600 bg-brand-600 text-white' : 'border-dashed border-line-strong bg-sunken text-ink-3')}>
+                {z.sent && [0, 0.6, 1.2].map((d) => (
+                  <span key={d} aria-hidden="true" className="pin-ripple absolute size-16 rounded-full border-2 border-white/70" style={{ animationDelay: `${d}s` }} />
+                ))}
+                <span className="relative px-2">
+                  <span className="block text-base font-semibold leading-tight md:text-lg">{z.name}</span>
+                  <span className={cn('mt-1.5 inline-flex items-center gap-1 text-sm font-semibold', z.sent ? 'rounded-full bg-signal px-2.5 py-0.5 text-ink' : '')}>
+                    {z.sent ? <><BellRing className="size-3.5" aria-hidden="true" />Alert sent</> : 'Nothing sent'}
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <figcaption className="mt-3 text-lg font-semibold">This alert goes to Old Sta. Mesa only.</figcaption>
+        </figure>
       </div>
 
       <div className="relative mx-auto w-[18rem] shrink-0 rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-20px_rgb(0_0_0/0.55)]">
