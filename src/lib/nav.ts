@@ -8,7 +8,7 @@ export interface NavItem { to: string; label: string; icon: LucideIcon; end?: bo
 
 export const NAV: Record<Role, NavItem[]> = {
   citizen: [
-    { to: '/citizen', label: 'Overview', icon: LayoutDashboard, end: true },
+    { to: '/citizen', label: 'Overview', icon: Map, end: true },
     { to: '/citizen/reports', label: 'My reports', icon: ClipboardList },
     { to: '/citizen/notifications', label: 'Notifications', icon: Bell },
   ],

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
@@ -7,35 +7,10 @@ import { AwarenessMap, type LatLng } from '@/components/AwarenessMap'
 import type { ReportView } from '@/api'
 import { StatusBadge } from '@/components/StatusBadge'
 import { cn } from '@/lib/cn'
-import { ALERT_STYLE } from '@/lib/alerts'
 import { MapRail, ReportButton, TopBar } from './MapChrome'
 import type { ReportMapContext } from './reportContext'
 
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
-
-/** A notification card that fades out on its own. Pauses while hovered or focused, and can be dismissed. */
-function Toast({ duration, ready = true, children }: { duration: number; ready?: boolean; children: ReactNode }) {
-  const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show')
-  const [paused, setPaused] = useState(false)
-  useEffect(() => {
-    if (!ready || paused || phase !== 'show') return
-    const t = setTimeout(() => setPhase('fade'), duration)
-    return () => clearTimeout(t)
-  }, [ready, paused, phase, duration])
-  useEffect(() => {
-    if (phase !== 'fade') return
-    const t = setTimeout(() => setPhase('gone'), 600)
-    return () => clearTimeout(t)
-  }, [phase])
-  if (phase === 'gone') return null
-  return (
-    <div role="status" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
-      className={cn(card, 'relative p-4 pr-11 transition-opacity duration-500 motion-reduce:transition-none', phase === 'fade' && 'pointer-events-none opacity-0')}>
-      {children}
-      <button onClick={() => setPhase('gone')} aria-label="Dismiss" className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-md text-ink-3 hover:bg-sunken"><X className="size-4" aria-hidden="true" /></button>
-    </div>
-  )
-}
 
 /**
  * Citizen home: the 3D awareness map fills the page (AppShell gives this route a full-bleed main).
@@ -46,7 +21,6 @@ function Toast({ duration, ready = true, children }: { duration: number; ready?:
 export default function CitizenDashboard() {
   const user = useSession((s) => s.user)!
   const mine = useQuery(() => api.listReports({ user_id: user.user_id }), [user.user_id])
-  const alerts = useQuery(() => api.listAlerts(user.area_id), [user.area_id])
   const [selected, setSelected] = useState<ReportView | null>(null)
   const [pin, setPin] = useState<LatLng | null>(null) // the map center while the report form is open
   const [picking, setPicking] = useState(false)
@@ -56,27 +30,15 @@ export default function CitizenDashboard() {
   const reporting = useLocation().pathname.replace(/\/$/, '') === '/citizen/report/new'
 
   const open = mine.data?.filter((r) => r.status !== 'resolved').length ?? 0
-  const alert = alerts.data?.[0]
-  const AlertIcon = alert ? ALERT_STYLE[alert.alert_type].icon : null
 
   return (
     <div className={cn('awareness-map absolute inset-0 [--map-inset-bottom:4.5rem] md:[--map-inset-bottom:4.5rem]', reporting && '[--map-inset-bottom:17rem] md:[--map-inset-bottom:16rem]')}>
       <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} onPin={setPin} onView={setCenter} focus={focus} className="absolute inset-0 rounded-none border-0" />
 
-      <MapRail openCount={open} />
       {!reporting && (
         <>
-          <TopBar reports={mine.data ?? []} latest={mine.data?.[0]} alert={alert} center={center} onFocus={focusOn} onSelect={setSelected} />
-          {alert && AlertIcon && (
-            <div className="absolute left-3 top-[4.75rem] z-10 w-[calc(100%-6.5rem)] max-w-xs md:left-[5.5rem] md:top-[6.25rem]">
-              <Toast duration={15000}>
-                <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold', ALERT_STYLE[alert.alert_type].cls)}>
-                  <AlertIcon className="size-3.5" aria-hidden="true" />{ALERT_STYLE[alert.alert_type].label}
-                </span>
-                <p className="mt-1.5 line-clamp-2 text-sm">{alert.message}</p>
-              </Toast>
-            </div>
-          )}
+          <MapRail openCount={open} />
+          <TopBar reports={mine.data ?? []} latest={mine.data?.[0]} center={center} onFocus={focusOn} onSelect={setSelected} />
           <ReportButton />
         </>
       )}

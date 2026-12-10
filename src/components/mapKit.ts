@@ -1,6 +1,6 @@
 import * as maplibregl from 'maplibre-gl'
 import { RoadGraph, ringOf, shapeRadii, type RoadLine, type ShapeInput } from '@/lib/impact'
-import { domainFor, TIER_COLORS, type HazardDomain } from '@/lib/hazardZone'
+import { domainFor, impactColor, TIER_COLORS, type HazardDomain } from '@/lib/hazardZone'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { AREAS } from '@/data/areas'
 import { STATUS_META } from '@/lib/status'
@@ -102,12 +102,13 @@ export function setClusterData(map: maplibregl.Map, reports: ReportView[]): void
     type: 'FeatureCollection',
     features: reports.map((r) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [r.longitude, r.latitude] },
-      properties: { id: r.report_id, count: r.report_count, pin: STATUS_META[r.status].pin },
+      properties: { id: r.report_id, count: r.report_count, pin: impactColor(r.category.name, r.severity_tier) },
     })),
   })
 }
 
-export interface PinEntry { marker: maplibregl.Marker; el: HTMLElement; status: ReportView['status'] }
+export interface PinEntry { marker: maplibregl.Marker; el: HTMLElement; key: string }
+const pinKey = (r: ReportView) => `${r.status}|${impactColor(r.category.name, r.severity_tier)}`
 
 const PIN_ICON: Record<ReportView['status'], string> = {
   pending: '<circle cx="15" cy="11" r="5.2" fill="none"/><path d="M15 8v3.2l2.1 1.3" fill="none"/>',
@@ -123,7 +124,7 @@ function pinElement(r: ReportView): HTMLElement {
   btn.setAttribute('aria-label', `${r.category.name}, ${meta.label}`)
   btn.title = r.category.name
   btn.style.cssText = 'width:38px;height:38px;padding:0;border:0;background:none;cursor:pointer;display:block'
-  btn.innerHTML = `<svg width="38" height="38" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.88 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .3))"><ellipse cx="15" cy="28.3" rx="5" ry="1.4" fill="rgb(0 0 0 / .22)"/><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${meta.pin}" stroke="#fff" stroke-width="1.6"/><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PIN_ICON[r.status]}</g></svg>`
+  btn.innerHTML = `<svg width="38" height="38" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.88 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .3))"><ellipse cx="15" cy="28.3" rx="5" ry="1.4" fill="rgb(0 0 0 / .22)"/><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${impactColor(r.category.name, r.severity_tier)}" stroke="#fff" stroke-width="1.6"/><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PIN_ICON[r.status]}</g></svg>`
   return btn
 }
 
@@ -132,14 +133,14 @@ export function syncPins(map: maplibregl.Map, pins: Map<string, PinEntry>, repor
   const want = new Map(visible ? reports.map((r) => [r.report_id, r]) : [])
   pins.forEach((p, id) => {
     const r = want.get(id)
-    if (!r || r.status !== p.status) { p.marker.remove(); pins.delete(id) }
+    if (!r || pinKey(r) !== p.key) { p.marker.remove(); pins.delete(id) }
   })
   want.forEach((r, id) => {
     if (pins.has(id)) return
     const el = pinElement(r)
     el.addEventListener('click', (e) => { e.stopPropagation(); onClick(r) })
     const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([r.longitude, r.latitude]).addTo(map)
-    pins.set(id, { marker, el, status: r.status })
+    pins.set(id, { marker, el, key: pinKey(r) })
   })
 }
 

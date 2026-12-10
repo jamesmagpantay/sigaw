@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Box } from 'lucide-react'
+import { Box, Check, ChevronUp, Clock, RefreshCw, Wrench, type LucideIcon } from 'lucide-react'
 import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
@@ -24,21 +24,20 @@ export interface LatLng { lat: number; lng: number }
 function CenterPin({ lifted, lift }: { lifted: boolean; lift: number }) {
   return (
     <div className="pointer-events-none absolute left-1/2 z-10" style={{ top: `calc(50% - ${lift / 2}px)` }} aria-hidden="true">
-      <div className={cn('absolute left-0 top-0 size-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-brand-600/80 bg-brand-600/10 transition-transform duration-200 motion-reduce:transition-none', lifted ? 'scale-110' : 'scale-100')} />
-      <div className="absolute left-0 top-0 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-600/10 motion-safe:animate-pulse" />
+      <div className={cn('absolute left-0 top-0 h-14 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-emerald-600/70 bg-emerald-400/20 transition-transform duration-200 motion-reduce:transition-none', lifted ? 'scale-110' : 'scale-100')} />
+      <div className="absolute left-0 top-0 h-7 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/15 motion-safe:animate-pulse" />
       <div className="absolute left-0 top-0 h-2 w-5 -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-black/30 blur-[2px] transition-opacity" style={{ opacity: lifted ? 0.35 : 0.7 }} />
       <svg width="60" height="72" viewBox="0 0 60 72" className={cn('absolute -left-[30px] -top-[70px] overflow-visible transition-transform duration-200 ease-out motion-reduce:transition-none', lifted ? '-translate-y-3' : 'translate-y-0')} style={{ filter: 'drop-shadow(0 6px 5px rgb(0 0 0 / .28))' }}>
         <path d="M30 70C14 50 6 40 6 27a24 24 0 0 1 48 0c0 13-8 23-24 43Z" fill="#0f5c4d" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
         <path d="M13 20a19 19 0 0 1 14-11" fill="none" stroke="#fff" strokeOpacity=".25" strokeWidth="3" strokeLinecap="round" />
         <circle cx="30" cy="27" r="8.5" fill="#fff" />
       </svg>
-      <div className="absolute left-0 top-[-122px] w-56 -translate-x-1/2 rounded-lg bg-surface px-4 py-2.5 text-center shadow-pop md:left-9 md:top-[-66px] md:w-60 md:translate-x-0 md:py-3 md:text-left">
-        <p className="font-display text-sm font-bold uppercase tracking-wide">Pin hazard here</p>
-        <p className="mt-0.5 text-xs text-ink-2">Drag map or click to adjust location</p>
-      </div>
     </div>
   )
 }
+
+/** The same icons the pins carry. */
+const PIN_ICONS: Record<ReportView['status'], LucideIcon> = { pending: Clock, assigned: Wrench, in_progress: RefreshCw, resolved: Check }
 
 /** Small round-cornered card used for the legend and the 3D switch. */
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
@@ -65,6 +64,7 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
   const [failed, setFailed] = useState(false)
   const [tilted, setTilted] = useState(true)
   const [lifted, setLifted] = useState(false)
+  const [legendOpen, setLegendOpen] = useState(true)
   const [pad, setPad] = useState(0) // bottom space taken by the report sheet on narrow screens, so the pin stays in view
   const latest = useRef({ onSelect, picking, onPin, onView })
   useEffect(() => { latest.current = { onSelect, picking, onPin, onView } })
@@ -115,7 +115,7 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
   // On narrow screens the form covers the lower part of the map, so the center moves up into the visible part.
   useEffect(() => {
     if (!map || !picking) return
-    const bottom = window.innerWidth < 1024 ? Math.round(map.getContainer().clientHeight * 0.46) : 0
+    const bottom = window.innerWidth < 1024 ? Math.round(map.getContainer().clientHeight * 0.34) : 0
     map.setPadding({ top: 0, left: 0, right: 0, bottom })
     setPad(bottom)
     const c = map.getCenter()
@@ -144,32 +144,39 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
 
       {picking && <CenterPin lifted={lifted} lift={pad} />}
 
-      {/* Bottom-left: status legend and the 3D switch. Narrow screens get just the switch. */}
-      <div className="absolute bottom-4 left-4 z-10 hidden w-60 flex-col gap-3 lg:flex">
-        <div className={cn(card, 'pointer-events-none p-3.5 text-xs')}>
-          <p className="mb-2 text-sm font-semibold">{picking ? 'Map status' : 'Report status'}</p>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-            {STATUS_ORDER.map((s) => (
-              <li key={s} className="flex items-center gap-2 text-ink-2">
-                <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_META[s].pin }} aria-hidden="true" />{STATUS_META[s].label}
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-2.5 flex items-center gap-3 border-t border-line pt-2.5" aria-label="Impact area colors">
-            {ZONE_LEGEND.map((z) => (
-              <li key={z.label} className="flex items-center gap-1.5 text-ink-2">
-                <span className="size-2.5 rounded-sm" style={{ background: z.color }} aria-hidden="true" />{z.label}
-              </li>
-            ))}
-          </ul>
+      {/* Bottom-left: status legend and the 3D switch (hidden while placing a report pin). */}
+      {!picking && (
+        <div className="absolute bottom-4 left-4 z-10 hidden w-60 flex-col gap-3 lg:flex">
+          <div className={cn(card, 'p-3.5 text-xs')}>
+            <button type="button" onClick={() => setLegendOpen((o) => !o)} aria-expanded={legendOpen} className="flex w-full items-center justify-between text-sm font-semibold">
+              Report status<ChevronUp className={cn('size-4 text-ink-3 transition-transform', !legendOpen && 'rotate-180')} aria-hidden="true" />
+            </button>
+            {legendOpen && (
+              <>
+                <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                  {STATUS_ORDER.map((s) => {
+                    const Icon = PIN_ICONS[s]
+                    return <li key={s} className="flex items-center gap-2 text-ink-2"><Icon className="size-3.5 shrink-0 text-ink" strokeWidth={2} aria-hidden="true" />{STATUS_META[s].label}</li>
+                  })}
+                </ul>
+                <ul className="mt-2.5 flex items-center gap-3 border-t border-line pt-2.5" aria-label="Pin and impact colors">
+                  {ZONE_LEGEND.map((z) => (
+                    <li key={z.label} className="flex items-center gap-1.5 text-ink-2">
+                      <span className="size-2.5 rounded-sm" style={{ background: z.color }} aria-hidden="true" />{z.label}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+          <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} className={cn(card, 'flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold hover:bg-surface')}>
+            <span className="flex items-center gap-3"><Box className="size-[18px] text-ink-2" aria-hidden="true" />3D View</span>
+            <span aria-hidden="true" className={cn('relative h-6 w-11 rounded-full transition-colors', tilted ? 'bg-brand-600' : 'bg-line-strong')}>
+              <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-all', tilted ? 'left-[22px]' : 'left-0.5')} />
+            </span>
+          </button>
         </div>
-        <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} className={cn(card, 'flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold hover:bg-surface')}>
-          <span className="flex items-center gap-3"><Box className="size-[18px] text-ink-2" aria-hidden="true" />3D view toggle</span>
-          <span aria-hidden="true" className={cn('relative h-6 w-11 rounded-full transition-colors', tilted ? 'bg-brand-600' : 'bg-line-strong')}>
-            <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-all', tilted ? 'left-[22px]' : 'left-0.5')} />
-          </span>
-        </button>
-      </div>
+      )}
       <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} aria-label="3D view"
         className={cn(card, 'absolute right-3 top-[4.75rem] z-10 inline-flex h-10 items-center gap-2 px-3 text-sm font-semibold lg:hidden', picking && 'hidden')}>
         <Box className="size-4" aria-hidden="true" />{tilted ? '3D' : '2D'}

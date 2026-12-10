@@ -3,11 +3,9 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, LogOut, MapPin, Plus, Repeat, Search, UserRound } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import type { ReportView } from '@/api'
-import type { Alert } from '@/types'
 import { Logo } from '@/components/Logo'
 import { AREAS } from '@/data/areas'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
-import { ALERT_STYLE } from '@/lib/alerts'
 import { cn } from '@/lib/cn'
 import { isLiveBackend } from '@/lib/supabase'
 import { NAV } from '@/lib/nav'
@@ -139,15 +137,13 @@ function RecentChip({ report }: { report: ReportView | undefined }) {
 }
 
 /** Top bar of the map home: logo, search, where the map is looking, and system status. */
-export function TopBar({ reports, latest, alert, center, onFocus, onSelect }: {
+export function TopBar({ reports, latest, center, onFocus, onSelect }: {
   reports: ReportView[]
   latest: ReportView | undefined
-  alert: Alert | undefined
   center: LatLng | null
   onFocus: (p: LatLng, zoom?: number) => void
   onSelect: (r: ReportView) => void
 }) {
-  const offline = useConnection((c) => c.mode === 'offline') || !isLiveBackend
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -179,11 +175,6 @@ export function TopBar({ reports, latest, alert, center, onFocus, onSelect }: {
     setOpen(false); setQ('')
   }
 
-  const AlertIcon = alert ? ALERT_STYLE[alert.alert_type].icon : null
-  const status = offline ? { text: 'Demo mode', cls: 'bg-signal-50 text-signal-ink border-signal/40' }
-    : alert && Date.now() - new Date(alert.created_at).getTime() < 24 * 3_600_000 ? { text: `${ALERT_STYLE[alert.alert_type].label} active`, cls: 'bg-danger-bg text-danger border-danger/30' }
-    : { text: 'System Active • Normal', cls: 'bg-brand-50 text-brand-700 border-brand-600/25' }
-
   return (
     <header className={cn(card, 'absolute left-3 right-3 top-3 z-20 flex items-center gap-3 px-3 py-2.5 md:left-4 md:right-4 md:px-4 md:py-3 lg:right-auto lg:w-fit lg:max-w-[calc(100%-2rem)]')}>
       <Link to="/citizen" aria-label="SIGAW home" className="shrink-0"><Logo className="h-8" /></Link>
@@ -191,7 +182,7 @@ export function TopBar({ reports, latest, alert, center, onFocus, onSelect }: {
       <div ref={box} className="relative min-w-0 flex-1 md:w-72 md:flex-none xl:w-96">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
         <input type="search" role="combobox" aria-expanded={open && hits.length > 0} aria-controls="map-search-list" aria-autocomplete="list" autoComplete="off"
-          aria-label="Search areas and hazards" placeholder="Search areas or hazards…" value={q}
+          aria-label="Search areas and hazards" placeholder="Search…" value={q}
           onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0) }} onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, hits.length - 1)) }
@@ -217,9 +208,6 @@ export function TopBar({ reports, latest, alert, center, onFocus, onSelect }: {
       <p className="hidden shrink-0 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 py-2 text-sm md:flex" aria-live="polite">
         <MapPin className="size-3.5 text-brand-600" aria-hidden="true" />
         <span className="max-w-[16rem] truncate">{here ? `${here.area_name}, ${here.city_muni}` : 'Metro Manila'}</span>
-      </p>
-      <p className={cn('hidden shrink-0 items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium lg:flex', status.cls)}>
-        {AlertIcon && !offline && <AlertIcon className="size-3.5" aria-hidden="true" />}{status.text}
       </p>
       <RecentChip report={latest} />
       <AccountMenu side="below" className="md:hidden" />

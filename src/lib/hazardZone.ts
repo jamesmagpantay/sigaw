@@ -15,6 +15,9 @@ export const TIER_COLORS: Record<HazardDomain, [string, string, string]> = {
   critical: ['#ff7a66', '#f2452d', '#c81d25'],
 }
 
+/** The color of a report's impact area, also used for its pin so the two read as one. */
+export const impactColor = (categoryName: string, tier: 1 | 2 | 3): string => TIER_COLORS[domainFor(categoryName)][tier - 1]
+
 export const ZONE_LEGEND: { label: string; color: string }[] = [
   { label: 'Land', color: TIER_COLORS.land[1] },
   { label: 'Water', color: TIER_COLORS.water[1] },
