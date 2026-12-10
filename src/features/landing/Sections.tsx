@@ -12,32 +12,31 @@ import { Duotone, Rings } from './Parts'
 
 export function Gap() {
   return (
-    <section className="relative overflow-hidden py-24 md:py-36">
-      <div className="relative mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[22ch] text-balance text-[clamp(2.4rem,5.4vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.02em]">
-          Everyone on the street sees the blocked drain. The LGU hears when the street floods.
-        </h2>
-        <div className="mt-16 grid gap-10 md:grid-cols-12 md:gap-14">
-          <Duotone
-            natural src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves"
-            stamp={{ coords: '14.5987° N, 121.0102° E', area: 'Old Sta. Mesa' }}
-            className="aspect-[4/3] rounded-xl shadow-pop md:col-span-7"
-          />
-          <div className="flex flex-col gap-6 md:col-span-5 md:pt-10">
-            <p className="max-w-[40ch] text-balance text-xl leading-relaxed text-ink-2">
-              Most LGUs learn about a hazard from a phone call or a flooded street, after the damage is done.
-            </p>
-            <p className="max-w-[44ch] text-ink-2">
-              Crews end up cleaning up instead of responding. A SIGAW report arrives with a photo, a pin and the responsible crew already attached.
-            </p>
-            <Duotone
-              natural src="/landing/gap-flood.jpg" alt="A Manila street under floodwater up to the school fence"
-              stamp={{ coords: '14.6061° N, 121.0191° E', area: 'Aurora and Teresa' }}
-              className="mt-4 aspect-[16/10] rounded-xl shadow-pop"
-            />
+    <section>
+      <div className="relative h-[78svh] max-h-[52rem] min-h-[30rem] overflow-hidden bg-brand-800">
+        <img src="/landing/gap-flood.jpg" alt="A Manila street under floodwater up to the school fence" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-x-0 bottom-0">
+          <div className="mx-auto max-w-6xl px-5">
+            <div className="max-w-[40rem] bg-brand-800 p-7 text-white md:p-10">
+              <h2 className="text-balance text-[clamp(2rem,4.2vw,3.5rem)] font-bold leading-[1.06] tracking-[-0.02em]">
+                Everyone on the street sees the blocked drain. The LGU hears when the street floods.
+              </h2>
+            </div>
           </div>
         </div>
-        <p className="mt-6 text-sm text-ink-3">Sample photos with sample geotags.</p>
+      </div>
+
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-12 md:gap-16 md:py-28">
+        <Duotone natural src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves" className="aspect-[4/3] rounded-xl shadow-pop md:col-span-5" />
+        <div className="space-y-6 md:col-span-7">
+          <p className="max-w-[30ch] text-balance text-3xl font-semibold leading-tight tracking-[-0.01em] md:text-4xl">
+            Most LGUs learn about a hazard from a phone call or a flooded street, after the damage is done.
+          </p>
+          <p className="max-w-[52ch] text-lg leading-relaxed text-ink-2">
+            Crews end up cleaning up instead of responding. A SIGAW report arrives with a photo, a pin and the responsible crew already attached.
+          </p>
+          <p className="text-sm text-ink-3">Sample photos.</p>
+        </div>
       </div>
     </section>
   )
@@ -53,7 +52,7 @@ const NOTES = [
 
 export function Alerts() {
   return (
-    <section id="alerts" className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
+    <section id="alerts" className="scroll-mt-16 bg-brand-50"><div className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
         <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">Send an alert to one zone, not the whole city</h2>
         <div className="mt-8 max-w-[52ch] space-y-5 text-lg leading-relaxed text-ink-2">
@@ -88,7 +87,7 @@ export function Alerts() {
           </ul>
         </div>
       </div>
-    </section>
+    </div></section>
   )
 }
 

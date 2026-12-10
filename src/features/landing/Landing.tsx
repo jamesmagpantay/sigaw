@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import type { ReportStatus } from '@/types'
 import { Compare } from './Compare'
 import { HeroStage } from './HeroMap'
+import { Rings } from './Parts'
 import { Accountability, Alerts, DemoStrip, ForLgus, Gap } from './Sections'
 
 const NAV = [
@@ -175,16 +176,17 @@ export default function Landing() {
       <ForLgus />
       <DemoStrip />
 
-      <section id="start" className="scroll-mt-16 bg-sunken/70 py-24 md:py-32">
+      <section id="start" className="relative isolate scroll-mt-16 overflow-hidden bg-signal py-24 text-ink md:py-36">
+        <Rings className="absolute -right-32 top-1/2 -z-10 size-[46rem] -translate-y-1/2 text-brand-800/25" />
         <div className="mx-auto max-w-6xl px-5">
-          <h2 className="max-w-[18ch] text-balance text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.02] tracking-[-0.02em]">Report a hazard on your street</h2>
-          <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-ink-2">It takes a photo and a pin. The crew for your area receives it, and you see each status change until it is resolved.</p>
+          <h2 className="text-[clamp(2.6rem,7vw,6rem)] font-bold leading-[0.98] tracking-[-0.025em]"><span className="block">Shout it. Pin it.</span><span className="block">See it fixed.</span></h2>
+          <p className="mt-7 max-w-[44ch] text-xl leading-relaxed text-ink-2">It takes a photo and a pin. The crew for your area receives it, and you see each status change until it is resolved.</p>
           <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <Link to={reportHref} className="group inline-flex h-16 items-center gap-3 rounded-md bg-brand-600 px-10 text-xl font-bold text-white transition-colors hover:bg-brand-700">
+            <Link to={reportHref} className="group inline-flex h-16 items-center gap-3 rounded-md bg-ink px-10 text-xl font-bold text-white transition-colors hover:bg-brand-800">
               Report a hazard
               <ArrowRight className="size-6 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
-            <a href="#demo" className="font-semibold text-brand-700 underline underline-offset-4">Try the demo first</a>
+            <a href="#demo" className="text-lg font-semibold text-ink underline underline-offset-4">Try the demo first</a>
           </div>
         </div>
       </section>
