@@ -6,7 +6,7 @@ import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { fieldClass } from '@/components/ui'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
-import { Duotone, Rings } from './Parts'
+import { Duotone } from './Parts'
 
 /* ---------- The gap ---------- */
 
@@ -72,19 +72,21 @@ export function Alerts() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-sm rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-24px_rgb(22_35_31/0.6)]">
-        <div className="relative isolate overflow-hidden rounded-[1.8rem] bg-brand-800 px-4 pb-8 pt-7 text-white">
-          <Rings className="absolute left-1/2 top-24 -z-10 size-[30rem] -translate-x-1/2 text-brand-100 opacity-20" />
-          <p className="text-center text-sm text-brand-100">Tuesday</p>
-          <p className="tnum text-center font-display text-6xl font-semibold leading-none">9:41</p>
-          <ul className="mt-9 space-y-2.5">
-            {NOTES.map((n, i) => (
-              <li key={n.type} className="rounded-2xl bg-ground/95 p-3.5 text-ink motion-safe:animate-[row-in_0.7s_var(--ease-out-expo)_both]" style={{ animationDelay: `${0.3 + i * 0.5}s` }}>
-                <p className={cn('flex items-center gap-1.5 text-xs font-semibold', n.tone)}><BellRing className="size-3.5" aria-hidden="true" />{n.type}</p>
-                <p className="mt-1 text-sm leading-snug">{n.text}</p>
-              </li>
-            ))}
-          </ul>
+      <div className="relative mx-auto w-[18rem] shrink-0 rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-20px_rgb(0_0_0/0.55)]">
+        <div className="relative h-[33rem] overflow-hidden rounded-[1.8rem] bg-ground text-ink">
+          <div className="mx-auto mt-2 h-4 w-20 rounded-full bg-ink" aria-hidden="true" />
+          <div className="px-4 pb-4 pt-3">
+            <p className="font-display text-base font-semibold">Notifications</p>
+            <p className="text-xs text-ink-3">Old Sta. Mesa</p>
+            <ul className="mt-3 space-y-2.5">
+              {NOTES.map((n, i) => (
+                <li key={n.type} className="rounded-lg border border-line bg-surface p-3 motion-safe:animate-[row-in_0.7s_var(--ease-out-expo)_both]" style={{ animationDelay: `${0.3 + i * 0.5}s` }}>
+                  <p className={cn('flex items-center gap-1.5 text-xs font-semibold', n.tone)}><BellRing className="size-3.5" aria-hidden="true" />{n.type}</p>
+                  <p className="mt-1 text-sm leading-snug">{n.text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </div></section>
@@ -113,35 +115,35 @@ function Ledger() {
   }, [])
   const resolved = rows.byArea.reduce((s, r) => s + r.resolved, 0)
   return (
-    <div className="mt-20 overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className="w-full min-w-[28rem] text-left">
-        <caption className="border-b border-line px-5 py-3 text-left text-sm text-ink-2">
-          What the demo database holds right now. Sample data{rows.avg !== null && `, resolved reports took about ${rows.avg} hours from report to proof`}.
+    <div className="mt-24 overflow-x-auto rounded-xl border-2 border-ink bg-surface shadow-pop">
+      <table className="w-full min-w-[32rem] text-left">
+        <caption className="border-b border-line px-6 py-4 text-left text-base text-ink-2">
+          What the demo database holds right now. Sample data{rows.avg !== null && <>, resolved reports took about <b className="text-ink">{rows.avg} hours</b> from report to proof</>}.
         </caption>
         <thead>
-          <tr className="text-sm text-ink-3">
-            <th scope="col" className="px-5 py-2.5 font-medium">Area</th>
-            <th scope="col" className="px-3 py-2.5 text-right font-medium">Reports</th>
-            <th scope="col" className="px-3 py-2.5 text-right font-medium">Resolved</th>
-            <th scope="col" className="px-5 py-2.5 text-right font-medium">Still open</th>
+          <tr className="bg-brand-800 text-base text-white">
+            <th scope="col" className="px-6 py-4 font-semibold">Area</th>
+            <th scope="col" className="px-4 py-4 text-right font-semibold">Reports</th>
+            <th scope="col" className="px-4 py-4 text-right font-semibold">Resolved</th>
+            <th scope="col" className="px-6 py-4 text-right font-semibold">Still open</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {rows.byArea.map((r) => (
             <tr key={r.name}>
-              <th scope="row" className="px-5 py-3 font-medium">{r.name}</th>
-              <td className="tnum px-3 py-3 text-right">{r.total}</td>
-              <td className="tnum px-3 py-3 text-right text-st-resolved">{r.resolved}</td>
-              <td className="tnum px-5 py-3 text-right">{r.total - r.resolved}</td>
+              <th scope="row" className="px-6 py-5 text-xl font-semibold">{r.name}</th>
+              <td className="tnum px-4 py-5 text-right text-2xl font-semibold">{r.total}</td>
+              <td className="tnum bg-brand-50 px-4 py-5 text-right text-2xl font-bold text-st-resolved">{r.resolved}</td>
+              <td className="tnum px-6 py-5 text-right text-2xl font-semibold">{r.total - r.resolved}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t border-line-strong bg-ground font-semibold">
-            <th scope="row" className="px-5 py-3">All areas</th>
-            <td className="tnum px-3 py-3 text-right">{rows.total}</td>
-            <td className="tnum px-3 py-3 text-right text-st-resolved">{resolved}</td>
-            <td className="tnum px-5 py-3 text-right">{rows.total - resolved}</td>
+          <tr className="bg-signal font-bold text-ink">
+            <th scope="row" className="px-6 py-5 text-xl">All areas</th>
+            <td className="tnum px-4 py-5 text-right text-3xl">{rows.total}</td>
+            <td className="tnum px-4 py-5 text-right text-3xl">{resolved}</td>
+            <td className="tnum px-6 py-5 text-right text-3xl">{rows.total - resolved}</td>
           </tr>
         </tfoot>
       </table>
@@ -162,9 +164,9 @@ export function Accountability() {
           </div>
           <ol>
             {RECORD.map(([t, d]) => (
-              <li key={t} className="flex gap-4 border-t border-line-strong/70 py-4 first:border-t-0 first:pt-0">
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" strokeWidth={3} aria-hidden="true" /></span>
-                <span><span className="block font-semibold">{t}</span><span className="block text-ink-2">{d}</span></span>
+              <li key={t} className="flex gap-5 border-t border-line-strong/70 py-7 first:border-t-0 first:pt-0">
+                <span className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-4" strokeWidth={3} aria-hidden="true" /></span>
+                <span className="space-y-1.5"><span className="block text-xl font-semibold leading-snug">{t}</span><span className="block text-lg leading-snug text-ink-2">{d}</span></span>
               </li>
             ))}
           </ol>
