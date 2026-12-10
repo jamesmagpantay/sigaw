@@ -38,11 +38,11 @@ export type PhoneView = 'idle' | 'report'
 
 export function Phone({
   view, area = 'Old Sta. Mesa', coords = '14.5987° N, 121.0102° E', category = 'Clogged drainage',
-  categories, onCategory, className, photo = '/landing/hazard-garbage.jpg', photoAlt = 'Garbage piled along a roadside rail, attached to the report',
+  className, photo = '/landing/hazard-garbage.jpg', photoAlt = 'Garbage piled along a roadside rail, attached to the report',
 }: {
   photo?: string; photoAlt?: string
   view: PhoneView; area?: string; coords?: string; category?: string
-  categories?: string[]; onCategory?: (c: string) => void; className?: string
+  className?: string
 }) {
   return (
     <div className={cn('relative w-[18rem] shrink-0 rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-20px_rgb(0_0_0/0.55)]', className)}>
