@@ -2,7 +2,7 @@ import type { Alert, Assignment, Notification, Payroll, Report, ReportEntry, Rep
 import type { Api, ReportView } from '@/api/types'
 import { useMockDb } from '@/store/mockDb'
 import { routeToArea } from '@/data/areas'
-import { haversineMeters, MAX_REACH_M, MERGE_RADIUS_M, mainPhotosFirst, maxTier, radiusForCount, tierForCount } from '@/lib/cluster'
+import { haversineMeters, MERGE_RADIUS_M, mainPhotosFirst, maxTier, radiusForCount, tierForCount } from '@/lib/cluster'
 import { periodStart } from '@/lib/payPeriod'
 
 const delay = <T,>(v: T, ms = 140) => new Promise<T>((r) => setTimeout(() => r(v), ms))
@@ -85,11 +85,8 @@ export const mockApi: Api = {
       .sort((x, y) => x.d - y.d)[0]?.r
 
     if (parent) {
-      // The impact stretches to where the reporter is, as long as they are close enough to plausibly be reached.
-      const reach = input.reach && haversineMeters(parent.latitude, parent.longitude, input.reach.lat, input.reach.lng) <= MAX_REACH_M ? input.reach : null
       const entry: ReportEntry = {
         entry_id: newId(), report_id: parent.report_id, user_id: input.user_id, description: input.description, created_at: now,
-        reach_lat: reach?.lat ?? null, reach_lng: reach?.lng ?? null,
       }
       const photos: ReportPhoto[] = input.photos.map((image_url) => ({
         photo_id: newId(), report_id: parent.report_id, entry_id: entry.entry_id, image_url, uploaded_at: now,

@@ -22,9 +22,6 @@ export interface Report {
 /** A follow-up citizen report merged into an existing report's thread. */
 export interface ReportEntry {
   entry_id: string; report_id: string; user_id: string; description: string; created_at: string
-  /** Where the reporter was when they added to this thread. The impact area stretches here (null if not shared). */
-  reach_lat: number | null
-  reach_lng: number | null
 }
 /** `entry_id` is null for the original report's photos. */
 export interface ReportPhoto { photo_id: string; report_id: string; entry_id: string | null; image_url: string; uploaded_at: string }

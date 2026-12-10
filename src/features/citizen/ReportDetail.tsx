@@ -5,7 +5,6 @@ import { ArrowLeft, Layers, MapPin } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
 import { HazardMap } from '@/components/HazardMap'
-import { haversineMeters } from '@/lib/cluster'
 import { StatusBadge } from '@/components/StatusBadge'
 import { StatusTimeline } from '@/components/StatusTimeline'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states'
@@ -23,8 +22,6 @@ export default function ReportDetail() {
   if (!r) return <>{back}<EmptyState title="Report not found" body="It may have been removed, or the link is wrong." action={<ButtonLink to="/citizen/reports" variant="quiet">Back to my reports</ButtonLink>} /></>
 
   const a = r.assignment
-  // How far each neighbor who shared their location was from the hazard.
-  const reached = r.entries.filter((e) => e.reach_lat !== null && e.reach_lng !== null).map((e) => Math.round(haversineMeters(r.latitude, r.longitude, e.reach_lat as number, e.reach_lng as number)))
   const main = r.photos.filter((p) => p.entry_id === null)
   return (
     <>
@@ -64,16 +61,6 @@ export default function ReportDetail() {
             <h2 className="mb-2 text-lg">What was reported</h2>
             <p className="max-w-prose">{r.description}</p>
           </section>
-
-          {reached.length > 0 && (
-            <section aria-labelledby="reach" className="rounded-lg border border-line bg-surface p-4">
-              <h2 id="reach" className="mb-1 text-lg">Who this hazard reaches</h2>
-              <p className="max-w-prose text-ink-2">
-                <strong className="tnum text-ink">{reached.length}</strong> {reached.length === 1 ? 'neighbor' : 'neighbors'} reported it from {reached.length === 1 ? 'a spot' : 'spots'} up to <strong className="tnum text-ink">{Math.max(...reached)} m</strong> away.
-                The shaded area on the map stretches toward each of them, so it shows where people are actually affected.
-              </p>
-            </section>
-          )}
 
           {r.entries.length > 0 && (
             <section aria-labelledby="thread">

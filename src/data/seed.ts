@@ -186,12 +186,8 @@ export function buildSeed(now = Date.now()): Db {
       const at = new Date(Math.min(now - 60_000, new Date(r.created_at).getTime() + (j + 1) * 5 * 3_600_000)).toISOString()
       const entry_id = uid('a', entries.length + 1)
       const real = HAZARD_PHOTOS[cat.slug]
-      // Each neighbor was somewhere 60 to 280 m from the hazard when they reported it, so the impact stretches toward them.
-      const ang = rand() * Math.PI * 2, meters = 60 + rand() * 220
       entries.push({
         entry_id, report_id: r.report_id, user_id: author.user_id, description: pick(TEXT[cat.slug][0]), created_at: at,
-        reach_lat: +(r.latitude + (Math.sin(ang) * meters) / 110_540).toFixed(6),
-        reach_lng: +(r.longitude + (Math.cos(ang) * meters) / (111_320 * Math.cos((r.latitude * Math.PI) / 180))).toFixed(6),
       })
       photos.push({
         photo_id: uid(8, photos.length + 1), report_id: r.report_id, entry_id,

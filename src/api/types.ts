@@ -33,8 +33,6 @@ export interface NewReport {
   latitude: number
   longitude: number
   photos: string[]
-  /** Where the reporter is right now. If the hazard was already reported, the impact area stretches here. */
-  reach?: { lat: number; lng: number } | null
 }
 
 /** `merged` is true when the report joined an existing open report within 50 m instead of creating a new pin. */

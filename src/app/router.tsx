@@ -10,7 +10,7 @@ const Landing = lazy(() => import('@/features/landing/Landing'))
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'))
 const Placeholder = lazy(() => import('@/features/PlaceholderPage'))
 const CitizenDashboard = lazy(() => import('@/features/citizen/Dashboard'))
-const ReportWizard = lazy(() => import('@/features/citizen/ReportWizard'))
+const ReportComposer = lazy(() => import('@/features/citizen/ReportComposer'))
 const MyReports = lazy(() => import('@/features/citizen/MyReports'))
 const ReportDetail = lazy(() => import('@/features/citizen/ReportDetail'))
 const Notifications = lazy(() => import('@/features/citizen/Notifications'))
@@ -59,7 +59,7 @@ const Fallback = () => <div className="p-8 text-ink-3" role="status">Loading</di
 const MAP_HOME = ['', 'report/new']
 const citizenHome: RouteObject = {
   element: <CitizenDashboard />,
-  children: [{ index: true }, { path: 'report/new', element: <ReportWizard /> }],
+  children: [{ index: true }, { path: 'report/new', element: <ReportComposer /> }],
 }
 
 function roleRoute(role: Role) {

@@ -17,39 +17,30 @@ import type { ReportView } from '@/api'
  */
 export interface LatLng { lat: number; lng: number }
 
-function draftPinElement() {
-  const el = document.createElement('div')
-  el.setAttribute('role', 'img')
-  el.setAttribute('aria-label', 'Hazard pin. Drag to adjust.')
-  el.style.cssText = 'width:40px;height:40px;cursor:grab'
-  el.innerHTML = '<svg width="40" height="40" viewBox="0 0 30 30" aria-hidden="true" style="display:block;filter:drop-shadow(0 3px 3px rgb(0 0 0 / .35))"><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="#e8590c" stroke="#fff" stroke-width="1.6"/><circle cx="15" cy="11" r="3.6" fill="#fff"/></svg>'
-  return el
+/** The report pin, fixed at the middle of the map. The map moves under it, so the tip is exactly where the hazard goes. */
+function CenterPin() {
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-1/2 z-10" aria-hidden="true">
+      <div className="absolute left-1/2 top-0 size-24 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-signal/70 motion-reduce:hidden" />
+      <div className="absolute left-1/2 top-0 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand-600/80 bg-brand-600/10" />
+      <svg width="48" height="48" viewBox="0 0 30 30" className="absolute -left-6 -top-12 drop-shadow-[0_4px_4px_rgba(0,0,0,.35)]"><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="#ff4d2e" stroke="#fff" strokeWidth="1.6" /><circle cx="15" cy="11" r="3.6" fill="#fff" /></svg>
+      <div className="absolute left-7 -top-12 w-56 rounded-md bg-surface px-3 py-2 shadow-pop">
+        <p className="font-display text-sm font-bold uppercase tracking-wide">Pin hazard here</p>
+        <p className="text-xs text-ink-2">Drag the map or click to adjust</p>
+      </div>
+    </div>
+  )
 }
 
-function youElement() {
-  const el = document.createElement('div')
-  el.setAttribute('role', 'img')
-  el.setAttribute('aria-label', 'Your location. Drag to adjust.')
-  el.style.cssText = 'width:22px;height:22px;border-radius:9999px;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgb(37 99 235 / .22),0 2px 6px rgb(0 0 0 / .35);cursor:grab'
-  return el
-}
-
-export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, picking, pickTarget = 'pin', pin, onPin, here, onHere, focus, overlay, className }: {
+export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, picking, onPin, focus, overlay, className }: {
   /** Always shown on the map (for example the citizen's own reports), in addition to whatever is in view. */
   pinned?: ReportView[]
   selectedId?: string | null
   highlightId?: string | null
   onSelect?: (report: ReportView | null) => void
-  /** Pin-placement mode: clicks on the map call onPin instead of clearing the selection. */
+  /** Pin-placement mode: a pin stays fixed at the middle of the map and onPin gets the map center whenever it settles. Clicks move the map there. */
   picking?: boolean
-  /** The draft pin for a new report (draggable). */
-  pin?: LatLng | null
   onPin?: (p: LatLng) => void
-  /** Which marker a map click places while picking. */
-  pickTarget?: 'pin' | 'here'
-  /** Where the reporter is right now (blue dot, draggable). */
-  here?: LatLng | null
-  onHere?: (p: LatLng) => void
   /** Fly to this point whenever the object changes. */
   focus?: (LatLng & { key: number }) | null
   /** Floating content placed over the map (e.g. the selected-report card). */
@@ -57,30 +48,27 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
   className?: string
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const draft = useRef<maplibregl.Marker | null>(null)
-  const youRef = useRef<maplibregl.Marker | null>(null)
   const [map, setMap] = useState<maplibregl.Map | null>(null)
   const [failed, setFailed] = useState(false)
   const [tilted, setTilted] = useState(true)
-  const latest = useRef({ onSelect, picking, onPin, pickTarget, onHere })
-  useEffect(() => { latest.current = { onSelect, picking, onPin, pickTarget, onHere } })
+  const latest = useRef({ onSelect, picking, onPin })
+  useEffect(() => { latest.current = { onSelect, picking, onPin } })
 
   useEffect(() => {
     if (!box.current) return
     const m = createMap(box.current, STA_MESA_CENTER, 15.5)
     m.on('click', (e) => {
-      const { picking: pick, onPin: place, onSelect: select, pickTarget: target, onHere: placeHere } = latest.current
-      const at = { lat: +e.lngLat.lat.toFixed(6), lng: +e.lngLat.lng.toFixed(6) }
-      if (pick) (target === 'here' ? placeHere : place)?.(at)
+      const { picking: pick, onSelect: select } = latest.current
+      if (pick) m.easeTo({ center: e.lngLat, duration: 450 })
       else select?.(null)
+    })
+    m.on('moveend', () => {
+      const { picking: pick, onPin: place } = latest.current
+      if (pick) { const c = m.getCenter(); place?.({ lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6) }) }
     })
     m.on('error', () => { if (!m.isStyleLoaded()) setFailed(true) })
     m.on('load', () => { setupLayers(m, { zones: true }); setMap(m); flyToUser(m, 15.5) })
     return () => {
-      draft.current?.remove()
-      draft.current = null
-      youRef.current?.remove()
-      youRef.current = null
       m.remove()
       setMap(null)
     }
@@ -103,27 +91,12 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, selectedId])
 
-  // Draft pin for the report being filed.
+  // While filing a report the pin sits at the map center, so report where the center is as soon as that mode starts.
   useEffect(() => {
-    if (!map) return
-    if (!pin) { draft.current?.remove(); draft.current = null; return }
-    if (!draft.current) {
-      const m = new maplibregl.Marker({ element: draftPinElement(), anchor: 'bottom', draggable: true }).setLngLat([pin.lng, pin.lat]).addTo(map)
-      m.on('dragend', () => { const ll = m.getLngLat(); latest.current.onPin?.({ lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) }) })
-      draft.current = m
-    } else draft.current.setLngLat([pin.lng, pin.lat])
-  }, [map, pin])
-
-  // "You are here" dot: where the reporter is, which the impact area stretches toward.
-  useEffect(() => {
-    if (!map) return
-    if (!here) { youRef.current?.remove(); youRef.current = null; return }
-    if (!youRef.current) {
-      const m = new maplibregl.Marker({ element: youElement(), draggable: true }).setLngLat([here.lng, here.lat]).addTo(map)
-      m.on('dragend', () => { const ll = m.getLngLat(); latest.current.onHere?.({ lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) }) })
-      youRef.current = m
-    } else youRef.current.setLngLat([here.lng, here.lat])
-  }, [map, here])
+    if (!map || !picking) return
+    const c = map.getCenter()
+    latest.current.onPin?.({ lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6) })
+  }, [map, picking])
 
   // Fly to a requested point (e.g. after "Use my location").
   useEffect(() => {
@@ -144,31 +117,37 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
         <div ref={box} role="region" aria-label="3D map of reported hazards" className="size-full" />
       </div>
 
-      <div className="pointer-events-none absolute bottom-16 left-4 z-10 hidden w-44 rounded-lg border border-line bg-surface/95 p-3.5 text-xs shadow-pop lg:block">
-        <p className="mb-2 font-semibold">Report status</p>
-        <ul className="space-y-1.5">
-          {STATUS_ORDER.map((s) => (
-            <li key={s} className="flex items-center gap-2 text-ink-2">
-              <span className="size-2.5 rounded-full" style={{ background: STATUS_META[s].pin }} aria-hidden="true" />{STATUS_META[s].label}
-            </li>
-          ))}
-        </ul>
-        <p className="mb-2 mt-3 border-t border-line pt-3 font-semibold">Hazard reach</p>
-        <ul className="space-y-1.5">
-          {ZONE_LEGEND.map((z) => (
-            <li key={z.label} className="flex items-center gap-2 text-ink-2">
-              <span className="size-2.5 rounded-sm" style={{ background: z.color }} aria-hidden="true" />{z.label}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-ink-3">It stretches toward neighbors who report being affected. Darker means more people.</p>
-      </div>
+      {picking && <CenterPin />}
 
-      <button onClick={toggleTilt} aria-pressed={tilted}
-        className="absolute right-3 top-3 z-10 inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold shadow-pop hover:bg-sunken lg:bottom-4 lg:left-4 lg:right-auto lg:top-auto lg:w-40 lg:justify-center">
-        {tilted ? <Box className="size-4" aria-hidden="true" /> : <Square className="size-4" aria-hidden="true" />}
-        {tilted ? '3D view' : '2D view'}
-      </button>
+      {!picking && (
+        <>
+        <div className="pointer-events-none absolute bottom-16 left-4 z-10 hidden w-44 rounded-lg border border-line bg-surface/95 p-3.5 text-xs shadow-pop lg:block">
+          <p className="mb-2 font-semibold">Report status</p>
+          <ul className="space-y-1.5">
+            {STATUS_ORDER.map((s) => (
+              <li key={s} className="flex items-center gap-2 text-ink-2">
+                <span className="size-2.5 rounded-full" style={{ background: STATUS_META[s].pin }} aria-hidden="true" />{STATUS_META[s].label}
+              </li>
+            ))}
+          </ul>
+          <p className="mb-2 mt-3 border-t border-line pt-3 font-semibold">Impact area</p>
+          <ul className="space-y-1.5">
+            {ZONE_LEGEND.map((z) => (
+              <li key={z.label} className="flex items-center gap-2 text-ink-2">
+                <span className="size-2.5 rounded-sm" style={{ background: z.color }} aria-hidden="true" />{z.label}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-ink-3">Shaded by hazard type. It grows with the number of reports.</p>
+        </div>
+
+        <button onClick={toggleTilt} aria-pressed={tilted}
+          className="absolute right-3 top-3 z-10 inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold shadow-pop hover:bg-sunken lg:bottom-4 lg:left-4 lg:right-auto lg:top-auto lg:w-40 lg:justify-center">
+          {tilted ? <Box className="size-4" aria-hidden="true" /> : <Square className="size-4" aria-hidden="true" />}
+          {tilted ? '3D view' : '2D view'}
+        </button>
+        </>
+      )}
 
       {overlay}
 

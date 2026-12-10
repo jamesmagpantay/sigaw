@@ -3,7 +3,7 @@ import { ImagePlus, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui'
 
 /** Resize to at most 1080 px wide and compress to ~75% JPEG before upload (mobile-data friendly); returns a data URL. */
-async function toDataUrl(file: File, maxWidth = 1080): Promise<string> {
+export async function toDataUrl(file: File, maxWidth = 1080): Promise<string> {
   const bmp = await createImageBitmap(file)
   const k = Math.min(1, maxWidth / bmp.width)
   const c = document.createElement('canvas')

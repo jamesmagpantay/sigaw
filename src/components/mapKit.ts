@@ -1,6 +1,6 @@
 import * as maplibregl from 'maplibre-gl'
-import { buildFootprint, RoadGraph, type HeatPoint, type RoadLine } from '@/lib/impact'
-import { domainFor, RAMPS, type HazardDomain } from '@/lib/hazardZone'
+import { RoadGraph, ringOf, shapeRadii, type RoadLine, type ShapeInput } from '@/lib/impact'
+import { domainFor, TIER_COLORS, type HazardDomain } from '@/lib/hazardZone'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { AREAS } from '@/data/areas'
 import { STATUS_META } from '@/lib/status'
@@ -115,8 +115,9 @@ function pinElement(r: ReportView): HTMLElement {
   btn.type = 'button'
   btn.setAttribute('aria-label', `${r.category.name}, ${meta.label}`)
   btn.title = r.category.name
-  btn.style.cssText = 'width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;display:block'
-  btn.innerHTML = `<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style="display:block;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.75 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .3))"><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${meta.pin}" stroke="#fff" stroke-width="1.6"/><circle cx="15" cy="11" r="3.6" fill="#fff"/></svg>`
+  btn.style.cssText = 'width:36px;height:36px;padding:0;border:0;background:none;cursor:pointer;display:block'
+  const glow = r.status === 'resolved' ? '0 0 0 0' : `0 0 6px ${meta.pin}`
+  btn.innerHTML = `<svg width="36" height="36" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.8 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .32)) drop-shadow(${glow})"><ellipse cx="15" cy="28.2" rx="5" ry="1.4" fill="rgb(0 0 0 / .22)"/><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${meta.pin}" stroke="#fff" stroke-width="1.8"/><path d="M8.2 8.6a7.4 7.4 0 0 1 6-4.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="11" r="3.8" fill="#fff"/></svg>`
   return btn
 }
 
@@ -171,39 +172,24 @@ export function setupLayers(map: maplibregl.Map, opts: { zones: boolean }): void
   addClusterLayers(map, LOD_ZOOM)
 }
 
-// ------------------------------------------------------------------ community impact (heat surface)
+// ------------------------------------------------------------------ simulated impact areas
 
-const DOMAINS: HazardDomain[] = ['land', 'water', 'critical']
-const KERNEL_M = 46 // how far one point's glow reaches, in meters
-const M_PER_PX_Z0 = 78_271.5 * Math.cos((14.6 * Math.PI) / 180) // meters per pixel at zoom 0 around Metro Manila
-const px = (zoom: number) => (KERNEL_M * 2 ** zoom) / M_PER_PX_Z0
-const SPREAD_MS = 1700
+const SPREAD_MS = 1100
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-const opacityExpr = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], LOD_ZOOM, 0, LOD_ZOOM + 0.7, k]
+/** Three stacked rings (outer, middle, core) give each area a soft edge with no outline. [scale, opacity] */
+const RINGS: [number, number][] = [[1.3, 0.14], [1.14, 0.22], [1, 0.4]]
+const opacityExpr = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], LOD_ZOOM, 0, LOD_ZOOM + 0.7, ['*', k, ['get', 'o']]]
 
-/**
- * The impact surface: weighted points drawn as a smooth heat map (no outlines), beneath the 3D buildings.
- * Two sources: 'impact' holds settled footprints, 'impact-live' the ones currently spreading outward.
- */
+/** Filled impact areas (no outline layer), beneath the 3D buildings so buildings, roads and labels stay legible. */
 export function addImpactZones(map: maplibregl.Map, beforeId: string | undefined): void {
-  for (const source of ['impact', 'impact-live']) {
-    map.addSource(source, { type: 'geojson', data: EMPTY_POINTS })
-    for (const d of DOMAINS) {
-      map.addLayer({
-        id: `${source}-${d}`, type: 'heatmap', source, minzoom: LOD_ZOOM, filter: ['==', ['get', 'd'], d],
-        paint: {
-          'heatmap-weight': ['*', ['get', 'w'], ['get', 'a']],
-          'heatmap-intensity': 1,
-          'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 12, px(12), 22, px(22)],
-          'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], ...RAMPS[d].flat()] as maplibregl.ExpressionSpecification,
-          'heatmap-opacity': opacityExpr(1),
-        },
-      }, beforeId)
-    }
-  }
+  map.addSource('impact', { type: 'geojson', data: EMPTY_POINTS })
+  map.addLayer({
+    id: 'impact-fill', type: 'fill', source: 'impact', minzoom: LOD_ZOOM,
+    paint: { 'fill-color': ['get', 'c'], 'fill-opacity': opacityExpr(1), 'fill-antialias': true },
+  }, beforeId)
 }
 
-/** Streets and waterways already loaded in the map's vector tiles (OpenMapTiles layers), as plain lines. */
+/** Streets already loaded in the map's vector tiles (OpenMapTiles layers), as plain lines. */
 function collectRoads(map: maplibregl.Map): RoadLine[] {
   const out: RoadLine[] = []
   const add = (geom: GeoJSON.Geometry) => {
@@ -223,73 +209,65 @@ function collectRoads(map: maplibregl.Map): RoadLine[] {
   return out
 }
 
-interface Footprint { sig: string; pts: HeatPoint[]; domain: HazardDomain; withRoads: boolean }
-interface ImpactState {
-  footprints: Map<string, Footprint>
-  seen: Map<string, string>
-  spreading: Map<string, number> // report id -> start time
-  open: ReportView[]
-  graph: RoadGraph | null
-  graphLines: number
-  raf: number
-  breath: number
+interface Shape {
+  input: ShapeInput
+  sig: string
+  color: string
+  from: number[]
+  to: number[]
+  start: number // performance.now() when the current change began
+  roads: boolean
 }
+interface ImpactState { shapes: Map<string, Shape>; open: ReportView[]; graph: RoadGraph | null; graphLines: number; raf: number; breath: number }
 const states = new WeakMap<maplibregl.Map, ImpactState>()
 
-const signature = (r: ReportView) => [r.report_id, r.severity_tier, ...r.entries.map((e) => `${e.reach_lat?.toFixed(5)},${e.reach_lng?.toFixed(5)}`)].join('|')
-const lastActivity = (r: ReportView) => Math.max(new Date(r.created_at).getTime(), ...r.entries.map((e) => new Date(e.created_at).getTime()))
+const ease = (p: number) => 1 - (1 - p) ** 3
+const progress = (sh: Shape, now: number) => ease(Math.min(1, Math.max(0, (now - sh.start) / SPREAD_MS)))
 
-function pointsToFeatures(fp: Footprint, alpha: (t: number) => number): GeoJSON.Feature[] {
-  return fp.pts.map((p) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { d: fp.domain, w: p.w, a: alpha(p.t) } }))
+function features(st: ImpactState, now: number): GeoJSON.Feature[] {
+  const out: GeoJSON.Feature[] = []
+  for (const r of st.open) {
+    const sh = st.shapes.get(r.report_id)
+    if (!sh) continue
+    const p = progress(sh, now)
+    const radii = sh.to.map((v, i) => sh.from[i] + (v - sh.from[i]) * p)
+    for (const [k, o] of RINGS) {
+      out.push({ type: 'Feature', properties: { c: sh.color, o }, geometry: { type: 'Polygon', coordinates: [ringOf(sh.input, radii, k)] } })
+    }
+  }
+  return out
 }
 
-function drawSettled(map: maplibregl.Map, st: ImpactState) {
-  const features = st.open.filter((r) => !st.spreading.has(r.report_id)).flatMap((r) => {
-    const fp = st.footprints.get(r.report_id)
-    return fp ? pointsToFeatures(fp, () => 1) : []
-  })
-  ;(map.getSource('impact') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features })
-}
-
-/** Spreads each changed footprint outward from the hazard toward the reporters it reached. */
-function frame(map: maplibregl.Map, st: ImpactState) {
+function draw(map: maplibregl.Map, st: ImpactState) {
   st.raf = 0
   const now = performance.now()
-  const features: GeoJSON.Feature[] = []
-  let finished = false
-  for (const [id, start] of st.spreading) {
-    const p = (now - start) / SPREAD_MS
-    const fp = st.footprints.get(id)
-    if (p >= 1 || !fp) { st.spreading.delete(id); finished = true; continue }
-    const eased = 1 - (1 - p) ** 3
-    features.push(...pointsToFeatures(fp, (t) => { const x = Math.min(1, Math.max(0, (eased * 1.3 - t) / 0.3)); return x * x * (3 - 2 * x) }))
-  }
-  ;(map.getSource('impact-live') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features })
-  if (finished) drawSettled(map, st)
-  if (st.spreading.size > 0) st.raf = requestAnimationFrame(() => frame(map, st))
+  ;(map.getSource('impact') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: features(st, now) })
+  const moving = [...st.shapes.values()].some((sh) => now - sh.start < SPREAD_MS)
+  if (moving) st.raf = requestAnimationFrame(() => draw(map, st))
 }
 
-/** A slow, gentle swell so the impact reads as alive. Paused when the tab is hidden or reduced motion is on. */
+/** A slow, gentle swell so the areas read as alive. Paused when the tab is hidden or reduced motion is on. */
 function startBreathing(map: maplibregl.Map, st: ImpactState) {
   if (reduceMotion()) return
   const t0 = performance.now()
   st.breath = window.setInterval(() => {
-    if (document.hidden || !map.getSource('impact')) return
-    const k = 0.92 + 0.08 * Math.sin(((performance.now() - t0) / 3800) * Math.PI * 2)
-    for (const source of ['impact', 'impact-live']) for (const d of DOMAINS) map.setPaintProperty(`${source}-${d}`, 'heatmap-opacity', opacityExpr(k))
+    if (document.hidden || !map.getLayer('impact-fill')) return
+    map.setPaintProperty('impact-fill', 'fill-opacity', opacityExpr(0.88 + 0.12 * Math.sin(((performance.now() - t0) / 3600) * Math.PI * 2)))
   }, 100)
   map.once('remove', () => window.clearInterval(st.breath))
 }
 
+const spreadsAlongStreets = (d: HazardDomain) => d !== 'land'
+
 /**
- * Draws every open report's community impact. Returns how many reports still wait for street data
- * (the caller tries again when the map settles) so arms can follow real streets.
+ * Draws every open report's impact area. Areas grow smoothly when first seen and whenever the report count changes.
+ * Returns how many street-following areas still wait for street data (the caller tries again when the map settles).
  */
 export function refreshImpact(map: maplibregl.Map, reports: ReportView[]): number {
   if (!map.getSource('impact')) return 0
   let st = states.get(map)
   if (!st) {
-    st = { footprints: new Map(), seen: new Map(), spreading: new Map(), open: [], graph: null, graphLines: 0, raf: 0, breath: 0 }
+    st = { shapes: new Map(), open: [], graph: null, graphLines: 0, raf: 0, breath: 0 }
     states.set(map, st)
     startBreathing(map, st)
   }
@@ -298,28 +276,25 @@ export function refreshImpact(map: maplibregl.Map, reports: ReportView[]): numbe
   const roads = collectRoads(map)
   if (roads.length !== st.graphLines) { st.graphLines = roads.length; st.graph = roads.length ? new RoadGraph(roads) : null }
 
-  let waiting = 0
+  const now = performance.now()
   const animate = !reduceMotion()
+  let waiting = 0
   for (const r of st.open) {
-    const sig = signature(r)
-    const prev = st.footprints.get(r.report_id)
-    const hasReach = r.entries.some((e) => e.reach_lat !== null)
-    const upgrade = !!prev && !prev.withRoads && !!st.graph && hasReach
-    if (!prev || prev.sig !== sig || upgrade) {
-      const reach = r.entries.filter((e) => e.reach_lat !== null && e.reach_lng !== null).map((e) => ({ lat: e.reach_lat as number, lng: e.reach_lng as number }))
-      st.footprints.set(r.report_id, {
-        sig, domain: domainFor(r.category.name), withRoads: !!st.graph,
-        pts: buildFootprint({ id: r.report_id, lng: r.longitude, lat: r.latitude, tier: r.severity_tier, reach }, st.graph),
-      })
-      // Spread it visibly only for something that just changed while we were watching, never for a report we merely panned to.
-      const before = st.seen.get(r.report_id)
-      const fresh = before === undefined && Date.now() - lastActivity(r) < 90_000
-      if (animate && !upgrade && ((before !== undefined && before !== sig) || fresh)) st.spreading.set(r.report_id, performance.now())
-    }
-    st.seen.set(r.report_id, sig)
-    if (hasReach && !st.graph) waiting++
+    const domain = domainFor(r.category.name)
+    const radius = r.impact_radius_m * 2.6
+    const sig = `${r.severity_tier}|${radius}`
+    const prev = st.shapes.get(r.report_id)
+    const needsRoads = spreadsAlongStreets(domain)
+    if (needsRoads && !st.graph) waiting++
+    if (prev && prev.sig === sig && (prev.roads || !st.graph || !needsRoads)) continue
+    const input: ShapeInput = { id: r.report_id, lng: r.longitude, lat: r.latitude, radius, domain }
+    const to = shapeRadii(input, st.graph)
+    const nowRadii = prev ? prev.to.map((v, i) => prev.from[i] + (v - prev.from[i]) * progress(prev, now)) : to.map((v) => v * 0.1)
+    st.shapes.set(r.report_id, {
+      input, sig, to, from: animate ? nowRadii : to, start: animate ? now : now - SPREAD_MS,
+      color: TIER_COLORS[domain][r.severity_tier - 1], roads: !!st.graph,
+    })
   }
-  drawSettled(map, st)
-  if (st.spreading.size > 0 && !st.raf) st.raf = requestAnimationFrame(() => frame(map, st))
+  if (!st.raf) st.raf = requestAnimationFrame(() => draw(map, st))
   return waiting
 }

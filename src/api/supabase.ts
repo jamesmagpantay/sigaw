@@ -104,7 +104,6 @@ export const supabaseApi: Api = {
     // (PostGIS ST_DWithin), or creates a new report.
     const rows = ok(await sb().rpc('submit_report', {
       p_category: input.category_id, p_description: input.description, p_lat: input.latitude, p_lng: input.longitude,
-      p_reach_lat: input.reach?.lat ?? null, p_reach_lng: input.reach?.lng ?? null,
     })) as { out_report_id: string; out_entry_id: string | null; out_merged: boolean }[]
     const row = rows?.[0]
     if (!row) throw new Error('The report could not be saved.')
