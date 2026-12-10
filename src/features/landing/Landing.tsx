@@ -6,6 +6,8 @@ import { ROLE_HOME } from '@/data/accounts'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
 import { Compare } from './Compare'
+import { HeroStage } from './HeroMap'
+import { ContourArt } from '@/components/ContourArt'
 import { Story } from './Story'
 import { Accountability, Alerts, DemoStrip, ForLgus, Gap, InterestForm } from './Sections'
 
@@ -133,6 +135,24 @@ function Hero({ reportHref }: { reportHref: string }) {
   )
 }
 
+/** The interactive map: drop a pin and watch it route to an area crew. */
+function TryMap() {
+  return (
+    <section id="try" className="relative isolate scroll-mt-16 overflow-hidden bg-brand-700 text-brand-50">
+      <ContourArt className="absolute inset-0 -z-10 size-full text-brand-100 [&>g:nth-of-type(n+2)]:hidden" />
+      <div className="mx-auto max-w-6xl px-5 py-24 md:py-32">
+        <div className="mb-14 md:mb-16">
+          <h2 className="max-w-[18ch] text-balance text-[clamp(2.2rem,4.6vw,3.75rem)] font-bold leading-[1.04] tracking-[-0.03em] text-white">Drop a pin and see who gets it</h2>
+          <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-brand-100">
+            Tap any zone on the map. SIGAW finds the area the pin falls in and sends the report to that area&rsquo;s crew. These are sample zones for Sta.&nbsp;Mesa, Manila, and nothing is saved.
+          </p>
+        </div>
+        <HeroStage />
+      </div>
+    </section>
+  )
+}
+
 export default function Landing() {
   const user = useSession((s) => s.user)
   const reportHref = user ? '/citizen/report/new' : '/login?next=/citizen/report/new'
@@ -150,6 +170,7 @@ export default function Landing() {
 
       <Hero reportHref={reportHref} />
 
+      <TryMap />
       <Gap />
       <Story />
       <Alerts />

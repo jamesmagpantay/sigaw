@@ -56,11 +56,11 @@ export function Alerts() {
     <section id="alerts" className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
         <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Send an alert to one zone, not the whole city</h2>
-        <div className="mt-7 max-w-[52ch] space-y-4 text-lg text-ink-2">
+        <div className="mt-8 max-w-[52ch] space-y-5 text-lg leading-relaxed text-ink-2">
           <p>An admin picks an area and sends the alert. Residents there see it in their notifications, labelled as a disaster alert, hazard, advisory or announcement.</p>
           <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts appear inside the app.</p>
         </div>
-        <div className="mt-8 flex items-center gap-5">
+        <div className="mt-10 flex items-center gap-5">
           <svg viewBox="0 0 120 120" className="size-28 shrink-0 overflow-visible rounded-lg border border-line bg-sunken" role="img" aria-label="An alert covering one of four zones">
             <path d="M60 0V120M0 60H120" stroke="var(--color-brand-600)" strokeOpacity=".5" strokeDasharray="3 3" />
             <rect x="0" y="60" width="60" height="60" fill="var(--color-brand-600)" fillOpacity=".14" />
@@ -132,7 +132,7 @@ function Ledger() {
   }, [])
   const resolved = rows.byArea.reduce((s, r) => s + r.resolved, 0)
   return (
-    <div className="mt-16 overflow-x-auto rounded-xl border border-line bg-surface">
+    <div className="mt-20 overflow-x-auto rounded-xl border border-line bg-surface">
       <table className="w-full min-w-[28rem] text-left">
         <caption className="border-b border-line px-5 py-3 text-left text-sm text-ink-2">
           What the demo database holds right now. Sample data{rows.avg !== null && `, resolved reports took about ${rows.avg} hours from report to proof`}.
@@ -178,7 +178,7 @@ export function Accountability() {
           </div>
           <div className="order-1 md:order-2">
             <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Each report keeps its own record</h2>
-            <ol className="mt-8 space-y-0">
+            <ol className="mt-10 space-y-0">
               {RECORD.map(([t, d]) => (
                 <li key={t} className="flex gap-4 border-t border-line-strong/70 py-3.5 first:border-t-0">
                   <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" strokeWidth={3} aria-hidden="true" /></span>
@@ -186,7 +186,7 @@ export function Accountability() {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 max-w-[50ch] text-ink-2">Workers are paid through SIGAW too, so nobody collects a salary in person.</p>
+            <p className="mt-8 max-w-[50ch] text-ink-2">Workers are paid through SIGAW too, so nobody collects a salary in person.</p>
           </div>
         </div>
         <Ledger />
@@ -263,7 +263,7 @@ export function ForLgus() {
       <p className="mt-6 max-w-[56ch] text-lg text-ink-2">
         Every report reaches the right crew without anyone sorting an inbox.
       </p>
-      <ol className="mt-14 grid gap-0 md:grid-cols-4">
+      <ol className="mt-16 grid gap-0 md:grid-cols-4">
         {FLOW.map(([t, d], i) => (
           <li key={t} className="relative border-t-2 border-brand-600 pb-8 pr-6 pt-5 md:pb-0">
             <span className="absolute -top-[7px] left-0 size-3 rounded-full bg-signal ring-2 ring-brand-600" aria-hidden="true" />
@@ -273,7 +273,7 @@ export function ForLgus() {
           </li>
         ))}
       </ol>
-      <ul className="mt-16 grid gap-10 md:grid-cols-3 md:gap-12">
+      <ul className="mt-24 grid gap-10 md:grid-cols-3 md:gap-14">
         {[
           ['Reports sorted by area', 'The pin names the responsible crew. Nobody triages by hand.'],
           ['Alerts for one zone', 'Send a flood warning or an advisory to the residents it affects.'],
