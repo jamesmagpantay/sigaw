@@ -5,7 +5,6 @@ import { DEMO_ACCOUNTS } from '@/data/accounts'
 import { placeholderPhoto } from '@/lib/placeholderPhoto'
 import { HAZARD_PHOTOS } from '@/data/hazardPhotos'
 import { radiusForCount, tierForCount } from '@/lib/cluster'
-import { DEMO_TRIAGE, fallbackTriage } from '@/lib/triage'
 
 export interface Db {
   areas: Area[]
@@ -137,9 +136,6 @@ export function buildSeed(now = Date.now()): Db {
     const citizen = i < 4 ? demoCitizen : pick(local.length ? local : citizens)
     const report_id = uid(7, i + 1)
     const description = pick(TEXT[cat.slug][0])
-    const triage = fallbackTriage(cat.slug, description)
-    // Two demo reports where the "photo" does not match the text, so the yellow needs-review zone shows.
-    const flagged = i === 9 || i === 22
     const created = now - age * day
     reports.push({
       report_id, user_id: citizen.user_id, category_id: cat.category_id, area_id: area.area_id,
@@ -148,9 +144,6 @@ export function buildSeed(now = Date.now()): Db {
       longitude: +(w + 0.0008 + rand() * (e - w - 0.0016)).toFixed(6),
       status, created_at: new Date(created).toISOString(),
       report_count: 1, severity_tier: 1, impact_radius_m: radiusForCount(1),
-      hazard_domain: triage.hazard_domain, ai_tier: triage.severity_tier, ai_radius_m: triage.impact_radius_meters,
-      ai_is_consistent: !flagged && triage.is_consistent, ai_model: DEMO_TRIAGE,
-      ai_summary: flagged ? 'The photo does not clearly show the reported hazard. A person should check this report.' : triage.ai_summary,
     })
     const real = HAZARD_PHOTOS[cat.slug]
     const nPhotos = real ? Math.min(real.length, 1 + Math.floor(rand() * 2)) : 1 + Math.floor(rand() * 3)
@@ -183,9 +176,9 @@ export function buildSeed(now = Date.now()): Db {
 
   // ----- duplicate threads: a few open reports already carry follow-ups from neighbors
   const entries: ReportEntry[] = []
-  reports.filter((r) => r.status !== 'resolved').slice(0, 5).forEach((r, k) => {
+  reports.filter((r) => r.status !== 'resolved').slice(0, 9).forEach((r, k) => {
     const cat = CATEGORIES.find((c) => c.category_id === r.category_id)!
-    const extra = 1 + (k % 3)
+    const extra = 1 + (k % 4)
     for (let j = 0; j < extra; j++) {
       const others = citizens.filter((c) => c.user_id !== r.user_id)
       const sameArea = others.filter((c) => c.area_id === r.area_id)
@@ -193,7 +186,13 @@ export function buildSeed(now = Date.now()): Db {
       const at = new Date(Math.min(now - 60_000, new Date(r.created_at).getTime() + (j + 1) * 5 * 3_600_000)).toISOString()
       const entry_id = uid('a', entries.length + 1)
       const real = HAZARD_PHOTOS[cat.slug]
-      entries.push({ entry_id, report_id: r.report_id, user_id: author.user_id, description: pick(TEXT[cat.slug][0]), created_at: at })
+      // Each neighbor was somewhere 60 to 280 m from the hazard when they reported it, so the impact stretches toward them.
+      const ang = rand() * Math.PI * 2, meters = 60 + rand() * 220
+      entries.push({
+        entry_id, report_id: r.report_id, user_id: author.user_id, description: pick(TEXT[cat.slug][0]), created_at: at,
+        reach_lat: +(r.latitude + (Math.sin(ang) * meters) / 110_540).toFixed(6),
+        reach_lng: +(r.longitude + (Math.cos(ang) * meters) / (111_320 * Math.cos((r.latitude * Math.PI) / 180))).toFixed(6),
+      })
       photos.push({
         photo_id: uid(8, photos.length + 1), report_id: r.report_id, entry_id,
         image_url: real ? real[(k + j + 1) % real.length] : placeholderPhoto(cat.category_id, k + j + 20), uploaded_at: at,

@@ -94,11 +94,6 @@ export const supabaseApi: Api = {
     }).select(SELECT).order('created_at', { ascending: false })) as unknown as Row[]
     return toView(rows)
   },
-  async retriageReport(report_id) {
-    const { error } = await sb().functions.invoke('triage-report', { body: { report_id, force: true } })
-    if (error) throw new Error('The AI check could not run. Try again in a minute.')
-    bump()
-  },
   async getReport(id) {
     const rows = ok(await sb().from('report').select(SELECT).eq('report_id', id).limit(1)) as unknown as Row[]
     return (await toView(rows))[0] ?? null
@@ -109,6 +104,7 @@ export const supabaseApi: Api = {
     // (PostGIS ST_DWithin), or creates a new report.
     const rows = ok(await sb().rpc('submit_report', {
       p_category: input.category_id, p_description: input.description, p_lat: input.latitude, p_lng: input.longitude,
+      p_reach_lat: input.reach?.lat ?? null, p_reach_lng: input.reach?.lng ?? null,
     })) as { out_report_id: string; out_entry_id: string | null; out_merged: boolean }[]
     const row = rows?.[0]
     if (!row) throw new Error('The report could not be saved.')
@@ -119,10 +115,6 @@ export const supabaseApi: Api = {
     if (urls.length) ok(await sb().from('report_photo').insert(urls.map((image_url) => ({ report_id, entry_id, image_url }))))
     const report = await this.getReport(report_id)
     bump()
-    // AI triage runs on the server (Edge Function holds the OpenRouter key) and never blocks the citizen.
-    if (!row.out_merged) {
-      void sb().functions.invoke('triage-report', { body: { report_id } }).then(() => bump(), () => { /* the report stays untriaged */ })
-    }
     return { report: report!, merged: row.out_merged }
   },
 

@@ -5,20 +5,17 @@ import { ArrowLeft, Layers, MapPin } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
 import { HazardMap } from '@/components/HazardMap'
-import { effectiveTier, needsReview } from '@/lib/triage'
-import { patternFor, PATTERN_LABEL } from '@/lib/impact'
+import { haversineMeters } from '@/lib/cluster'
 import { StatusBadge } from '@/components/StatusBadge'
 import { StatusTimeline } from '@/components/StatusTimeline'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states'
-import { Button, ButtonLink } from '@/components/ui'
+import { ButtonLink } from '@/components/ui'
 
 export default function ReportDetail() {
   const { id = '' } = useParams()
   const { data: r, error, loading, reload } = useQuery(() => api.getReport(id), [id])
   const me = useSession((s) => s.user?.user_id)
   const [photo, setPhoto] = useState(0)
-  const [rerunning, setRerunning] = useState(false)
-  const [rerunError, setRerunError] = useState<string | null>(null)
 
   const back = <Link to="/citizen/reports" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />My reports</Link>
   if (error) return <>{back}<ErrorState message={error} onRetry={reload} /></>
@@ -26,20 +23,8 @@ export default function ReportDetail() {
   if (!r) return <>{back}<EmptyState title="Report not found" body="It may have been removed, or the link is wrong." action={<ButtonLink to="/citizen/reports" variant="quiet">Back to my reports</ButtonLink>} /></>
 
   const a = r.assignment
-  const fellBack = (r.ai_model ?? '').startsWith('Rule-based fallback')
-  async function rerun() {
-    setRerunning(true); setRerunError(null)
-    try {
-      await api.retriageReport(r!.report_id) // returns at once; the server finishes in the background
-      // Check every few seconds (up to about a minute) until the result is no longer the fallback.
-      for (let i = 0; i < 12; i++) {
-        await new Promise((done) => setTimeout(done, 5000))
-        const fresh = await api.getReport(r!.report_id)
-        if (fresh && !(fresh.ai_model ?? '').startsWith('Rule-based fallback')) break
-      }
-      reload()
-    } catch (e) { setRerunError(e instanceof Error ? e.message : 'The AI check could not run.') } finally { setRerunning(false) }
-  }
+  // How far each neighbor who shared their location was from the hazard.
+  const reached = r.entries.filter((e) => e.reach_lat !== null && e.reach_lng !== null).map((e) => Math.round(haversineMeters(r.latitude, r.longitude, e.reach_lat as number, e.reach_lng as number)))
   const main = r.photos.filter((p) => p.entry_id === null)
   return (
     <>
@@ -80,24 +65,13 @@ export default function ReportDetail() {
             <p className="max-w-prose">{r.description}</p>
           </section>
 
-          {r.ai_summary && (
-            <section aria-labelledby="ai" className={needsReview(r) ? 'rounded-lg border border-st-pending/40 bg-st-pending-bg/60 p-4' : 'rounded-lg border border-line bg-surface p-4'}>
-              <h2 id="ai" className="mb-1 text-lg">AI assessment</h2>
-              <p className="max-w-prose">{r.ai_summary}</p>
-              <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-                <div><dt className="inline text-ink-3">Type: </dt><dd className="inline font-medium">{{ land: 'Land', water: 'Water', critical: 'Critical' }[r.hazard_domain]}</dd></div>
-                <div><dt className="inline text-ink-3">Severity: </dt><dd className="inline font-medium">Tier {effectiveTier(r)} of 3</dd></div>
-                <div><dt className="inline text-ink-3">Affected area: </dt><dd className="inline font-medium">about {Math.max(r.impact_radius_m, r.ai_radius_m ?? 0)} m</dd></div>
-              </dl>
-              <p className="mt-3 text-sm text-ink-2"><strong className="text-ink">Simulated impact: </strong>{PATTERN_LABEL[patternFor(r.category.name)]}.</p>
-              {needsReview(r) && <p role="note" className="mt-3 text-sm font-semibold">Needs review: the photo and description may not match, so the LGU will check this report by hand.</p>}
-              {fellBack && (
-                <div className="mt-3">
-                  <Button variant="quiet" loading={rerunning} onClick={rerun}>Run the AI check again</Button>
-                  {rerunError && <p role="alert" className="mt-1 text-sm text-danger">{rerunError}</p>}
-                </div>
-              )}
-              <p className="mt-3 text-xs text-ink-3">Suggested by {r.ai_model ?? 'an AI model'}. It only helps the LGU sort reports; a person makes the decision.</p>
+          {reached.length > 0 && (
+            <section aria-labelledby="reach" className="rounded-lg border border-line bg-surface p-4">
+              <h2 id="reach" className="mb-1 text-lg">Who this hazard reaches</h2>
+              <p className="max-w-prose text-ink-2">
+                <strong className="tnum text-ink">{reached.length}</strong> {reached.length === 1 ? 'neighbor' : 'neighbors'} reported it from {reached.length === 1 ? 'a spot' : 'spots'} up to <strong className="tnum text-ink">{Math.max(...reached)} m</strong> away.
+                The shaded area on the map stretches toward each of them, so it shows where people are actually affected.
+              </p>
             </section>
           )}
 

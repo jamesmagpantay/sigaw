@@ -57,6 +57,8 @@ export default function CitizenDashboard() {
   const [sheetOpen, setSheetOpen] = useState(false) // mobile bottom sheet
   const [pin, setPin] = useState<LatLng | null>(null) // draft pin for the report popup
   const [picking, setPicking] = useState(false)
+  const [here, setHere] = useState<LatLng | null>(null) // where the reporter is, for the impact stretch
+  const [pickTarget, setPickTarget] = useState<'pin' | 'here'>('pin')
   const [focus, setFocus] = useState<(LatLng & { key: number }) | null>(null)
   const focusOn = useCallback((p: LatLng) => setFocus({ ...p, key: Date.now() }), [])
   const reporting = useLocation().pathname.replace(/\/$/, '') === '/citizen/report/new'
@@ -73,7 +75,7 @@ export default function CitizenDashboard() {
 
   return (
     <div className="awareness-map absolute inset-0 [--map-inset-bottom:9rem] lg:[--map-inset-bottom:0px] lg:[--map-inset-right:25rem]">
-      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} highlightId={hoverId} onSelect={select} picking={picking} pin={pin} onPin={setPin} focus={focus} className="absolute inset-0 rounded-none border-0" />
+      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} highlightId={hoverId} onSelect={select} picking={picking} pickTarget={pickTarget} pin={pin} onPin={setPin} here={here} onHere={setHere} focus={focus} className="absolute inset-0 rounded-none border-0" />
 
       {/* Top-left notifications: they fade away on their own (hover to pause, X to dismiss) */}
       <div className={cn('absolute left-3 top-3 z-10 flex w-[calc(100%-8.5rem)] max-w-xs flex-col gap-3 lg:left-4 lg:top-4 lg:w-80', reporting && 'hidden')}>
@@ -142,7 +144,7 @@ export default function CitizenDashboard() {
       </aside>
 
       {/* Report form popup (child route) */}
-      {reporting && <Outlet context={{ pin, setPin, setPicking, focusOn } satisfies ReportMapContext} />}
+      {reporting && <Outlet context={{ pin, setPin, here, setHere, setPickTarget, setPicking, focusOn } satisfies ReportMapContext} />}
     </div>
   )
 }

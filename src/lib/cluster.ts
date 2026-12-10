@@ -9,6 +9,9 @@ export const tierForCount = (count: number): SeverityTier => (count >= 6 ? 3 : c
 /** Impact radius in meters for a thread of `count` reports (kept in step with cluster_radius() in schema.sql). */
 export const radiusForCount = (count: number): number => Math.min(150, 25 + 25 * (count - 1))
 
+/** A reporter farther than this from the hazard is not treated as reached by it (kept in step with submit_report() in schema.sql). */
+export const MAX_REACH_M = 500
+
 export const maxTier = (a: SeverityTier, b: SeverityTier): SeverityTier => (a >= b ? a : b)
 
 /** Great-circle distance in meters. */

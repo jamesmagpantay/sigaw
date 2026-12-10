@@ -4,7 +4,7 @@ import { formatDistanceToNowStrict } from 'date-fns'
 import { api, useQuery } from '@/api/hooks'
 import { PageHeader } from '@/components/PageHeader'
 import { HazardMap } from '@/components/HazardMap'
-import { effectiveTier, needsReview } from '@/lib/triage'
+import { haversineMeters } from '@/lib/cluster'
 import { StatusBadge } from '@/components/StatusBadge'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states'
 import { fieldClass } from '@/components/ui'
@@ -12,6 +12,9 @@ import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
 import type { ReportView } from '@/api'
 import type { ReportStatus } from '@/types'
+
+/** Farthest distance, in meters, that a neighbor's report is from the hazard (the impact stretches that far). */
+const reachM = (r: ReportView) => Math.max(0, ...r.entries.filter((e) => e.reach_lat !== null && e.reach_lng !== null).map((e) => Math.round(haversineMeters(r.latitude, r.longitude, e.reach_lat as number, e.reach_lng as number))))
 
 export default function AdminMap() {
   const { data, error, reload } = useQuery(() => api.listReports())
@@ -61,7 +64,7 @@ export default function AdminMap() {
                 <img src={picked.photos[0]?.image_url} alt="" width={480} height={270} decoding="async" className="mb-3 aspect-[16/9] w-full rounded-md object-cover" />
                 <div className="flex items-center justify-between gap-2"><p className="font-semibold">{picked.category.name}</p><StatusBadge status={picked.status} /></div>
                 <p className="mt-1 line-clamp-2 text-sm text-ink-2">{picked.description}</p>
-                <p className="mt-1 text-xs text-ink-3">Tier {effectiveTier(picked)} of 3 · {picked.hazard_domain}{needsReview(picked) && <strong className="text-ink"> · Needs review</strong>}</p>
+                <p className="mt-1 text-xs text-ink-3">Tier {picked.severity_tier} of 3 · {picked.report_count} {picked.report_count === 1 ? 'report' : 'reports'}{reachM(picked) > 0 && <> · reaches {reachM(picked)} m</>}</p>
                 <Link to={`/admin/reports?report=${picked.report_id}`} className="mt-2 inline-block text-sm font-semibold text-brand-700 underline-offset-2 hover:underline">
                   {picked.status === 'pending' ? 'Assign a worker' : 'Open report'}
                 </Link>

@@ -2,9 +2,7 @@ import type { Alert, Assignment, Notification, Payroll, Report, ReportEntry, Rep
 import type { Api, ReportView } from '@/api/types'
 import { useMockDb } from '@/store/mockDb'
 import { routeToArea } from '@/data/areas'
-import { haversineMeters, MERGE_RADIUS_M, mainPhotosFirst, maxTier, radiusForCount, tierForCount } from '@/lib/cluster'
-import { CATEGORIES } from '@/data/categories'
-import { DEMO_TRIAGE, fallbackTriage } from '@/lib/triage'
+import { haversineMeters, MAX_REACH_M, MERGE_RADIUS_M, mainPhotosFirst, maxTier, radiusForCount, tierForCount } from '@/lib/cluster'
 import { periodStart } from '@/lib/payPeriod'
 
 const delay = <T,>(v: T, ms = 140) => new Promise<T>((r) => setTimeout(() => r(v), ms))
@@ -72,7 +70,6 @@ export const mockApi: Api = {
       .map(view)
     return delay(rows)
   },
-  retriageReport: async () => delay(undefined, 300),
   getReport: async (id) => {
     const r = db().reports.find((x) => x.report_id === id)
     return delay(r ? view(r) : null)
@@ -88,7 +85,12 @@ export const mockApi: Api = {
       .sort((x, y) => x.d - y.d)[0]?.r
 
     if (parent) {
-      const entry: ReportEntry = { entry_id: newId(), report_id: parent.report_id, user_id: input.user_id, description: input.description, created_at: now }
+      // The impact stretches to where the reporter is, as long as they are close enough to plausibly be reached.
+      const reach = input.reach && haversineMeters(parent.latitude, parent.longitude, input.reach.lat, input.reach.lng) <= MAX_REACH_M ? input.reach : null
+      const entry: ReportEntry = {
+        entry_id: newId(), report_id: parent.report_id, user_id: input.user_id, description: input.description, created_at: now,
+        reach_lat: reach?.lat ?? null, reach_lng: reach?.lng ?? null,
+      }
       const photos: ReportPhoto[] = input.photos.map((image_url) => ({
         photo_id: newId(), report_id: parent.report_id, entry_id: entry.entry_id, image_url, uploaded_at: now,
       }))
@@ -105,16 +107,12 @@ export const mockApi: Api = {
       return delay({ report: view(updated), merged: true }, 400)
     }
 
-    const slug = CATEGORIES.find((c) => c.category_id === input.category_id)?.slug ?? ''
-    const t = fallbackTriage(slug, input.description)
     const report: Report = {
       report_id: newId(), user_id: input.user_id, category_id: input.category_id,
       area_id: routeToArea(input.latitude, input.longitude),
       description: input.description, latitude: input.latitude, longitude: input.longitude,
       status: 'pending', created_at: now,
       report_count: 1, severity_tier: 1, impact_radius_m: radiusForCount(1),
-      hazard_domain: t.hazard_domain, ai_tier: t.severity_tier, ai_radius_m: t.impact_radius_meters,
-      ai_summary: t.ai_summary, ai_is_consistent: t.is_consistent, ai_model: DEMO_TRIAGE,
     }
     const photos: ReportPhoto[] = input.photos.map((image_url) => ({
       photo_id: newId(), report_id: report.report_id, entry_id: null, image_url, uploaded_at: now,

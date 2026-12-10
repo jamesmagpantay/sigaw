@@ -6,7 +6,7 @@ import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
 import { createMap, flyToUser, setupLayers } from '@/components/mapKit'
-import { ZONE_LEGEND } from '@/lib/triage'
+import { ZONE_LEGEND } from '@/lib/hazardZone'
 import { useReportLayer } from '@/lib/useReportLayer'
 import { useViewportReports } from '@/lib/useViewportReports'
 import type { ReportView } from '@/api'
@@ -26,7 +26,15 @@ function draftPinElement() {
   return el
 }
 
-export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, picking, pin, onPin, focus, overlay, className }: {
+function youElement() {
+  const el = document.createElement('div')
+  el.setAttribute('role', 'img')
+  el.setAttribute('aria-label', 'Your location. Drag to adjust.')
+  el.style.cssText = 'width:22px;height:22px;border-radius:9999px;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgb(37 99 235 / .22),0 2px 6px rgb(0 0 0 / .35);cursor:grab'
+  return el
+}
+
+export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, picking, pickTarget = 'pin', pin, onPin, here, onHere, focus, overlay, className }: {
   /** Always shown on the map (for example the citizen's own reports), in addition to whatever is in view. */
   pinned?: ReportView[]
   selectedId?: string | null
@@ -37,6 +45,11 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
   /** The draft pin for a new report (draggable). */
   pin?: LatLng | null
   onPin?: (p: LatLng) => void
+  /** Which marker a map click places while picking. */
+  pickTarget?: 'pin' | 'here'
+  /** Where the reporter is right now (blue dot, draggable). */
+  here?: LatLng | null
+  onHere?: (p: LatLng) => void
   /** Fly to this point whenever the object changes. */
   focus?: (LatLng & { key: number }) | null
   /** Floating content placed over the map (e.g. the selected-report card). */
@@ -45,18 +58,20 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
 }) {
   const box = useRef<HTMLDivElement>(null)
   const draft = useRef<maplibregl.Marker | null>(null)
+  const youRef = useRef<maplibregl.Marker | null>(null)
   const [map, setMap] = useState<maplibregl.Map | null>(null)
   const [failed, setFailed] = useState(false)
   const [tilted, setTilted] = useState(true)
-  const latest = useRef({ onSelect, picking, onPin })
-  useEffect(() => { latest.current = { onSelect, picking, onPin } })
+  const latest = useRef({ onSelect, picking, onPin, pickTarget, onHere })
+  useEffect(() => { latest.current = { onSelect, picking, onPin, pickTarget, onHere } })
 
   useEffect(() => {
     if (!box.current) return
     const m = createMap(box.current, STA_MESA_CENTER, 15.5)
     m.on('click', (e) => {
-      const { picking: pick, onPin: place, onSelect: select } = latest.current
-      if (pick) place?.({ lat: +e.lngLat.lat.toFixed(6), lng: +e.lngLat.lng.toFixed(6) })
+      const { picking: pick, onPin: place, onSelect: select, pickTarget: target, onHere: placeHere } = latest.current
+      const at = { lat: +e.lngLat.lat.toFixed(6), lng: +e.lngLat.lng.toFixed(6) }
+      if (pick) (target === 'here' ? placeHere : place)?.(at)
       else select?.(null)
     })
     m.on('error', () => { if (!m.isStyleLoaded()) setFailed(true) })
@@ -64,6 +79,8 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
     return () => {
       draft.current?.remove()
       draft.current = null
+      youRef.current?.remove()
+      youRef.current = null
       m.remove()
       setMap(null)
     }
@@ -97,6 +114,17 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
     } else draft.current.setLngLat([pin.lng, pin.lat])
   }, [map, pin])
 
+  // "You are here" dot: where the reporter is, which the impact area stretches toward.
+  useEffect(() => {
+    if (!map) return
+    if (!here) { youRef.current?.remove(); youRef.current = null; return }
+    if (!youRef.current) {
+      const m = new maplibregl.Marker({ element: youElement(), draggable: true }).setLngLat([here.lng, here.lat]).addTo(map)
+      m.on('dragend', () => { const ll = m.getLngLat(); latest.current.onHere?.({ lat: +ll.lat.toFixed(6), lng: +ll.lng.toFixed(6) }) })
+      youRef.current = m
+    } else youRef.current.setLngLat([here.lng, here.lat])
+  }, [map, here])
+
   // Fly to a requested point (e.g. after "Use my location").
   useEffect(() => {
     if (map && focus) map.flyTo({ center: [focus.lng, focus.lat], zoom: Math.max(map.getZoom(), 17), duration: 700 })
@@ -125,14 +153,15 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
             </li>
           ))}
         </ul>
-        <p className="mb-2 mt-3 border-t border-line pt-3 font-semibold">Simulated impact</p>
+        <p className="mb-2 mt-3 border-t border-line pt-3 font-semibold">Hazard reach</p>
         <ul className="space-y-1.5">
           {ZONE_LEGEND.map((z) => (
             <li key={z.label} className="flex items-center gap-2 text-ink-2">
-              <span className="size-2.5 rounded-sm border border-black/20" style={{ background: z.color }} aria-hidden="true" />{z.label}
+              <span className="size-2.5 rounded-sm" style={{ background: z.color }} aria-hidden="true" />{z.label}
             </li>
           ))}
         </ul>
+        <p className="mt-2 text-ink-3">It stretches toward neighbors who report being affected. Darker means more people.</p>
       </div>
 
       <button onClick={toggleTilt} aria-pressed={tilted}

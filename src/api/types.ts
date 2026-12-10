@@ -33,6 +33,8 @@ export interface NewReport {
   latitude: number
   longitude: number
   photos: string[]
+  /** Where the reporter is right now. If the hazard was already reported, the impact area stretches here. */
+  reach?: { lat: number; lng: number } | null
 }
 
 /** `merged` is true when the report joined an existing open report within 50 m instead of creating a new pin. */
@@ -58,8 +60,6 @@ export interface Api {
   listReports(filter?: { status?: ReportStatus; area_id?: string; user_id?: string; worker_id?: string }): Promise<ReportView[]>
   /** Only the reports inside the map's visible bounds (lazy loading for the map screens). */
   listReportsInViewport(query: ViewportQuery): Promise<ReportView[]>
-  /** Run the AI check again for a report that only got the rule-based fallback (live backend only). */
-  retriageReport(report_id: string): Promise<void>
   getReport(id: string): Promise<ReportView | null>
   /** Merges into an open report of the same category within 50 m, otherwise creates a new one. */
   createReport(input: NewReport): Promise<SubmitResult>
