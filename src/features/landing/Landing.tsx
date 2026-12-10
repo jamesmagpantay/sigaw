@@ -178,7 +178,7 @@ export default function Landing() {
 
       <section id="start" className="relative isolate scroll-mt-16 overflow-hidden bg-signal py-24 text-ink md:py-36">
         <div aria-hidden="true" className="pointer-events-none absolute -right-32 top-1/2 -z-10 grid size-[46rem] -translate-y-1/2 place-items-center md:right-0 md:size-[44rem] lg:right-[max(0px,calc(50%-34rem))]">
-          <Rings className="absolute inset-0 size-full text-brand-800/25" />
+          <Rings className="absolute inset-0 size-full text-brand-800/30 md:[mask-image:radial-gradient(circle,transparent_0_24%,#000_46%,#000_72%,transparent_98%)]" />
           <LogoMark tone="dark" className="relative hidden h-44 -rotate-6 md:block lg:h-52" />
         </div>
         <div className="mx-auto max-w-6xl px-5">
