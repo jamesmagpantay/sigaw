@@ -5,9 +5,10 @@ import { Logo } from '@/components/Logo'
 import { ROLE_HOME } from '@/data/accounts'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
+import { StatusBadge } from '@/components/StatusBadge'
+import type { ReportStatus } from '@/types'
 import { Compare } from './Compare'
 import { HeroStage } from './HeroMap'
-import { Story } from './Story'
 import { Accountability, Alerts, DemoStrip, ForLgus, Gap, InterestForm } from './Sections'
 
 const NAV = [
@@ -66,7 +67,15 @@ function Nav({ reportHref }: { reportHref: string }) {
   )
 }
 
-/** The pinned hero. Scrolling through it slides the divider from the flooded street to the resolved one. */
+const STEPS: { who: string; title: string; body: string; status: ReportStatus }[] = [
+  { who: 'Citizen', title: 'A neighbor reports it', body: 'Add a photo, a pin and a category. The report is geotagged when it is filed, so nobody needs to know which office to call.', status: 'pending' },
+  { who: 'LGU admin', title: 'It lands with the right crew', body: 'The pin decides the area, and the area decides the LGU team. The admin sees the photo and the exact spot, then assigns a worker.', status: 'assigned' },
+  { who: 'Worker', title: 'The worker acts', body: 'The worker finds the report in their queue, goes to the location and records what was done. The status updates for everyone following it.', status: 'in_progress' },
+  { who: 'Citizen and LGU', title: 'Proof closes it', body: 'The worker uploads a resolution photo and the time goes on the record. The resident who reported it is notified.', status: 'resolved' },
+]
+const STAGES = STEPS.length + 1
+
+/** The pinned hero. The photo pane slides to "resolved" while the box walks through one report, start to finish. */
 function Hero({ reportHref }: { reportHref: string }) {
   const wrap = useRef<HTMLElement>(null)
   const [progress, setProgress] = useState(0)
@@ -87,8 +96,19 @@ function Hero({ reportHref }: { reportHref: string }) {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', on); window.removeEventListener('resize', on) }
   }, [])
 
+  const stage = Math.min(STAGES - 1, Math.floor(progress * STAGES))
+  const step = stage > 0 ? STEPS[stage - 1] : null
+
+  function jump(i: number) {
+    const el = wrap.current
+    if (!el) return
+    const travel = el.offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + ((i + 0.5) / STAGES) * travel, behavior: 'smooth' })
+  }
+
   return (
-    <header ref={wrap} id="hero" className="relative mt-16 h-[calc(100svh+60svh)]">
+    <header ref={wrap} id="hero" className="relative mt-16 h-[calc(100svh+300svh)]">
+      <span id="how" aria-hidden="true" className="absolute left-0 top-[16%] -mt-16" />
       <Compare
         intro eager start={54} handleAt={30} progress={progress}
         before={{ src: '/landing/hero-before.jpg', alt: 'A Manila street under knee-deep floodwater, with people wading past a school wall', label: 'Reported', position: '50% 60%' }}
@@ -97,19 +117,37 @@ function Hero({ reportHref }: { reportHref: string }) {
       >
         <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
           <div className="mx-auto max-w-6xl px-5">
-            <div className="pointer-events-auto max-w-[34rem] bg-brand-800 p-6 text-brand-50 md:p-9">
-              <h1 className="text-balance text-[clamp(2rem,4vw,3.25rem)] font-bold leading-[1.08] text-white">
-                Report a hazard and see the proof it was fixed
-              </h1>
-              <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-brand-100">
-                Take a photo and drop a pin. SIGAW sends the report to the LGU crew for your area and keeps the proof when the job is done.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <Link to={reportHref} className="group inline-flex h-14 items-center gap-2.5 rounded-md bg-signal px-8 text-lg font-bold text-ink transition-colors hover:bg-signal-hover">
+            <div className="pointer-events-auto max-w-[26rem] bg-brand-800 p-6 text-brand-50 md:p-7">
+              <div className="flex gap-1.5" role="group" aria-label="Walk through one report">
+                {Array.from({ length: STAGES }, (_, i) => (
+                  <button key={i} type="button" onClick={() => jump(i)} aria-label={i === 0 ? 'Overview' : `Step ${i}: ${STEPS[i - 1].title}`} aria-current={i === stage ? 'step' : undefined}
+                    className="group -my-2 h-6 flex-1">
+                    <span className={cn('block h-1 rounded-full transition-colors', i <= stage ? 'bg-signal' : 'bg-white/25 group-hover:bg-white/45')} />
+                  </button>
+                ))}
+              </div>
+
+              <div key={stage} className="mt-5 motion-safe:animate-[fade-in_0.35s_ease-out]" aria-live="polite">
+                {step ? (
+                  <>
+                    <div className="flex items-center gap-3"><StatusBadge status={step.status} /><span className="text-sm text-brand-100">{step.who}</span></div>
+                    <h2 className="mt-3 text-balance text-2xl font-bold leading-tight text-white">{step.title}</h2>
+                    <p className="mt-2.5 max-w-[42ch] leading-relaxed text-brand-100">{step.body}</p>
+                  </>
+                ) : (
+                  <>
+                    <h1 className="text-balance text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.1] text-white">Report a hazard and see the proof it was fixed</h1>
+                    <p className="mt-3 max-w-[42ch] leading-relaxed text-brand-100">Take a photo and drop a pin. SIGAW sends it to the LGU crew for your area and keeps the proof.</p>
+                  </>
+                )}
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link to={reportHref} className="group inline-flex h-12 items-center gap-2.5 rounded-md bg-signal px-6 text-base font-bold text-ink transition-colors hover:bg-signal-hover">
                   Report a hazard
                   <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
-                <a href="#try" className="font-semibold text-white underline underline-offset-4 hover:text-signal">Try the map</a>
+                {stage === 0 && <button type="button" onClick={() => jump(1)} className="font-semibold text-white underline underline-offset-4 hover:text-signal">See how it works</button>}
               </div>
             </div>
           </div>
@@ -155,7 +193,6 @@ export default function Landing() {
 
       <TryMap />
       <Gap />
-      <Story />
       <Alerts />
       <Accountability />
       <ForLgus />
