@@ -6,7 +6,7 @@ import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
 import { createMap, flyToUser, setupLayers } from '@/components/mapKit'
-import { ZONE_LEGEND } from '@/lib/hazardZone'
+import { HAZARD_LOOKS } from '@/lib/hazardZone'
 import { useReportLayer } from '@/lib/useReportLayer'
 import { useViewportReports } from '@/lib/useViewportReports'
 import type { ReportView } from '@/api'
@@ -159,10 +159,10 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
                     return <li key={s} className="flex items-center gap-2 text-ink-2"><Icon className="size-3.5 shrink-0 text-ink" strokeWidth={2} aria-hidden="true" />{STATUS_META[s].label}</li>
                   })}
                 </ul>
-                <ul className="mt-2.5 flex items-center gap-3 border-t border-line pt-2.5" aria-label="Pin and impact colors">
-                  {ZONE_LEGEND.map((z) => (
-                    <li key={z.label} className="flex items-center gap-1.5 text-ink-2">
-                      <span className="size-2.5 rounded-sm" style={{ background: z.color }} aria-hidden="true" />{z.label}
+                <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-2.5" aria-label="Hazard types">
+                  {HAZARD_LOOKS.map((l) => (
+                    <li key={l.slug} className="flex items-center gap-2 text-ink-2">
+                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: l.color }} aria-hidden="true" />{l.label}
                     </li>
                   ))}
                 </ul>

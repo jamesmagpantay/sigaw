@@ -1,6 +1,7 @@
 import * as maplibregl from 'maplibre-gl'
 import { RoadGraph, ringOf, shapeRadii, type RoadLine, type ShapeInput } from '@/lib/impact'
-import { domainFor, impactColor, TIER_COLORS, type HazardDomain } from '@/lib/hazardZone'
+import { ALL_LOOKS, domainFor, hazardLook, type HazardDomain } from '@/lib/hazardZone'
+import { patternTiles } from '@/lib/hazardPatterns'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { AREAS } from '@/data/areas'
 import { STATUS_META } from '@/lib/status'
@@ -102,13 +103,13 @@ export function setClusterData(map: maplibregl.Map, reports: ReportView[]): void
     type: 'FeatureCollection',
     features: reports.map((r) => ({
       type: 'Feature', geometry: { type: 'Point', coordinates: [r.longitude, r.latitude] },
-      properties: { id: r.report_id, count: r.report_count, pin: impactColor(r.category.name, r.severity_tier) },
+      properties: { id: r.report_id, count: r.report_count, pin: hazardLook(r.category_id).color },
     })),
   })
 }
 
 export interface PinEntry { marker: maplibregl.Marker; el: HTMLElement; key: string }
-const pinKey = (r: ReportView) => `${r.status}|${impactColor(r.category.name, r.severity_tier)}`
+const pinKey = (r: ReportView) => `${r.status}|${hazardLook(r.category_id).color}`
 
 const PIN_ICON: Record<ReportView['status'], string> = {
   pending: '<circle cx="15" cy="11" r="5.2" fill="none"/><path d="M15 8v3.2l2.1 1.3" fill="none"/>',
@@ -124,7 +125,7 @@ function pinElement(r: ReportView): HTMLElement {
   btn.setAttribute('aria-label', `${r.category.name}, ${meta.label}`)
   btn.title = r.category.name
   btn.style.cssText = 'width:38px;height:38px;padding:0;border:0;background:none;cursor:pointer;display:block'
-  btn.innerHTML = `<svg width="38" height="38" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.88 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .3))"><ellipse cx="15" cy="28.3" rx="5" ry="1.4" fill="rgb(0 0 0 / .22)"/><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${impactColor(r.category.name, r.severity_tier)}" stroke="#fff" stroke-width="1.6"/><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PIN_ICON[r.status]}</g></svg>`
+  btn.innerHTML = `<svg width="38" height="38" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.88 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .3))"><ellipse cx="15" cy="28.3" rx="5" ry="1.4" fill="rgb(0 0 0 / .22)"/><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${hazardLook(r.category_id).color}" stroke="#fff" stroke-width="1.6"/><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PIN_ICON[r.status]}</g></svg>`
   return btn
 }
 
@@ -184,16 +185,28 @@ export function setupLayers(map: maplibregl.Map, opts: { zones: boolean }): void
 const SPREAD_MS = 1100
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Three stacked rings (outer, middle, core) give each area a soft edge with no outline. [scale, opacity] */
-const RINGS: [number, number][] = [[1.3, 0.14], [1.14, 0.22], [1, 0.4]]
+const RINGS: [number, number, boolean][] = [[1.3, 0.1, false], [1.14, 0.14, false], [1, 0.2, true]]
+const patternOpacity = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], LOD_ZOOM, 0, LOD_ZOOM + 0.7, 0.85 * k]
 const opacityExpr = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], LOD_ZOOM, 0, LOD_ZOOM + 0.7, ['*', k, ['get', 'o']]]
 
-/** Filled impact areas (no outline layer), beneath the 3D buildings so buildings, roads and labels stay legible. */
+/**
+ * Impact areas: a soft tint in the hazard's own color, with a minimal line graphic for that hazard type on top
+ * (waves for drainage, blades for grass, chevrons for burning, and so on). No outlines. Beneath the 3D buildings.
+ */
 export function addImpactZones(map: maplibregl.Map, beforeId: string | undefined): void {
+  for (const { id, image } of patternTiles()) if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio: 2 })
   map.addSource('impact', { type: 'geojson', data: EMPTY_POINTS })
   map.addLayer({
     id: 'impact-fill', type: 'fill', source: 'impact', minzoom: LOD_ZOOM,
     paint: { 'fill-color': ['get', 'c'], 'fill-opacity': opacityExpr(1), 'fill-antialias': true },
   }, beforeId)
+  for (const look of ALL_LOOKS) {
+    map.addLayer({
+      id: `impact-pat-${look.slug}`, type: 'fill', source: 'impact', minzoom: LOD_ZOOM,
+      filter: ['all', ['==', ['get', 'core'], 1], ['==', ['get', 'k'], look.slug]],
+      paint: { 'fill-pattern': `hz-${look.slug}`, 'fill-opacity': patternOpacity(1), 'fill-antialias': false },
+    }, beforeId)
+  }
 }
 
 /** Streets already loaded in the map's vector tiles (OpenMapTiles layers), as plain lines. */
@@ -219,7 +232,7 @@ function collectRoads(map: maplibregl.Map): RoadLine[] {
 interface Shape {
   input: ShapeInput
   sig: string
-  color: string
+  look: { slug: string; color: string }
   from: number[]
   to: number[]
   start: number // performance.now() when the current change began
@@ -238,8 +251,8 @@ function features(st: ImpactState, now: number): GeoJSON.Feature[] {
     if (!sh) continue
     const p = progress(sh, now)
     const radii = sh.to.map((v, i) => sh.from[i] + (v - sh.from[i]) * p)
-    for (const [k, o] of RINGS) {
-      out.push({ type: 'Feature', properties: { c: sh.color, o }, geometry: { type: 'Polygon', coordinates: [ringOf(sh.input, radii, k)] } })
+    for (const [k, o, core] of RINGS) {
+      out.push({ type: 'Feature', properties: { c: sh.look.color, o, k: sh.look.slug, core: core ? 1 : 0 }, geometry: { type: 'Polygon', coordinates: [ringOf(sh.input, radii, k)] } })
     }
   }
   return out
@@ -259,7 +272,9 @@ function startBreathing(map: maplibregl.Map, st: ImpactState) {
   const t0 = performance.now()
   st.breath = window.setInterval(() => {
     if (document.hidden || !map.getLayer('impact-fill')) return
-    map.setPaintProperty('impact-fill', 'fill-opacity', opacityExpr(0.88 + 0.12 * Math.sin(((performance.now() - t0) / 3600) * Math.PI * 2)))
+    const k = 0.88 + 0.12 * Math.sin(((performance.now() - t0) / 3600) * Math.PI * 2)
+    map.setPaintProperty('impact-fill', 'fill-opacity', opacityExpr(k))
+    for (const look of ALL_LOOKS) map.setPaintProperty(`impact-pat-${look.slug}`, 'fill-opacity', patternOpacity(k))
   }, 100)
   map.once('remove', () => window.clearInterval(st.breath))
 }
@@ -299,7 +314,7 @@ export function refreshImpact(map: maplibregl.Map, reports: ReportView[]): numbe
     const nowRadii = prev ? prev.to.map((v, i) => prev.from[i] + (v - prev.from[i]) * progress(prev, now)) : to.map((v) => v * 0.1)
     st.shapes.set(r.report_id, {
       input, sig, to, from: animate ? nowRadii : to, start: animate ? now : now - SPREAD_MS,
-      color: TIER_COLORS[domain][r.severity_tier - 1], roads: !!st.graph,
+      look: hazardLook(r.category_id), roads: !!st.graph,
     })
   }
   if (!st.raf) st.raf = requestAnimationFrame(() => draw(map, st))

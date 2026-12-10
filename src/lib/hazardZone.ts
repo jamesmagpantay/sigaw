@@ -1,4 +1,6 @@
-/** Hazard type for the impact map, taken from the category, and the fill color for each type and severity tier. */
+import { CATEGORY_BY_ID } from '@/data/categories'
+
+/** How an impact area behaves on the map: ground hazards stay a patch, water and critical ones follow streets. */
 export type HazardDomain = 'land' | 'water' | 'critical'
 
 export function domainFor(categoryName: string): HazardDomain {
@@ -8,18 +10,26 @@ export function domainFor(categoryName: string): HazardDomain {
   return 'land'
 }
 
-/** Fill colors, lightest (tier 1) to deepest (tier 3): green for land, blue for water, red for critical hazards. */
-export const TIER_COLORS: Record<HazardDomain, [string, string, string]> = {
-  land: ['#74c69d', '#40b36f', '#1f9d55'],
-  water: ['#4cc9f0', '#2392e0', '#1565c0'],
-  critical: ['#ff7a66', '#f2452d', '#c81d25'],
-}
+/** One solid color and one small line graphic per hazard type. Pins and impact areas share both. */
+export interface HazardLook { slug: string; label: string; color: string }
 
-/** The color of a report's impact area, also used for its pin so the two read as one. */
-export const impactColor = (categoryName: string, tier: 1 | 2 | 3): string => TIER_COLORS[domainFor(categoryName)][tier - 1]
-
-export const ZONE_LEGEND: { label: string; color: string }[] = [
-  { label: 'Land', color: TIER_COLORS.land[1] },
-  { label: 'Water', color: TIER_COLORS.water[1] },
-  { label: 'Critical', color: TIER_COLORS.critical[1] },
+export const HAZARD_LOOKS: HazardLook[] = [
+  { slug: 'drainage', label: 'Drainage', color: '#0891b2' },
+  { slug: 'flooding', label: 'Flooding', color: '#2563eb' },
+  { slug: 'grass', label: 'Grass', color: '#16a34a' },
+  { slug: 'dumping', label: 'Dumping', color: '#b45309' },
+  { slug: 'tree', label: 'Tree', color: '#65a30d' },
+  { slug: 'streetlight', label: 'Streetlight', color: '#ca8a04' },
+  { slug: 'manhole', label: 'Manhole', color: '#dc2626' },
+  { slug: 'burning', label: 'Burning', color: '#ea580c' },
+  { slug: 'road', label: 'Road', color: '#475569' },
+  { slug: 'poles', label: 'Poles', color: '#9333ea' },
 ]
+const GENERIC: HazardLook = { slug: 'generic', label: 'Other', color: '#0f766e' }
+export const ALL_LOOKS: HazardLook[] = [...HAZARD_LOOKS, GENERIC]
+
+/** Look for a category. Categories an admin adds later get the generic dotted look. */
+export function hazardLook(categoryId: string): HazardLook {
+  const slug = CATEGORY_BY_ID.get(categoryId)?.slug
+  return HAZARD_LOOKS.find((l) => l.slug === slug) ?? GENERIC
+}

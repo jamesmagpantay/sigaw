@@ -12,6 +12,7 @@ import { AREAS, routeToArea } from '@/data/areas'
 import { CATEGORY_BY_ID } from '@/data/categories'
 import { ALL_HAZARD_PHOTOS } from '@/data/hazardPhotos'
 import { cn } from '@/lib/cn'
+import { hazardLook } from '@/lib/hazardZone'
 import type { ReportMapContext } from './reportContext'
 
 const CAT_ICON: Record<string, LucideIcon> = {
@@ -164,7 +165,7 @@ export default function ReportComposer() {
                   return (
                     <button key={c.category_id} type="button" role="radio" aria-checked={on} onClick={() => setCategoryId(c.category_id)} title={c.description ?? undefined}
                       className={cn('inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors', on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong bg-surface hover:bg-sunken')}>
-                      <Icon className={cn('size-4', on ? 'text-white' : 'text-brand-600')} aria-hidden="true" />{c.name}
+                      <Icon className="size-4" style={on ? undefined : { color: hazardLook(c.category_id).color }} aria-hidden="true" />{c.name}
                     </button>
                   )
                 })}
