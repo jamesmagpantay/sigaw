@@ -1,10 +1,9 @@
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/public-sans';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
 @import 'tailwindcss';
 
 @theme {
-  --font-display: 'Bricolage Grotesque Variable', 'Public Sans Variable', system-ui, sans-serif;
-  --font-sans: 'Public Sans Variable', system-ui, sans-serif;
+  --font-display: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
 
   /* Surfaces and ink: neutrals tinted toward the green primary */
   --color-ground: #f6f5f0;
@@ -63,8 +62,8 @@
   body { min-height: 100dvh; }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    font-weight: 650;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    letter-spacing: -0.015em;
     text-wrap: balance;
     line-height: 1.15;
   }

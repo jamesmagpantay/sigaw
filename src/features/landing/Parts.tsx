@@ -16,13 +16,13 @@ export function Rings({ className, pulse }: { className?: string; pulse?: boolea
 
 /** Team photos share one treatment: green duotone, plus the geotag stamp the app attaches to a report. */
 export function Duotone({
-  src, alt, stamp, className, eager,
-}: { src: string; alt: string; stamp?: { coords: string; area?: string }; className?: string; eager?: boolean }) {
+  src, alt, stamp, className, eager, natural,
+}: { src: string; alt: string; stamp?: { coords: string; area?: string }; className?: string; eager?: boolean; natural?: boolean }) {
   return (
     <figure className={cn('relative isolate overflow-hidden bg-brand-800', className)}>
-      <img src={src} alt={alt} width="640" height="480" loading={eager ? 'eager' : 'lazy'} decoding="async" className="size-full object-cover grayscale contrast-125" />
-      <span aria-hidden="true" className="absolute inset-0 bg-brand-100 mix-blend-multiply" />
-      <span aria-hidden="true" className="absolute inset-0 bg-brand-800 opacity-45 mix-blend-screen" />
+      <img src={src} alt={alt} width="640" height="480" loading={eager ? 'eager' : 'lazy'} decoding="async" className={cn('size-full object-cover', !natural && 'grayscale contrast-125')} />
+      {!natural && <span aria-hidden="true" className="absolute inset-0 bg-brand-100 mix-blend-multiply" />}
+      {!natural && <span aria-hidden="true" className="absolute inset-0 bg-brand-800 opacity-45 mix-blend-screen" />}
       {stamp && (
         <figcaption className="absolute bottom-2 left-2 right-2 flex items-center gap-1.5 rounded bg-ink/80 px-2 py-1 text-[11px] leading-tight text-white">
           <MapPin className="size-3 shrink-0 text-signal" aria-hidden="true" />
@@ -33,7 +33,6 @@ export function Duotone({
     </figure>
   )
 }
-
 
 /** Sample proof photo: a cleared street drain (Panek, CC BY 3.0, via Wikimedia Commons). In the app this is the worker's own photo. */
 export function ProofArt({ className }: { className?: string }) {

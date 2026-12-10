@@ -14,12 +14,12 @@ export function Gap() {
   return (
     <section className="relative overflow-hidden py-24 md:py-36">
       <div className="relative mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[22ch] text-balance text-[clamp(2.4rem,5.4vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.03em]">
+        <h2 className="max-w-[22ch] text-balance text-[clamp(2.4rem,5.4vw,4.5rem)] font-bold leading-[1.02] tracking-[-0.02em]">
           Everyone on the street sees the blocked drain. The LGU hears when the street floods.
         </h2>
         <div className="mt-16 grid gap-10 md:grid-cols-12 md:gap-14">
           <Duotone
-            src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves"
+            natural src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves"
             stamp={{ coords: '14.5987° N, 121.0102° E', area: 'Old Sta. Mesa' }}
             className="aspect-[4/3] rounded-xl shadow-pop md:col-span-7"
           />
@@ -31,7 +31,7 @@ export function Gap() {
               Crews end up cleaning up instead of responding. A SIGAW report arrives with a photo, a pin and the responsible crew already attached.
             </p>
             <Duotone
-              src="/hazards/flooding-1.jpg" alt="A flooded street"
+              natural src="/landing/gap-flood.jpg" alt="A Manila street under floodwater up to the school fence"
               stamp={{ coords: '14.6061° N, 121.0191° E', area: 'Aurora and Teresa' }}
               className="mt-4 aspect-[16/10] rounded-xl shadow-pop"
             />
@@ -55,7 +55,7 @@ export function Alerts() {
   return (
     <section id="alerts" className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
-        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Send an alert to one zone, not the whole city</h2>
+        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">Send an alert to one zone, not the whole city</h2>
         <div className="mt-8 max-w-[52ch] space-y-5 text-lg leading-relaxed text-ink-2">
           <p>An admin picks an area and sends the alert. Residents there see it in their notifications, labelled as a disaster alert, hazard, advisory or announcement.</p>
           <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts appear inside the app.</p>
@@ -177,7 +177,7 @@ export function Accountability() {
             <p className="mt-3 text-sm text-ink-3">Drag to compare. Two sample photos from different places. In the app, the proof is the worker&rsquo;s photo of the same spot.</p>
           </div>
           <div className="order-1 md:order-2">
-            <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Each report keeps its own record</h2>
+            <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">Each report keeps its own record</h2>
             <ol className="mt-10 space-y-0">
               {RECORD.map(([t, d]) => (
                 <li key={t} className="flex gap-4 border-t border-line-strong/70 py-3.5 first:border-t-0">
@@ -259,7 +259,7 @@ export function InterestForm() {
 export function ForLgus() {
   return (
     <section id="lgu" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-24 md:py-32">
-      <h2 className="max-w-[18ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">What the LGU gets</h2>
+      <h2 className="max-w-[18ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">What the LGU gets</h2>
       <p className="mt-6 max-w-[56ch] text-lg text-ink-2">
         Every report reaches the right crew without anyone sorting an inbox.
       </p>
@@ -309,7 +309,7 @@ export function DemoStrip() {
   return (
     <section id="demo" className="relative isolate scroll-mt-16 overflow-hidden bg-brand-700 py-24 text-brand-50 md:py-32">
       <div className="mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[16ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em] text-white">Try the demo as a citizen, worker or admin</h2>
+        <h2 className="max-w-[16ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em] text-white">Try the demo as a citizen, worker or admin</h2>
         <p className="mt-5 max-w-[54ch] text-lg text-brand-100">One click signs you in with a fake account. Everything inside is sample data for Sta.&nbsp;Mesa, Manila.</p>
         <ul className="mt-12 divide-y divide-white/20 border-y border-white/20">
           {DEMO_ACCOUNTS.map((a) => (
