@@ -13,7 +13,7 @@ const toLatLng = (x: number, y: number) => ({ lat: NORTH - (y / H) * (NORTH - SO
 
 const PIN = 'M0 20c-9-12-14-18-14-26a14 14 0 0 1 28 0c0 8-5 14-14 26Z'
 
-const ZONES = [
+export const ZONES = [
   { id: 'Pureza and Magsaysay', x: 0, y: 0, label: [18, 30] },
   { id: 'Aurora and Teresa', x: 320, y: 0, label: [338, 30] },
   { id: 'Old Sta. Mesa', x: 0, y: 260, label: [18, 284] },
@@ -97,7 +97,7 @@ export function HeroStage() {
   const reportHref = user ? '/citizen/report/new' : '/login?next=/citizen/report/new'
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)_20rem] lg:gap-8">
+    <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)_20rem] lg:gap-8">
       <div className="order-2 flex justify-center lg:order-1 lg:block" aria-live="polite">
         <Phone view={pin && area ? 'report' : 'idle'} area={area?.area_name} coords={coords} category={cat} photo={hazard.photo} photoAlt={hazard.alt} categories={CATS} onCategory={setCat} />
       </div>

@@ -45,12 +45,12 @@ export function Phone({
   categories?: string[]; onCategory?: (c: string) => void; className?: string
 }) {
   return (
-    <div className={cn('relative w-[16rem] shrink-0 rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-20px_rgb(0_0_0/0.55)]', className)}>
-      <div className="relative h-[28rem] overflow-hidden rounded-[1.8rem] bg-ground text-ink">
+    <div className={cn('relative w-[18rem] shrink-0 rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-20px_rgb(0_0_0/0.55)]', className)}>
+      <div className="relative h-[33rem] overflow-hidden rounded-[1.8rem] bg-ground text-ink">
         <div className="mx-auto mt-2 h-4 w-20 rounded-full bg-ink" aria-hidden="true" />
         <div key={view} className="px-4 pb-4 pt-3 motion-safe:animate-[fade-in_0.35s_ease-out]">
           {view === 'idle' && (
-            <div className="grid h-[22rem] place-items-center text-center">
+            <div className="grid h-[27rem] place-items-center text-center">
               <div>
                 <MapPin className="mx-auto size-8 text-brand-600" aria-hidden="true" />
                 <p className="mt-3 font-display text-lg font-semibold leading-tight">Drop a pin on the map to start a report</p>
@@ -60,7 +60,7 @@ export function Phone({
           {view === 'report' && (
             <div>
               <p className="font-display text-base font-semibold">New report</p>
-              <Duotone key={photo} natural src={photo} alt={`${photoAlt}, attached to the report`} className="mt-2.5 aspect-[4/3] rounded-lg" stamp={{ coords }} />
+              <Duotone key={photo} natural src={photo} alt={`${photoAlt}, attached to the report`} className="mt-2.5 aspect-[1/1] rounded-lg" stamp={{ coords }} />
               <p className="mt-3 text-xs font-medium text-ink-2">What is it?</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Hazard type">
                 {(categories ?? [category]).map((c) => (

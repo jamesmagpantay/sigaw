@@ -7,7 +7,7 @@ import { fieldClass } from '@/components/ui'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
 import { Duotone } from './Parts'
-import { MapBase } from './HeroMap'
+import { MapBase, ZONES } from './HeroMap'
 
 /* ---------- The gap ---------- */
 
@@ -47,11 +47,12 @@ export function Gap() {
 
 const NOTES = [
   { tone: 'text-danger', type: 'Disaster alert', text: 'Flood warning: heavy rain expected tonight. Move valuables up and avoid low streets.' },
-  { tone: 'text-signal-ink', type: 'Hazard', text: 'Road partly closed on V. Mapa while crews clear a fallen tree.' },
-  { tone: 'text-st-assigned', type: 'Advisory', text: 'Drainage declogging along Pureza this week. Keep canals free of trash.' },
+  { tone: 'text-signal-ink', type: 'Hazard', text: 'Road partly closed while crews clear a fallen tree.' },
+  { tone: 'text-st-assigned', type: 'Advisory', text: 'Drainage declogging this week. Keep canals free of trash.' },
 ]
 
 export function Alerts() {
+  const [zone, setZone] = useState<(typeof ZONES)[number]>(ZONES[2])
   return (
     <section id="alerts" className="scroll-mt-16 bg-brand-50"><div className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
@@ -61,20 +62,29 @@ export function Alerts() {
           <p className="text-base text-ink-3">Demo: alerts appear in the app only.</p>
         </div>
         <figure className="mt-10 max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
-          <svg viewBox="0 0 640 520" className="block h-auto w-full" role="img" aria-label="Map of four zones in Sta. Mesa. The alert covers Old Sta. Mesa only.">
-            <MapBase active="Old Sta. Mesa" />
-            <g fill="var(--color-ground)" fillOpacity="0.62">
-              <rect x="0" y="0" width="640" height="260" />
-              <rect x="320" y="260" width="320" height="260" />
-            </g>
-            <rect x="1.5" y="261.5" width="317" height="257" fill="none" stroke="var(--color-brand-600)" strokeWidth="3" />
-            <g fill="none" stroke="var(--color-brand-600)" strokeWidth="3">
-              {[0, 0.6, 1.2].map((d) => <circle key={d} className="pin-ripple" cx="160" cy="390" r="24" style={{ animationDelay: `${d}s` }} />)}
-            </g>
-            <circle cx="160" cy="390" r="22" fill="var(--color-signal)" stroke="var(--color-brand-800)" strokeWidth="3" />
-            <path d="M160 378a8 8 0 0 0-8 8v6l-3 5h22l-3-5v-6a8 8 0 0 0-8-8Zm-3 22a3 3 0 0 0 6 0Z" fill="var(--color-brand-800)" />
-          </svg>
-          <figcaption className="border-t border-line px-4 py-3 text-lg font-semibold">Sent to Old Sta. Mesa only</figcaption>
+          <div className="relative">
+            <svg viewBox="0 0 640 520" className="block h-auto w-full" role="img" aria-label={`Map of four zones in Sta. Mesa. The alert covers ${zone.id} only.`}>
+              <MapBase active={zone.id} />
+              <g fill="var(--color-ground)" fillOpacity="0.62">
+                {ZONES.filter((z) => z.id !== zone.id).map((z) => <rect key={z.id} x={z.x} y={z.y} width="320" height="260" />)}
+              </g>
+              <g key={zone.id} transform={`translate(${zone.x} ${zone.y})`}>
+                <rect x="1.5" y="1.5" width="317" height="257" fill="none" stroke="var(--color-brand-600)" strokeWidth="3" />
+                <g fill="none" stroke="var(--color-brand-600)" strokeWidth="3">
+                  {[0, 0.6, 1.2].map((d) => <circle key={d} className="pin-ripple" cx="160" cy="130" r="24" style={{ animationDelay: `${d}s` }} />)}
+                </g>
+                <circle cx="160" cy="130" r="22" fill="var(--color-signal)" stroke="var(--color-brand-800)" strokeWidth="3" />
+                <path d="M160 118a8 8 0 0 0-8 8v6l-3 5h22l-3-5v-6a8 8 0 0 0-8-8Zm-3 22a3 3 0 0 0 6 0Z" fill="var(--color-brand-800)" />
+              </g>
+            </svg>
+            <div className="absolute inset-0 grid grid-cols-2 grid-rows-2">
+              {ZONES.map((z) => (
+                <button key={z.id} type="button" onClick={() => setZone(z)} aria-pressed={z.id === zone.id} aria-label={`Send the alert to ${z.id}`}
+                  className="cursor-pointer rounded-none outline-offset-[-4px] focus-visible:bg-brand-600/10" />
+              ))}
+            </div>
+          </div>
+          <figcaption className="border-t border-line px-4 py-3 text-lg font-semibold" aria-live="polite">Sent to {zone.id} only <span className="font-normal text-ink-3">· tap a zone</span></figcaption>
         </figure>
       </div>
 
@@ -83,8 +93,8 @@ export function Alerts() {
           <div className="mx-auto mt-2 h-4 w-20 rounded-full bg-ink" aria-hidden="true" />
           <div className="px-4 pb-4 pt-3">
             <p className="font-display text-base font-semibold">Notifications</p>
-            <p className="text-xs text-ink-3">Old Sta. Mesa</p>
-            <ul className="mt-3 space-y-2.5">
+            <p className="text-xs text-ink-3">{zone.id}</p>
+            <ul key={zone.id} className="mt-3 space-y-2.5">
               {NOTES.map((n, i) => (
                 <li key={n.type} className="rounded-lg border border-line bg-surface p-3 motion-safe:animate-[row-in_0.7s_var(--ease-out-expo)_both]" style={{ animationDelay: `${0.3 + i * 0.5}s` }}>
                   <p className={cn('flex items-center gap-1.5 text-xs font-semibold', n.tone)}><BellRing className="size-3.5" aria-hidden="true" />{n.type}</p>
