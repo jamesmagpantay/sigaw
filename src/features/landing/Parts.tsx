@@ -59,7 +59,7 @@ export function Phone({
           {view === 'report' && (
             <div>
               <p className="font-display text-base font-semibold">New report</p>
-              <Duotone src="/hazards/drainage-1.jpg" alt="Clogged drain photo attached to the report" className="mt-2.5 aspect-[4/3] rounded-lg" stamp={{ coords }} />
+              <Duotone natural src="/landing/hazard-garbage.jpg" alt="Garbage piled along a roadside rail, attached to the report" className="mt-2.5 aspect-[4/3] rounded-lg" stamp={{ coords }} />
               <p className="mt-3 text-xs font-medium text-ink-2">What is it?</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Hazard type">
                 {(categories ?? [category]).map((c) => (
@@ -92,16 +92,17 @@ export const BASE_ROWS: Row[] = [
 export function AdminPanel({ rows, className, title = 'Reports, City of Manila' }: { rows: Row[]; className?: string; title?: string }) {
   return (
     <div className={cn('overflow-hidden rounded-lg border border-line bg-surface text-ink shadow-[0_24px_44px_-18px_rgb(0_0_0/0.5)]', className)}>
-      <div className="flex items-center justify-between border-b border-line bg-sunken px-3 py-2">
-        <span className="text-xs font-semibold">{title}</span>
-        <span className="flex items-center gap-1 text-[11px] text-ink-3"><span className="size-1.5 rounded-full bg-st-resolved" aria-hidden="true" />Live</span>
+      <div className="flex items-center justify-between gap-3 border-b border-line bg-sunken px-4 py-3">
+        <span className="text-sm font-semibold">{title}</span>
+        <span className="flex items-center gap-1.5 text-xs text-ink-3"><span className="size-1.5 rounded-full bg-st-resolved" aria-hidden="true" />Live</span>
       </div>
       <ul className="divide-y divide-line">
         {rows.map((r) => (
-          <li key={r.id + r.status} className={cn('flex items-center justify-between gap-2 px-3 py-2.5', r.fresh && 'bg-signal-50 motion-safe:animate-[row-in_0.6s_var(--ease-out-expo)]')}>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold">{r.cat}</span>
-              <span className="block truncate text-xs text-ink-3">{r.area}, {r.when}</span>
+          <li key={r.id + r.status} className={cn('flex items-start justify-between gap-3 px-4 py-3.5', r.fresh && 'bg-signal-50 motion-safe:animate-[row-in_0.6s_var(--ease-out-expo)]')}>
+            <span className="min-w-0 space-y-1">
+              <span className="block text-sm font-semibold leading-snug">{r.cat}</span>
+              <span className="block text-xs leading-snug text-ink-2">{r.area}</span>
+              <span className="block text-xs leading-snug text-ink-3">{r.when}</span>
             </span>
             <StatusBadge status={r.status} className="shrink-0" />
           </li>

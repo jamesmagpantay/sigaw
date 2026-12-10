@@ -157,7 +157,7 @@ dialog.drawer { overscroll-behavior: contain; }
 @keyframes nudge { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
 .pin-drop, .pin-drop-user { animation: pin-drop 0.7s var(--ease-out-expo) both; }
 .pin-drop-user { animation-duration: 0.5s; }
-.pin-ripple { transform-box: fill-box; transform-origin: center; animation: pin-ripple 2.2s var(--ease-out-expo) infinite; opacity: 0; }
+.pin-ripple { transform-box: fill-box; transform-origin: center; animation: pin-ripple 1.6s var(--ease-out-expo) 1 both; opacity: 0; }
 @keyframes row-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes ring-breathe { 0%, 100% { opacity: var(--ring-o, 0.5); } 50% { opacity: 0.08; } }
 .ring-breathe { animation: ring-breathe 5s ease-in-out infinite; }

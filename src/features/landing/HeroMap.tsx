@@ -53,7 +53,7 @@ export function HeroStage() {
   const reportHref = user ? '/citizen/report/new' : '/login?next=/citizen/report/new'
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)_17rem] lg:gap-8">
+    <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)_20rem] lg:gap-8">
       <div className="order-2 flex justify-center lg:order-1 lg:block" aria-live="polite">
         <Phone view={pin && area ? 'report' : 'idle'} area={area?.area_name} coords={coords} category={cat} categories={CATS} onCategory={setCat} />
       </div>
@@ -91,8 +91,7 @@ export function HeroStage() {
             {SEEDED.map((p, i) => (
               <g key={i} transform={`translate(${p.x} ${p.y - 20})`}>
                 <g className="pin-drop" style={{ animationDelay: `${0.6 + i * 0.11}s` }}>
-                  {p.open && <circle className="pin-ripple" cx="0" cy="20" r="10" fill="none" stroke="var(--color-brand-600)" strokeWidth="2" style={{ animationDelay: `${1.8 + i * 0.4}s` }} />}
-                  <path d={PIN} transform="scale(.8) translate(0 -2)" fill={p.open ? 'var(--color-signal)' : 'var(--color-brand-600)'} stroke={p.open ? 'var(--color-brand-800)' : 'none'} strokeWidth="1.6" />
+                                    <path d={PIN} transform="scale(.8) translate(0 -2)" fill={p.open ? 'var(--color-signal)' : 'var(--color-brand-600)'} stroke={p.open ? 'var(--color-brand-800)' : 'none'} strokeWidth="1.6" />
                   <circle cx="0" cy="-5" r="4" fill={p.open ? 'var(--color-brand-800)' : 'var(--color-ground)'} />
                 </g>
               </g>
@@ -120,7 +119,7 @@ export function HeroStage() {
           </div>
 
           {!pin && (
-            <p className="pointer-events-none absolute left-1/2 top-[56%] -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-pop motion-safe:animate-[nudge_2.4s_ease-in-out_infinite]">
+            <p className="pointer-events-none absolute left-1/2 top-[56%] -translate-x-1/2 whitespace-nowrap rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white shadow-pop">
               Tap the map to drop a pin
             </p>
           )}

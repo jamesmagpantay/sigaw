@@ -104,8 +104,8 @@ function Hero({ reportHref }: { reportHref: string }) {
       <span id="how" aria-hidden="true" className="absolute left-0 top-[16%] -mt-16" />
       <Compare
         intro eager start={54} handleAt={30} progress={progress}
-        before={{ src: '/landing/hero-before.jpg', alt: 'A Manila street under knee-deep floodwater, with people wading past a school wall', label: 'Reported', position: '50% 60%' }}
-        after={{ src: '/landing/hero-after.jpg', alt: 'A dry Old Sta. Mesa street with clear gutters and a crosswalk', label: 'Resolved', position: '50% 60%' }}
+        before={{ src: '/landing/hero-before.jpg', alt: 'A Manila street under knee-deep floodwater, with people wading past a school wall', label: 'Flooded street', position: '50% 60%' }}
+        after={{ src: '/landing/hero-after.jpg', alt: 'A dry Old Sta. Mesa street with clear gutters and a crosswalk', label: 'Cleared street', position: '50% 60%' }}
         className="sticky top-16 h-[calc(100svh-4rem)] min-h-[34rem]"
       >
         <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-0 z-30">
@@ -197,7 +197,7 @@ export default function Landing() {
             <Logo tone="light" />
             <p className="max-w-[62ch]">System for Incident Geotagging, Alerting and Watch. Sigaw means shout. Group 4 built this as a demo: reports and people are sample data, and SMS, email and payments are simulated.</p>
             <p className="max-w-[62ch] text-brand-100/80">
-              Photos, cropped and resized: <a href="https://commons.wikimedia.org/wiki/File:Quiapo,_Manila_Floods_Habagat-Carina_2024-1.jpg" className="underline underline-offset-2" rel="noopener noreferrer">flooded Quiapo street</a> by Michael Peronce, and <a href="https://commons.wikimedia.org/wiki/File:Old_Sta._Mesa_St.,_Santa_Mesa,_Manila,_Jul_2026_(2).jpg" className="underline underline-offset-2" rel="noopener noreferrer">Old Sta. Mesa Street</a> by Ralff Nestor Nacor, both <a href="https://creativecommons.org/licenses/by-sa/4.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY-SA 4.0</a> via Wikimedia Commons. Other hazard photos are placeholders from the team.
+              Photos, cropped and resized: <a href="https://commons.wikimedia.org/wiki/File:Quiapo,_Manila_Floods_Habagat-Carina_2024-1.jpg" className="underline underline-offset-2" rel="noopener noreferrer">flooded Quiapo street</a> by Michael Peronce, and <a href="https://commons.wikimedia.org/wiki/File:Old_Sta._Mesa_St.,_Santa_Mesa,_Manila,_Jul_2026_(2).jpg" className="underline underline-offset-2" rel="noopener noreferrer">Old Sta. Mesa Street</a> by Ralff Nestor Nacor, both <a href="https://creativecommons.org/licenses/by-sa/4.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY-SA 4.0</a> via Wikimedia Commons. Roadside garbage, a street worker clearing a gutter (both CC0, Judgefloro) and a street crew on the sidewalk (P1898, <a href="https://creativecommons.org/licenses/by/4.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY 4.0</a>) are from Wikimedia Commons too. Other app photos are placeholders from the team.
             </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-3 font-semibold text-white">

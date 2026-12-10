@@ -27,7 +27,7 @@ export function Gap() {
       </div>
 
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-12 md:gap-16 md:py-28">
-        <Duotone natural src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves" className="aspect-[4/3] rounded-xl shadow-pop md:col-span-5" />
+        <Duotone natural src="/landing/hazard-garbage.jpg" alt="Garbage heaped along a roadside rail and drain edge" className="aspect-[4/3] rounded-xl shadow-pop md:col-span-5" />
         <div className="space-y-6 md:col-span-7">
           <p className="max-w-[30ch] text-balance text-3xl font-semibold leading-tight tracking-[-0.01em] md:text-4xl">
             Most LGUs learn about a hazard from a phone call or a flooded street, after the damage is done.
@@ -74,7 +74,7 @@ export function Alerts() {
 
       <div className="mx-auto w-full max-w-sm rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-24px_rgb(22_35_31/0.6)]">
         <div className="relative isolate overflow-hidden rounded-[1.8rem] bg-brand-800 px-4 pb-8 pt-7 text-white">
-          <Rings className="absolute left-1/2 top-24 -z-10 size-[30rem] -translate-x-1/2 text-brand-100 opacity-20" pulse />
+          <Rings className="absolute left-1/2 top-24 -z-10 size-[30rem] -translate-x-1/2 text-brand-100 opacity-20" />
           <p className="text-center text-sm text-brand-100">Tuesday</p>
           <p className="tnum text-center font-display text-6xl font-semibold leading-none">9:41</p>
           <ul className="mt-9 space-y-2.5">
@@ -157,6 +157,8 @@ export function Accountability() {
           <div>
             <h2 className="text-balance text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.02] tracking-[-0.02em]">Each report keeps its own record</h2>
             <p className="mt-6 max-w-[40ch] text-lg leading-relaxed text-ink-2">Workers are paid through SIGAW too, so nobody collects a salary in person.</p>
+            <Duotone natural src="/landing/crew-gutter.jpg" alt="A street worker in a reflective vest sweeping debris out of a roadside gutter" className="mt-10 aspect-[4/3] rounded-xl shadow-pop" />
+            <p className="mt-3 text-sm text-ink-3">Sample photo.</p>
           </div>
           <ol>
             {RECORD.map(([t, d]) => (
@@ -241,6 +243,7 @@ export function ForLgus() {
       <p className="mt-6 max-w-[56ch] text-lg text-ink-2">
         Every report reaches the right crew without anyone sorting an inbox.
       </p>
+      <Duotone natural src="/landing/crew-sweepers.jpg" alt="Four street crew members in reflective vests on a Manila sidewalk" className="mt-14 aspect-[21/9] rounded-xl shadow-pop [&_img]:object-[50%_30%]" />
       <ol className="mt-16 grid gap-0 md:grid-cols-4">
         {FLOW.map(([t, d], i) => (
           <li key={t} className="relative border-t-2 border-brand-600 pb-8 pr-6 pt-5 md:pb-0">

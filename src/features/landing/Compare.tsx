@@ -58,8 +58,6 @@ export function Compare({ before, after, start = 50, intro, progress = 0, eager,
         />
       </div>
 
-      <span className="pointer-events-none absolute left-4 top-4 z-10 rounded-md bg-ink/80 px-3 py-1.5 text-sm font-semibold text-white md:left-6">{before.label}</span>
-      <span className="pointer-events-none absolute right-4 top-4 z-10 rounded-md bg-signal px-3 py-1.5 text-sm font-semibold text-ink md:right-6">{after.label}</span>
 
       <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-white shadow-[0_0_0_1px_rgb(8_58_49/0.35)]" style={{ left: `${shown}%` }}>
         <span className="absolute left-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-brand-700 shadow-pop" style={{ top: `${handleAt}%`, opacity: 1 - Math.min(1, Math.max(0, (progress - 0.8) / 0.15)) }}>
