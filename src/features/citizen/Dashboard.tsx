@@ -8,7 +8,7 @@ import type { ReportView } from '@/api'
 import { StatusBadge } from '@/components/StatusBadge'
 import { cn } from '@/lib/cn'
 import { ALERT_STYLE } from '@/lib/alerts'
-import { MapRail, RecentBar, TopBar } from './MapChrome'
+import { MapRail, ReportButton, TopBar } from './MapChrome'
 import type { ReportMapContext } from './reportContext'
 
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
@@ -60,15 +60,15 @@ export default function CitizenDashboard() {
   const AlertIcon = alert ? ALERT_STYLE[alert.alert_type].icon : null
 
   return (
-    <div className={cn('awareness-map absolute inset-0 [--map-inset-bottom:6.5rem] md:[--map-inset-bottom:6rem]', reporting && '[--map-inset-bottom:17rem] md:[--map-inset-bottom:16rem]')}>
+    <div className={cn('awareness-map absolute inset-0 [--map-inset-bottom:4.5rem] md:[--map-inset-bottom:4.5rem]', reporting && '[--map-inset-bottom:17rem] md:[--map-inset-bottom:16rem]')}>
       <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} onPin={setPin} onView={setCenter} focus={focus} className="absolute inset-0 rounded-none border-0" />
 
       <MapRail openCount={open} />
       {!reporting && (
         <>
-          <TopBar reports={mine.data ?? []} alert={alert} center={center} onFocus={focusOn} onSelect={setSelected} />
+          <TopBar reports={mine.data ?? []} latest={mine.data?.[0]} alert={alert} center={center} onFocus={focusOn} onSelect={setSelected} />
           {alert && AlertIcon && (
-            <div className="absolute left-3 top-[4.75rem] z-10 w-[calc(100%-6.5rem)] max-w-xs md:left-[5.5rem] md:top-[5.25rem]">
+            <div className="absolute left-3 top-[4.75rem] z-10 w-[calc(100%-6.5rem)] max-w-xs md:left-[5.5rem] md:top-[6.25rem]">
               <Toast duration={15000}>
                 <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold', ALERT_STYLE[alert.alert_type].cls)}>
                   <AlertIcon className="size-3.5" aria-hidden="true" />{ALERT_STYLE[alert.alert_type].label}
@@ -77,13 +77,13 @@ export default function CitizenDashboard() {
               </Toast>
             </div>
           )}
-          <RecentBar latest={mine.data?.[0]} />
+          <ReportButton />
         </>
       )}
 
       {/* Selected pin */}
       {selected && !reporting && (
-        <div className={cn(card, 'absolute inset-x-3 bottom-[5.75rem] z-10 flex gap-3 p-3 md:inset-x-auto md:bottom-24 md:right-4 md:w-80')}>
+        <div className={cn(card, 'absolute inset-x-3 bottom-[4.75rem] z-10 flex gap-3 p-3 md:inset-x-auto md:bottom-20 md:right-4 md:w-80')}>
           <img src={selected.photos[0]?.image_url} alt="" width={64} height={64} decoding="async" className="size-16 shrink-0 rounded-md bg-sunken object-cover" />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">

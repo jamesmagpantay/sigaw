@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { formatDistanceToNowStrict } from 'date-fns'
-import { LogOut, MapPin, Plus, Repeat, Search, UserRound } from 'lucide-react'
+import { ArrowUpRight, LogOut, MapPin, Plus, Repeat, Search, UserRound } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import type { ReportView } from '@/api'
 import type { Alert } from '@/types'
 import { Logo } from '@/components/Logo'
-import { StatusBadge } from '@/components/StatusBadge'
 import { AREAS } from '@/data/areas'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { ALERT_STYLE } from '@/lib/alerts'
@@ -88,9 +86,62 @@ export function MapRail({ openCount }: { openCount: number }) {
 
 type Hit = { kind: 'area'; id: string; label: string; sub: string; at: LatLng } | { kind: 'report'; id: string; label: string; sub: string; report: ReportView }
 
+const CHIP_BG: Record<ReportView['status'], string> = {
+  pending: 'linear-gradient(135deg,#f59a23,#e8641c)',
+  assigned: 'linear-gradient(135deg,#2f8fe8,#4f6bed)',
+  in_progress: 'linear-gradient(135deg,#6c5ce7,#4f6bed)',
+  resolved: 'linear-gradient(135deg,#2fa866,#1b8a73)',
+}
+const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * Your latest report, inside the right side of the top bar. It slides in when the page opens, stays a few seconds
+ * (hover or focus keeps it), then slides left and fades out while the bar closes up behind it.
+ */
+function RecentChip({ report }: { report: ReportView | undefined }) {
+  const [phase, setPhase] = useState<'wait' | 'in' | 'out'>('wait')
+  const [paused, setPaused] = useState(false)
+  const shown = useRef(false)
+  useEffect(() => {
+    if (!report || shown.current) return
+    shown.current = true
+    const t = window.setTimeout(() => setPhase('in'), 150)
+    return () => window.clearTimeout(t)
+  }, [report])
+  useEffect(() => {
+    if (phase !== 'in' || paused) return
+    const t = window.setTimeout(() => setPhase('out'), 8000)
+    return () => window.clearTimeout(t)
+  }, [phase, paused])
+  if (!report) return null
+  const visible = phase === 'in'
+  const slide = !reduceMotion()
+  return (
+    <div className={cn('hidden shrink-0 overflow-hidden transition-[max-width,opacity,transform,margin] duration-700 ease-out motion-reduce:duration-300', visible ? 'md:block ml-1 max-w-[22rem] translate-x-0 opacity-100' : cn('md:block ml-0 max-w-0 opacity-0', slide && '-translate-x-6'))}
+      inert={!visible} aria-hidden={!visible}
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      <Link to={`/citizen/reports/${report.report_id}`} style={{ background: CHIP_BG[report.status] }}
+        className="flex w-[21rem] items-center gap-2.5 rounded-lg p-1.5 pr-3 text-white shadow-sm">
+        <img src={report.photos[0]?.image_url} alt="" width={36} height={36} decoding="async" className="size-9 shrink-0 rounded-md bg-white/20 object-cover" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10px] font-medium uppercase leading-3 tracking-wide text-white/80">{report.status === 'resolved' ? 'Latest report' : 'Active report'}</span>
+          <span className="flex items-center gap-2">
+            <span className="truncate text-sm font-semibold leading-5">{report.category.name}</span>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-1.5 text-[11px] font-semibold leading-5">
+              <span className="size-1.5 rounded-full bg-white" aria-hidden="true" />{STATUS_META[report.status].label}
+            </span>
+          </span>
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-0.5 text-sm font-medium">View<ArrowUpRight className="size-4" aria-hidden="true" /></span>
+      </Link>
+    </div>
+  )
+}
+
 /** Top bar of the map home: logo, search, where the map is looking, and system status. */
-export function TopBar({ reports, alert, center, onFocus, onSelect }: {
+export function TopBar({ reports, latest, alert, center, onFocus, onSelect }: {
   reports: ReportView[]
+  latest: ReportView | undefined
   alert: Alert | undefined
   center: LatLng | null
   onFocus: (p: LatLng, zoom?: number) => void
@@ -134,10 +185,10 @@ export function TopBar({ reports, alert, center, onFocus, onSelect }: {
     : { text: 'System Active • Normal', cls: 'bg-brand-50 text-brand-700 border-brand-600/25' }
 
   return (
-    <header className={cn(card, 'absolute left-3 right-3 top-3 z-20 flex items-center gap-3 px-3 py-2.5 md:left-4 md:right-4 md:px-4 md:py-3 lg:right-auto lg:w-[max(46rem,57%)] lg:max-w-[calc(100%-2rem)]')}>
+    <header className={cn(card, 'absolute left-3 right-3 top-3 z-20 flex items-center gap-3 px-3 py-2.5 md:left-4 md:right-4 md:px-4 md:py-3 lg:right-auto lg:w-fit lg:max-w-[calc(100%-2rem)]')}>
       <Link to="/citizen" aria-label="SIGAW home" className="shrink-0"><Logo className="h-8" /></Link>
       <span className="hidden h-8 w-px bg-line md:block" aria-hidden="true" />
-      <div ref={box} className="relative min-w-0 flex-1 md:max-w-md">
+      <div ref={box} className="relative min-w-0 flex-1 md:w-72 md:flex-none xl:w-96">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
         <input type="search" role="combobox" aria-expanded={open && hits.length > 0} aria-controls="map-search-list" aria-autocomplete="list" autoComplete="off"
           aria-label="Search areas and hazards" placeholder="Search areas or hazards…" value={q}
@@ -170,27 +221,17 @@ export function TopBar({ reports, alert, center, onFocus, onSelect }: {
       <p className={cn('hidden shrink-0 items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium lg:flex', status.cls)}>
         {AlertIcon && !offline && <AlertIcon className="size-3.5" aria-hidden="true" />}{status.text}
       </p>
+      <RecentChip report={latest} />
       <AccountMenu side="below" className="md:hidden" />
     </header>
   )
 }
 
-/** Bottom-right: the latest report, the main action and a link to every report. */
-export function RecentBar({ latest }: { latest: ReportView | undefined }) {
+/** Bottom-right: the main action. */
+export function ReportButton() {
   return (
-    <div className={cn(card, 'absolute bottom-3 left-3 right-3 z-10 flex items-center gap-3 p-2.5 md:bottom-4 md:left-auto md:right-4 md:w-auto md:max-w-[min(46rem,calc(100%-24rem))] md:gap-4 md:p-3')}>
-      {latest && (
-        <Link to={`/citizen/reports/${latest.report_id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-md hover:bg-sunken md:flex-none md:pr-3">
-          <img src={latest.photos[0]?.image_url} alt="" width={44} height={44} decoding="async" className="size-11 shrink-0 rounded-md bg-sunken object-cover" />
-          <span className="min-w-0 text-sm">
-            <span className="block truncate"><strong>Recent:</strong> {latest.category.name}</span>
-            <span className="flex items-center gap-1.5 text-xs text-ink-2"><StatusBadge status={latest.status} className="px-1.5 py-0 text-[11px]" /><span className="truncate">{formatDistanceToNowStrict(new Date(latest.created_at), { addSuffix: true })}</span></span>
-          </span>
-        </Link>
-      )}
-      <span className="hidden h-9 w-px bg-line md:block" aria-hidden="true" />
-      <Link to="/citizen/report/new" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700"><Plus className="size-4" aria-hidden="true" />Report a hazard</Link>
-      <Link to="/citizen/reports" className="hidden shrink-0 text-sm font-semibold text-brand-700 underline-offset-2 hover:underline md:block">View all reports</Link>
-    </div>
+    <Link to="/citizen/report/new" className="absolute bottom-3 right-3 z-10 inline-flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-pop hover:bg-brand-700 md:bottom-4 md:right-4">
+      <Plus className="size-[18px]" aria-hidden="true" />Report a hazard
+    </Link>
   )
 }
