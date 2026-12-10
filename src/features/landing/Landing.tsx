@@ -67,12 +67,13 @@ function Nav({ reportHref }: { reportHref: string }) {
   )
 }
 
-const STEPS: { who: string; title: string; body: string; status: ReportStatus }[] = [
-  { who: 'Citizen', title: 'A neighbor reports it', body: 'Add a photo, a pin and a category. The report is geotagged when it is filed, so nobody needs to know which office to call.', status: 'pending' },
-  { who: 'LGU admin', title: 'It lands with the right crew', body: 'The pin decides the area, and the area decides the LGU team. The admin sees the photo and the exact spot, then assigns a worker.', status: 'assigned' },
-  { who: 'Worker', title: 'The worker acts', body: 'The worker finds the report in their queue, goes to the location and records what was done. The status updates for everyone following it.', status: 'in_progress' },
-  { who: 'Citizen and LGU', title: 'Proof closes it', body: 'The worker uploads a resolution photo and the time goes on the record. The resident who reported it is notified.', status: 'resolved' },
+const STEPS: { title: string; body: string; status: ReportStatus; at: [number, number] }[] = [
+  { title: 'A neighbor reports it', body: 'Photo, pin and category.', status: 'pending', at: [13, 40] },
+  { title: 'It reaches the right crew', body: 'The pin picks the area. An admin assigns a worker.', status: 'assigned', at: [36, 14] },
+  { title: 'The worker acts', body: 'They fix it and log what they did.', status: 'in_progress', at: [50, 42] },
+  { title: 'Proof closes it', body: 'A photo and the time go on record.', status: 'resolved', at: [66, 60] },
 ]
+const INTRO_AT: [number, number] = [11.5, 64]
 const STAGES = STEPS.length + 1
 
 /** The pinned hero. The photo pane slides to "resolved" while the box walks through one report, start to finish. */
@@ -115,41 +116,36 @@ function Hero({ reportHref }: { reportHref: string }) {
         after={{ src: '/landing/hero-after.jpg', alt: 'A dry Old Sta. Mesa street with clear gutters and a crosswalk', label: 'Resolved', position: '50% 60%' }}
         className="sticky top-16 h-[calc(100svh-4rem)] min-h-[34rem]"
       >
-        <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
-          <div className="mx-auto max-w-6xl px-5">
-            <div className="pointer-events-auto max-w-[26rem] bg-brand-800 p-6 text-brand-50 md:p-7">
-              <div className="flex gap-1.5" role="group" aria-label="Walk through one report">
-                {Array.from({ length: STAGES }, (_, i) => (
-                  <button key={i} type="button" onClick={() => jump(i)} aria-label={i === 0 ? 'Overview' : `Step ${i}: ${STEPS[i - 1].title}`} aria-current={i === stage ? 'step' : undefined}
-                    className="group -my-2 h-6 flex-1">
-                    <span className={cn('block h-1 rounded-full transition-colors', i <= stage ? 'bg-signal' : 'bg-white/25 group-hover:bg-white/45')} />
-                  </button>
-                ))}
-              </div>
-
-              <div key={stage} className="mt-5 motion-safe:animate-[fade-in_0.35s_ease-out]" aria-live="polite">
-                {step ? (
-                  <>
-                    <div className="flex items-center gap-3"><StatusBadge status={step.status} /><span className="text-sm text-brand-100">{step.who}</span></div>
-                    <h2 className="mt-3 text-balance text-2xl font-bold leading-tight text-white">{step.title}</h2>
-                    <p className="mt-2.5 max-w-[42ch] leading-relaxed text-brand-100">{step.body}</p>
-                  </>
-                ) : (
-                  <>
-                    <h1 className="text-balance text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.1] text-white">Report a hazard and see the proof it was fixed</h1>
-                    <p className="mt-3 max-w-[42ch] leading-relaxed text-brand-100">Take a photo and drop a pin. SIGAW sends it to the LGU crew for your area and keeps the proof.</p>
-                  </>
-                )}
-              </div>
-
-              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Link to={reportHref} className="group inline-flex h-12 items-center gap-2.5 rounded-md bg-signal px-6 text-base font-bold text-ink transition-colors hover:bg-signal-hover">
-                  Report a hazard
-                  <ArrowRight className="size-5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                </Link>
-                {stage === 0 && <button type="button" onClick={() => jump(1)} className="font-semibold text-white underline underline-offset-4 hover:text-signal">See how it works</button>}
-              </div>
+        <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-0 z-30">
+          <div
+            style={{ '--x': `${(step?.at ?? INTRO_AT)[0]}%`, '--y': `${(step?.at ?? INTRO_AT)[1]}%` } as React.CSSProperties}
+            className="pointer-events-auto absolute inset-x-4 bottom-4 w-auto bg-brand-800 p-5 text-brand-50 md:inset-x-auto md:bottom-auto md:left-[var(--x)] md:top-[var(--y)] md:w-[17.5rem] md:transition-[left,top] md:duration-[900ms] md:ease-[cubic-bezier(0.16,1,0.3,1)]"
+          >
+            <div className="flex gap-1.5" role="group" aria-label="Walk through one report">
+              {Array.from({ length: STAGES }, (_, i) => (
+                <button key={i} type="button" onClick={() => jump(i)} aria-label={i === 0 ? 'Overview' : `Step ${i}: ${STEPS[i - 1].title}`} aria-current={i === stage ? 'step' : undefined}
+                  className="group -my-2 h-6 flex-1">
+                  <span className={cn('block h-1 rounded-full transition-colors', i <= stage ? 'bg-signal' : 'bg-white/25 group-hover:bg-white/45')} />
+                </button>
+              ))}
             </div>
+
+            <div key={stage} className="mt-4 motion-safe:animate-[fade-in_0.35s_ease-out]" aria-live="polite">
+              {step ? (
+                <>
+                  <StatusBadge status={step.status} />
+                  <h2 className="mt-2.5 text-xl font-bold leading-tight text-white">{step.title}</h2>
+                  <p className="mt-1 text-sm leading-snug text-brand-100">{step.body}</p>
+                </>
+              ) : (
+                <h1 className="text-balance text-2xl font-bold leading-[1.12] text-white">Report a hazard and see the proof it was fixed</h1>
+              )}
+            </div>
+
+            <Link to={reportHref} className="group mt-5 inline-flex h-11 items-center gap-2 rounded-md bg-signal px-5 text-base font-bold text-ink transition-colors hover:bg-signal-hover">
+              Report a hazard
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
           </div>
         </main>
       </Compare>
