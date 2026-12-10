@@ -6,7 +6,7 @@
 //          npx supabase functions deploy triage-report
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-const MODELS = (Deno.env.get('TRIAGE_MODELS') ?? 'google/gemma-4-31b-it:free,qwen/qwen3.8-27b:free,google/gemma-4-26b-a4b-it:free')
+const MODELS = (Deno.env.get('TRIAGE_MODELS') ?? 'google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-super-vl:free')
   .split(',').map((m) => m.trim()).filter(Boolean)
 
 const CORS = {
@@ -85,12 +85,17 @@ async function triageWithModels(key: string, category: string, description: stri
     for (const jsonMode of [true, false]) {
       try {
         const res = await ask(model, key, category, description, photos, jsonMode)
-        if (!res.ok) { if (jsonMode && (res.status === 400 || res.status === 422)) continue; break }
+        if (!res.ok) {
+          console.error(`[triage] ${model} (json_mode=${jsonMode}) HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`)
+          if (jsonMode && (res.status === 400 || res.status === 422)) continue
+          break
+        }
         const data = await res.json()
         const result = parse(String(data?.choices?.[0]?.message?.content ?? ''))
         if (result) return { result, model }
+        console.error(`[triage] ${model} returned an unusable answer: ${String(data?.choices?.[0]?.message?.content ?? '').slice(0, 200)}`)
         break
-      } catch { break }
+      } catch (e) { console.error(`[triage] ${model} failed: ${String(e)}`); break }
     }
   }
   return null
@@ -116,8 +121,16 @@ Deno.serve(async (req) => {
   if (report.ai_at) return json({ status: 'already_triaged' }) // one model call per report
 
   const category = (report.category as { name: string } | null)?.name ?? 'Unknown'
-  const photos = (report.report_photo as { image_url: string; entry_id: string | null }[]).filter((p) => !p.entry_id).slice(0, 3).map((p) => p.image_url)
+  // Demo photos are paths on the site (for example /hazards/drainage-1.jpg). The model needs a full public address,
+  // so those are resolved against the site that sent the request. Photos that stay unreachable (such as localhost) are skipped.
+  const site = req.headers.get('origin') ?? ''
+  const publicSite = /^https:\/\/[^/]+$/i.test(site) && !/localhost|127\.0\.0\.1/.test(site) ? site : ''
+  const photos = (report.report_photo as { image_url: string; entry_id: string | null }[])
+    .filter((p) => !p.entry_id).slice(0, 3)
+    .map((p) => (p.image_url.startsWith('/') ? (publicSite ? publicSite + p.image_url : '') : p.image_url))
+    .filter((u) => /^https:\/\//i.test(u))
   const key = Deno.env.get('OPENROUTER_API_KEY')
+  if (!key) console.error('[triage] OPENROUTER_API_KEY is not set on this project')
 
   const ai = key ? await triageWithModels(key, category, report.description, photos) : null
   const slug = category.toLowerCase()
