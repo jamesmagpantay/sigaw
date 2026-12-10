@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { formatDistanceToNow } from 'date-fns'
-import { ChevronUp, FilePlus2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
 import { AwarenessMap, type LatLng } from '@/components/AwarenessMap'
 import type { ReportView } from '@/api'
-import { ReportRow } from '@/components/ReportRow'
 import { StatusBadge } from '@/components/StatusBadge'
-import { ButtonLink } from '@/components/ui'
-import { EmptyState, ErrorState, ListSkeleton } from '@/components/states'
 import { cn } from '@/lib/cn'
 import { ALERT_STYLE } from '@/lib/alerts'
+import { MapRail, RecentBar, TopBar } from './MapChrome'
 import type { ReportMapContext } from './reportContext'
 
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
@@ -50,55 +47,43 @@ export default function CitizenDashboard() {
   const user = useSession((s) => s.user)!
   const mine = useQuery(() => api.listReports({ user_id: user.user_id }), [user.user_id])
   const alerts = useQuery(() => api.listAlerts(user.area_id), [user.area_id])
-  const areas = useQuery(() => api.listAreas())
-  const area = areas.data?.find((a) => a.area_id === user.area_id)
   const [selected, setSelected] = useState<ReportView | null>(null)
-  const [hoverId, setHoverId] = useState<string | null>(null)
-  const [sheetOpen, setSheetOpen] = useState(false) // mobile bottom sheet
-  const [pin, setPin] = useState<LatLng | null>(null) // draft pin for the report popup
+  const [pin, setPin] = useState<LatLng | null>(null) // the map center while the report form is open
   const [picking, setPicking] = useState(false)
-  const [focus, setFocus] = useState<(LatLng & { key: number }) | null>(null)
-  const focusOn = useCallback((p: LatLng) => setFocus({ ...p, key: Date.now() }), [])
+  const [center, setCenter] = useState<LatLng | null>(null)
+  const [focus, setFocus] = useState<(LatLng & { key: number; zoom?: number }) | null>(null)
+  const focusOn = useCallback((p: LatLng, zoom?: number) => setFocus({ ...p, key: Date.now(), zoom }), [])
   const reporting = useLocation().pathname.replace(/\/$/, '') === '/citizen/report/new'
 
   const open = mine.data?.filter((r) => r.status !== 'resolved').length ?? 0
-  const done = mine.data?.filter((r) => r.status === 'resolved').length ?? 0
   const alert = alerts.data?.[0]
   const AlertIcon = alert ? ALERT_STYLE[alert.alert_type].icon : null
 
-  function select(r: ReportView | null) {
-    setSelected(r)
-    if (r) setSheetOpen(false) // keep the pin card clear of the sheet on mobile
-  }
-
   return (
-    <div className="awareness-map absolute inset-0 [--map-inset-bottom:9rem] lg:[--map-inset-bottom:0px] lg:[--map-inset-right:25rem]">
-      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} highlightId={hoverId} onSelect={select} picking={picking} onPin={setPin} focus={focus} className="absolute inset-0 rounded-none border-0" />
+    <div className={cn('awareness-map absolute inset-0 [--map-inset-bottom:6.5rem] md:[--map-inset-bottom:6rem]', reporting && '[--map-inset-bottom:17rem] md:[--map-inset-bottom:16rem]')}>
+      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} onPin={setPin} onView={setCenter} focus={focus} className="absolute inset-0 rounded-none border-0" />
 
-      {/* Top-left notifications: they fade away on their own (hover to pause, X to dismiss) */}
-      <div className={cn('absolute left-3 top-3 z-10 flex w-[calc(100%-8.5rem)] max-w-xs flex-col gap-3 lg:left-4 lg:top-4 lg:w-80', reporting && 'hidden')}>
-        <Toast duration={7000} ready={!!mine.data}>
-          <h1 className="text-xl">Hello, {user.full_name.split(' ')[0]}</h1>
-          <p className="mt-0.5 text-sm text-ink-2">
-            {mine.data
-              ? <>You have <strong className="tnum text-ink">{open}</strong> open and <strong className="tnum text-ink">{done}</strong> resolved reports{area && <> in {area.area_name}</>}.</>
-              : 'Loading your reports'}
-          </p>
-        </Toast>
-        {alert && AlertIcon && (
-          <Toast duration={15000}>
-            <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold', ALERT_STYLE[alert.alert_type].cls)}>
-              <AlertIcon className="size-3.5" aria-hidden="true" />{ALERT_STYLE[alert.alert_type].label}
-            </span>
-            <p className="mt-1.5 line-clamp-2 text-sm">{alert.message}</p>
-            <p className="mt-1 text-xs text-ink-3">{formatDistanceToNow(new Date(alert.created_at), { addSuffix: true })}</p>
-          </Toast>
-        )}
-      </div>
+      <MapRail openCount={open} />
+      {!reporting && (
+        <>
+          <TopBar reports={mine.data ?? []} alert={alert} center={center} onFocus={focusOn} onSelect={setSelected} />
+          {alert && AlertIcon && (
+            <div className="absolute left-3 top-[4.75rem] z-10 w-[calc(100%-6.5rem)] max-w-xs md:left-[5.5rem] md:top-[5.25rem]">
+              <Toast duration={15000}>
+                <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold', ALERT_STYLE[alert.alert_type].cls)}>
+                  <AlertIcon className="size-3.5" aria-hidden="true" />{ALERT_STYLE[alert.alert_type].label}
+                </span>
+                <p className="mt-1.5 line-clamp-2 text-sm">{alert.message}</p>
+              </Toast>
+            </div>
+          )}
+          <RecentBar latest={mine.data?.[0]} />
+        </>
+      )}
 
       {/* Selected pin */}
       {selected && !reporting && (
-        <div className={cn(card, 'absolute inset-x-3 bottom-[9.5rem] z-10 flex gap-3 p-3 sm:right-auto sm:w-80 lg:bottom-4 lg:left-[12rem]')}>
+        <div className={cn(card, 'absolute inset-x-3 bottom-[5.75rem] z-10 flex gap-3 p-3 md:inset-x-auto md:bottom-24 md:right-4 md:w-80')}>
           <img src={selected.photos[0]?.image_url} alt="" width={64} height={64} decoding="async" className="size-16 shrink-0 rounded-md bg-sunken object-cover" />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
@@ -112,36 +97,7 @@ export default function CitizenDashboard() {
         </div>
       )}
 
-      {/* Reports panel: right column on desktop, bottom sheet on mobile */}
-      <aside aria-labelledby="mine" className={cn(card, 'absolute inset-x-3 bottom-3 z-10 flex flex-col overflow-hidden lg:inset-x-auto lg:bottom-4 lg:right-4 lg:top-4 lg:w-96', reporting && 'hidden')}>
-        <div className="flex items-center justify-between gap-2 px-4 py-3.5">
-          <h2 id="mine" className="text-base">Your recent reports</h2>
-          <div className="flex items-center gap-1">
-            <Link to="/citizen/reports" className="touch-link text-sm font-medium text-brand-700 underline-offset-2 hover:underline">View all</Link>
-            <button onClick={() => setSheetOpen((o) => !o)} aria-expanded={sheetOpen} aria-controls="mine-list" aria-label={sheetOpen ? 'Hide reports' : 'Show reports'}
-              className="grid size-9 place-items-center rounded-md text-ink-2 hover:bg-sunken lg:hidden">
-              <ChevronUp className={cn('size-5 transition-transform', sheetOpen && 'rotate-180')} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-        <div id="mine-list" className={cn('min-h-0 flex-1 overflow-y-auto border-t border-line', sheetOpen ? 'max-h-[45dvh]' : 'hidden', 'lg:block lg:max-h-none')}>
-          {mine.error ? <div className="p-4"><ErrorState message={mine.error} onRetry={mine.reload} /></div>
-            : !mine.data ? <div className="p-4"><ListSkeleton /></div>
-            : mine.data.length === 0 ? <div className="p-4"><EmptyState title="No reports yet" body="See a clogged drain or an overgrown lot? A photo and a pin is all it takes." /></div>
-            : <div className="divide-y divide-line">
-                {mine.data.slice(0, 5).map((r) => (
-                  <div key={r.report_id} onMouseEnter={() => setHoverId(r.report_id)} onMouseLeave={() => setHoverId(null)} onFocus={() => setHoverId(r.report_id)} onBlur={() => setHoverId(null)}>
-                    <ReportRow report={r} to={`/citizen/reports/${r.report_id}`} />
-                  </div>
-                ))}
-              </div>}
-        </div>
-        <div className="border-t border-line p-4">
-          <ButtonLink to="/citizen/report/new" variant="signal" className="h-11 w-full"><FilePlus2 className="size-4" aria-hidden="true" />Report a hazard</ButtonLink>
-        </div>
-      </aside>
-
-      {/* Report form popup (child route) */}
+      {/* Report form (child route): top bar and bottom bar floating over the map */}
       {reporting && <Outlet context={{ pin, setPicking, focusOn } satisfies ReportMapContext} />}
     </div>
   )

@@ -54,8 +54,9 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[15.5rem_1fr]">
+    <div className={cn('min-h-dvh', !bleed && 'md:grid md:grid-cols-[15.5rem_1fr]')}>
       <a href="#main" className="skip-link">Skip to main content</a>
+      {!bleed && (
       <aside className="hidden flex-col border-r border-line bg-surface md:flex">
         <div className="px-5 pb-4 pt-5"><Logo /></div>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 px-3">
@@ -112,10 +113,11 @@ export function AppShell() {
           </p>
         </div>
       </aside>
+      )}
 
-      <div className="flex min-h-dvh min-w-0 flex-col pb-16 md:min-h-0 md:pb-0">
+      <div className={cn('flex min-h-dvh min-w-0 flex-col pb-16 md:pb-0', !bleed && 'md:min-h-0')}>
         {(offline || !isLiveBackend) && <OfflineBanner admin={user.role === 'admin'} lost={isLiveBackend} />}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
+        <header className={cn('sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden', bleed && 'hidden')}>
           <Logo />
           <div className="flex min-w-0 items-center gap-1">
             <p className="min-w-0 truncate text-sm text-ink-2">{user.full_name}</p>

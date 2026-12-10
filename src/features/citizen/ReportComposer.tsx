@@ -109,19 +109,19 @@ export default function ReportComposer() {
 
   return (
     <>
-      <header className={cn(bar, 'left-3 right-3 top-3 flex items-center gap-4 px-4 py-3')}>
+      <header className={cn(bar, 'left-3 right-3 top-3 flex items-center gap-4 px-4 py-3 md:left-4 md:right-4')}>
         <Logo className="hidden h-8 sm:block" />
         <div className="min-w-0 sm:border-l sm:border-line sm:pl-4">
           <h2 ref={titleRef} className="text-base font-bold leading-tight">Reporting hazard</h2>
           <p className="flex items-center gap-1.5 text-xs text-ink-2">1. Pin location <ArrowRight className="size-3" aria-hidden="true" /> 2. Quick snap and note</p>
         </div>
         <p className="ml-1 hidden items-center gap-2 rounded-md border border-brand-600/25 bg-brand-50 px-3 py-2 text-sm text-brand-700 md:flex">
-          <Info className="size-4 shrink-0" aria-hidden="true" />Focus on the map. Move it to position the pin directly on the hazard.
+          <Info className="size-4 shrink-0" aria-hidden="true" />Focus on the map. Move the map to position the pin directly on the hazard.
         </p>
         <Link to="/citizen" aria-label="Cancel report" title="Cancel (Esc)" className="ml-auto grid size-9 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-sunken"><X className="size-5" aria-hidden="true" /></Link>
       </header>
 
-      <section aria-label="Report details" className={cn(bar, 'bottom-3 left-3 right-3 grid max-h-[55dvh] gap-4 overflow-y-auto p-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,13rem)_minmax(0,1fr)_auto] lg:items-start')}>
+      <section aria-label="Report details" className={cn(bar, 'bottom-3 left-3 right-3 grid max-h-[46dvh] lg:max-h-[55dvh] lg:bottom-4 lg:left-[17.5rem] lg:right-4 gap-4 overflow-y-auto p-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,13rem)_minmax(0,1fr)_auto] lg:items-start')}>
         <div aria-live="polite">
           {!pin ? <p className="flex items-center gap-2 text-sm text-ink-2"><MapPin className="size-4" aria-hidden="true" />Finding the pin spot</p>
             : area ? <p className="flex items-start gap-2 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden="true" /><span><strong className="block">{area.area_name}</strong><span className="block text-ink-2">{area.lgu_name}</span><span className="tnum block text-xs text-ink-3">{pin.lat.toFixed(5)}, {pin.lng.toFixed(5)}</span></span></p>

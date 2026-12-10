@@ -109,15 +109,21 @@ export function setClusterData(map: maplibregl.Map, reports: ReportView[]): void
 
 export interface PinEntry { marker: maplibregl.Marker; el: HTMLElement; status: ReportView['status'] }
 
+const PIN_ICON: Record<ReportView['status'], string> = {
+  pending: '<circle cx="15" cy="11" r="5.2" fill="none"/><path d="M15 8v3.2l2.1 1.3" fill="none"/>',
+  assigned: '<g transform="translate(9 5) scale(.5)" fill="none"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></g>',
+  in_progress: '<g transform="translate(9 5) scale(.5)" fill="none"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g>',
+  resolved: '<path d="M10.6 11.2l3 3 5.2-5.8" fill="none"/>',
+}
+
 function pinElement(r: ReportView): HTMLElement {
   const meta = STATUS_META[r.status]
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.setAttribute('aria-label', `${r.category.name}, ${meta.label}`)
   btn.title = r.category.name
-  btn.style.cssText = 'width:36px;height:36px;padding:0;border:0;background:none;cursor:pointer;display:block'
-  const glow = r.status === 'resolved' ? '0 0 0 0' : `0 0 6px ${meta.pin}`
-  btn.innerHTML = `<svg width="36" height="36" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.8 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .32)) drop-shadow(${glow})"><ellipse cx="15" cy="28.2" rx="5" ry="1.4" fill="rgb(0 0 0 / .22)"/><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${meta.pin}" stroke="#fff" stroke-width="1.8"/><path d="M8.2 8.6a7.4 7.4 0 0 1 6-4.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="11" r="3.8" fill="#fff"/></svg>`
+  btn.style.cssText = 'width:38px;height:38px;padding:0;border:0;background:none;cursor:pointer;display:block'
+  btn.innerHTML = `<svg width="38" height="38" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.88 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .3))"><ellipse cx="15" cy="28.3" rx="5" ry="1.4" fill="rgb(0 0 0 / .22)"/><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${meta.pin}" stroke="#fff" stroke-width="1.6"/><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PIN_ICON[r.status]}</g></svg>`
   return btn
 }
 
