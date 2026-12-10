@@ -72,6 +72,7 @@ export const mockApi: Api = {
       .map(view)
     return delay(rows)
   },
+  retriageReport: async () => delay(undefined, 300),
   getReport: async (id) => {
     const r = db().reports.find((x) => x.report_id === id)
     return delay(r ? view(r) : null)

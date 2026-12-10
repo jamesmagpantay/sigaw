@@ -6,7 +6,7 @@
 //          npx supabase functions deploy triage-report
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-const MODELS = (Deno.env.get('TRIAGE_MODELS') ?? 'google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-super-vl:free')
+const MODELS = (Deno.env.get('TRIAGE_MODELS') ?? 'google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,dots-studio/dots-3-note-preview:free,thinkingmachines/inkling-small:free')
   .split(',').map((m) => m.trim()).filter(Boolean)
 
 const CORS = {
@@ -80,14 +80,18 @@ async function ask(model: string, key: string, category: string, description: st
   })
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
 async function triageWithModels(key: string, category: string, description: string, photos: string[]): Promise<{ result: Triage; model: string } | null> {
   for (const model of MODELS) {
-    for (const jsonMode of [true, false]) {
+    let jsonMode = true
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const res = await ask(model, key, category, description, photos, jsonMode)
         if (!res.ok) {
           console.error(`[triage] ${model} (json_mode=${jsonMode}) HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`)
-          if (jsonMode && (res.status === 400 || res.status === 422)) continue
+          if (res.status === 429 && attempt < 2) { await sleep(3000); continue } // free models share an upstream limit: wait and retry
+          if (jsonMode && (res.status === 400 || res.status === 422)) { jsonMode = false; continue }
           break
         }
         const data = await res.json()
@@ -112,13 +116,16 @@ Deno.serve(async (req) => {
 
   const body = await req.json().catch(() => null) as { report_id?: unknown } | null
   const id = typeof body?.report_id === 'string' ? body.report_id : ''
+  const force = (body as { force?: unknown } | null)?.force === true
   if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'report_id must be a UUID' }, 400)
 
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const { data: report, error } = await admin.from('report')
-    .select('report_id, description, ai_at, category:hazard_category(name), report_photo(image_url, entry_id)').eq('report_id', id).single()
+    .select('report_id, description, ai_at, ai_model, category:hazard_category(name), report_photo(image_url, entry_id)').eq('report_id', id).single()
   if (error || !report) return json({ error: 'Report not found' }, 404)
-  if (report.ai_at) return json({ status: 'already_triaged' }) // one model call per report
+  // One model run per report. A report that only got the rule-based fallback may be run again on request.
+  const fellBack = String(report.ai_model ?? '').startsWith('Rule-based fallback')
+  if (report.ai_at && !(force && fellBack)) return json({ status: 'already_triaged' })
 
   const category = (report.category as { name: string } | null)?.name ?? 'Unknown'
   // Demo photos are paths on the site (for example /hazards/drainage-1.jpg). The model needs a full public address,

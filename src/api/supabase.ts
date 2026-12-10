@@ -94,6 +94,11 @@ export const supabaseApi: Api = {
     }).select(SELECT).order('created_at', { ascending: false })) as unknown as Row[]
     return toView(rows)
   },
+  async retriageReport(report_id) {
+    const { error } = await sb().functions.invoke('triage-report', { body: { report_id, force: true } })
+    if (error) throw new Error('The AI check could not run. Try again in a minute.')
+    bump()
+  },
   async getReport(id) {
     const rows = ok(await sb().from('report').select(SELECT).eq('report_id', id).limit(1)) as unknown as Row[]
     return (await toView(rows))[0] ?? null

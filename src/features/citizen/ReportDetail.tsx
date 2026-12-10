@@ -10,13 +10,15 @@ import { patternFor, PATTERN_LABEL } from '@/lib/impact'
 import { StatusBadge } from '@/components/StatusBadge'
 import { StatusTimeline } from '@/components/StatusTimeline'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states'
-import { ButtonLink } from '@/components/ui'
+import { Button, ButtonLink } from '@/components/ui'
 
 export default function ReportDetail() {
   const { id = '' } = useParams()
   const { data: r, error, loading, reload } = useQuery(() => api.getReport(id), [id])
   const me = useSession((s) => s.user?.user_id)
   const [photo, setPhoto] = useState(0)
+  const [rerunning, setRerunning] = useState(false)
+  const [rerunError, setRerunError] = useState<string | null>(null)
 
   const back = <Link to="/citizen/reports" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />My reports</Link>
   if (error) return <>{back}<ErrorState message={error} onRetry={reload} /></>
@@ -24,6 +26,11 @@ export default function ReportDetail() {
   if (!r) return <>{back}<EmptyState title="Report not found" body="It may have been removed, or the link is wrong." action={<ButtonLink to="/citizen/reports" variant="quiet">Back to my reports</ButtonLink>} /></>
 
   const a = r.assignment
+  const fellBack = (r.ai_model ?? '').startsWith('Rule-based fallback')
+  async function rerun() {
+    setRerunning(true); setRerunError(null)
+    try { await api.retriageReport(r!.report_id); reload() } catch (e) { setRerunError(e instanceof Error ? e.message : 'The AI check could not run.') } finally { setRerunning(false) }
+  }
   const main = r.photos.filter((p) => p.entry_id === null)
   return (
     <>
@@ -75,6 +82,12 @@ export default function ReportDetail() {
               </dl>
               <p className="mt-3 text-sm text-ink-2"><strong className="text-ink">Simulated impact: </strong>{PATTERN_LABEL[patternFor(r.category.name)]}.</p>
               {needsReview(r) && <p role="note" className="mt-3 text-sm font-semibold">Needs review: the photo and description may not match, so the LGU will check this report by hand.</p>}
+              {fellBack && (
+                <div className="mt-3">
+                  <Button variant="quiet" loading={rerunning} onClick={rerun}>Run the AI check again</Button>
+                  {rerunError && <p role="alert" className="mt-1 text-sm text-danger">{rerunError}</p>}
+                </div>
+              )}
               <p className="mt-3 text-xs text-ink-3">Suggested by {r.ai_model ?? 'an AI model'}. It only helps the LGU sort reports; a person makes the decision.</p>
             </section>
           )}
