@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import type { ReportStatus } from '@/types'
 import { Compare } from './Compare'
 import { HeroStage } from './HeroMap'
+import { Rings } from './Parts'
 import { Accountability, Alerts, DemoStrip, ForLgus, Gap } from './Sections'
 
 const NAV = [
@@ -121,10 +122,7 @@ function Hero({ reportHref }: { reportHref: string }) {
 
           <div className="pointer-events-auto absolute inset-x-0 bottom-0 bg-brand-800 text-white">
             <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-5 md:flex-row md:items-center md:justify-between md:gap-8 md:py-6">
-              <div className="flex items-center gap-4 md:gap-5">
-                <span aria-hidden="true" className="hidden sm:block"><LogoMark tone="light" className="h-12 md:h-16" /></span>
-                <h1 className="max-w-[24ch] text-balance text-xl font-bold leading-tight md:text-3xl">Report a hazard and see the proof it was fixed</h1>
-              </div>
+              <h1 className="max-w-[24ch] text-balance text-xl font-bold leading-tight md:text-3xl">Report a hazard and see the proof it was fixed</h1>
               <Link to={reportHref} className="group inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded-md bg-signal px-8 text-lg font-bold text-ink transition-colors hover:bg-signal-hover md:h-16 md:px-10 md:text-xl">
                 Report a hazard
                 <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 md:size-6" aria-hidden="true" />
@@ -142,14 +140,11 @@ function TryMap() {
   return (
     <section id="try" className="relative scroll-mt-16 bg-brand-800 text-brand-50">
       <div className="mx-auto max-w-6xl px-5 py-24 md:py-32">
-        <div className="mb-14 flex items-end justify-between gap-10 md:mb-16">
-          <div>
+        <div className="mb-14 md:mb-16">
           <h2 className="max-w-[18ch] text-balance text-[clamp(2.2rem,4.6vw,3.75rem)] font-bold leading-[1.04] tracking-[-0.02em] text-white">Drop a pin and see who gets it</h2>
           <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-brand-100">
             Tap any zone on the map. SIGAW finds the area the pin falls in and sends the report to that area&rsquo;s crew. These are sample zones for Sta.&nbsp;Mesa, Manila, and nothing is saved.
           </p>
-          </div>
-          <span aria-hidden="true" className="hidden shrink-0 lg:block"><LogoMark tone="light" className="h-44 opacity-90" /></span>
         </div>
         <HeroStage />
       </div>
@@ -182,9 +177,12 @@ export default function Landing() {
       <DemoStrip />
 
       <section id="start" className="relative isolate scroll-mt-16 overflow-hidden bg-signal py-24 text-ink md:py-36">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-32 top-1/2 -z-10 grid size-[46rem] -translate-y-1/2 place-items-center md:right-0 md:size-[44rem] lg:right-[max(0px,calc(50%-34rem))]">
+          <Rings className="absolute inset-0 size-full text-brand-800/25" />
+          <LogoMark tone="dark" className="relative hidden h-44 -rotate-6 md:block lg:h-52" />
+        </div>
         <div className="mx-auto max-w-6xl px-5">
-          <span aria-hidden="true" className="mb-8 block md:mb-10"><LogoMark tone="dark" className="h-32 md:h-52" /></span>
-          <h2 className="text-[clamp(2.6rem,7vw,6rem)] font-bold leading-[0.98] tracking-[-0.025em]"><span className="block">Shout it. Pin it.</span><span className="block">See it fixed.</span></h2>
+          <h2 className="text-[clamp(2.6rem,6vw,4.75rem)] font-bold leading-[0.98] tracking-[-0.025em]"><span className="block">Shout it. Pin it.</span><span className="block">See it fixed.</span></h2>
           <p className="mt-7 max-w-[44ch] text-xl leading-relaxed text-ink-2">It takes a photo and a pin. The crew for your area receives it, and you see each status change until it is resolved.</p>
           <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
             <Link to={reportHref} className="group inline-flex h-16 items-center gap-3 rounded-md bg-ink px-10 text-xl font-bold text-white transition-colors hover:bg-brand-800">
