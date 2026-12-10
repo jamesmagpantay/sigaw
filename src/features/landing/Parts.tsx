@@ -38,8 +38,9 @@ export type PhoneView = 'idle' | 'report'
 
 export function Phone({
   view, area = 'Old Sta. Mesa', coords = '14.5987° N, 121.0102° E', category = 'Clogged drainage',
-  categories, onCategory, className,
+  categories, onCategory, className, photo = '/landing/hazard-garbage.jpg', photoAlt = 'Garbage piled along a roadside rail, attached to the report',
 }: {
+  photo?: string; photoAlt?: string
   view: PhoneView; area?: string; coords?: string; category?: string
   categories?: string[]; onCategory?: (c: string) => void; className?: string
 }) {
@@ -59,7 +60,7 @@ export function Phone({
           {view === 'report' && (
             <div>
               <p className="font-display text-base font-semibold">New report</p>
-              <Duotone natural src="/landing/hazard-garbage.jpg" alt="Garbage piled along a roadside rail, attached to the report" className="mt-2.5 aspect-[4/3] rounded-lg" stamp={{ coords }} />
+              <Duotone key={photo} natural src={photo} alt={`${photoAlt}, attached to the report`} className="mt-2.5 aspect-[4/3] rounded-lg" stamp={{ coords }} />
               <p className="mt-3 text-xs font-medium text-ink-2">What is it?</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Hazard type">
                 {(categories ?? [category]).map((c) => (

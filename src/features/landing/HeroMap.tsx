@@ -25,7 +25,14 @@ const SEEDED: ReadonlyArray<{ x: number; y: number; open: boolean }> = [
   { x: 92, y: 372, open: true }, { x: 232, y: 436, open: true }, { x: 402, y: 330, open: false }, { x: 506, y: 408, open: true },
 ]
 
-const CATS = ['Clogged drainage', 'Flooding', 'Open manhole']
+const HAZARDS = [
+  { cat: 'Clogged drainage', photo: '/hazards/drainage-1.jpg', alt: 'Drain choked with debris' },
+  { cat: 'Flooding', photo: '/hazards/flooding-1.jpg', alt: 'Flooded street' },
+  { cat: 'Open manhole', photo: '/hazards/manhole-1.jpg', alt: 'Uncovered manhole in the road' },
+  { cat: 'Road damage', photo: '/hazards/road-1.jpg', alt: 'Broken road surface' },
+  { cat: 'Illegal dumping', photo: '/hazards/dumping-1.jpg', alt: 'Garbage dumped on the roadside' },
+]
+const CATS = HAZARDS.map((h) => h.cat)
 const V = [58, 132, 204, 276, 356, 428, 500, 574]
 const HZ = [44, 112, 184, 256, 322, 392, 456]
 
@@ -34,6 +41,7 @@ export function HeroStage() {
   const wrap = useRef<HTMLDivElement>(null)
   const [pin, setPin] = useState<{ x: number; y: number; n: number } | null>(null)
   const [cat, setCat] = useState(CATS[0])
+  const hazard = HAZARDS.find((h) => h.cat === cat) ?? HAZARDS[0]
 
   const geo = pin ? toLatLng(pin.x, pin.y) : null
   const area = useMemo(() => (geo ? AREAS.find((a) => a.area_id === routeToArea(geo.lat, geo.lng)) ?? null : null), [geo])
@@ -45,6 +53,7 @@ export function HeroStage() {
     const x = keyboard ? zone.x + 160 : ((e.clientX - box.left) / box.width) * W
     const y = keyboard ? zone.y + 130 : ((e.clientY - box.top) / box.height) * H
     setPin((p) => ({ x, y, n: (p?.n ?? 0) + 1 }))
+    setCat((c) => HAZARDS[(HAZARDS.findIndex((h) => h.cat === c) + (pin ? 1 : 0) + HAZARDS.length) % HAZARDS.length].cat) // each new pin shows the next hazard
   }
 
   const rows: Row[] = pin && area
@@ -55,7 +64,7 @@ export function HeroStage() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)_20rem] lg:gap-8">
       <div className="order-2 flex justify-center lg:order-1 lg:block" aria-live="polite">
-        <Phone view={pin && area ? 'report' : 'idle'} area={area?.area_name} coords={coords} category={cat} categories={CATS} onCategory={setCat} />
+        <Phone view={pin && area ? 'report' : 'idle'} area={area?.area_name} coords={coords} category={cat} photo={hazard.photo} photoAlt={hazard.alt} categories={CATS} onCategory={setCat} />
       </div>
 
       <div className="order-1 overflow-hidden rounded-xl border border-white/15 bg-ground shadow-[0_40px_70px_-28px_rgb(0_0_0/0.6)] lg:order-2">
