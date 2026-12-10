@@ -15,7 +15,7 @@ export function Gap() {
     <section className="relative overflow-hidden py-24 md:py-36">
       <div className="relative mx-auto max-w-6xl px-5">
         <h2 className="max-w-[15ch] text-[clamp(2.6rem,7.2vw,6rem)] font-bold leading-[0.96] tracking-[-0.035em]">
-          Residents see the hazard first. The LGU finds out later.
+          Everyone on the street sees the blocked drain. The LGU hears when the street floods.
         </h2>
         <div className="mt-14 grid gap-10 md:grid-cols-12 md:gap-12">
           <Duotone
@@ -25,10 +25,10 @@ export function Gap() {
           />
           <div className="flex flex-col gap-6 md:col-span-5 md:pt-10">
             <p className="max-w-[44ch] text-xl text-ink-2">
-              Everyone on the street can see a blocked drain. The LGU only learns about it when someone phones in or the street floods.
+              Most LGUs learn about a hazard from a phone call or a flooded street, after the damage is done.
             </p>
             <p className="max-w-[44ch] text-ink-2">
-              Crews then clean up damage instead of answering reports. With SIGAW, each report arrives with a photo, a pin and the crew for that area already attached.
+              Crews end up cleaning up instead of responding. A SIGAW report arrives with a photo, a pin and the responsible crew already attached.
             </p>
             <Duotone
               src="/hazards/flooding-1.jpg" alt="A flooded street"
@@ -55,9 +55,9 @@ export function Alerts() {
   return (
     <section id="alerts" className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
-        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Alerts reach the zone that needs them</h2>
+        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Send an alert to one zone, not the whole city</h2>
         <div className="mt-7 max-w-[52ch] space-y-4 text-lg text-ink-2">
-          <p>An admin sends an alert to one area. Residents there see it in their notifications, labelled as a disaster alert, hazard, advisory or announcement.</p>
+          <p>An admin picks an area and sends the alert. Residents there see it in their notifications, labelled as a disaster alert, hazard, advisory or announcement.</p>
           <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts appear inside the app.</p>
         </div>
         <div className="mt-8 flex items-center gap-5">
@@ -174,7 +174,7 @@ export function Accountability() {
       <div className="mx-auto max-w-6xl px-5">
         <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-20">
           <div className="order-2 md:order-1"><ProofSlider />
-            <p className="mt-3 text-sm text-ink-3">Drag to compare. These are two sample photos from different places. In the app, the proof is the worker&rsquo;s own photo of the same spot.</p>
+            <p className="mt-3 text-sm text-ink-3">Drag to compare. Two sample photos from different places. In the app, the proof is the worker&rsquo;s photo of the same spot.</p>
           </div>
           <div className="order-1 md:order-2">
             <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Each report keeps its own record</h2>
@@ -186,7 +186,7 @@ export function Accountability() {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 max-w-[50ch] text-ink-2">Workers are paid through the same system, so payroll no longer means collecting a salary in person.</p>
+            <p className="mt-4 max-w-[50ch] text-ink-2">Workers are paid through SIGAW too, so nobody collects a salary in person.</p>
           </div>
         </div>
         <Ledger />
@@ -261,7 +261,7 @@ export function ForLgus() {
     <section id="lgu" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-24 md:py-32">
       <h2 className="max-w-[18ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">What the LGU gets</h2>
       <p className="mt-6 max-w-[56ch] text-lg text-ink-2">
-        Each report goes to the crew responsible for that area, with the photo and the exact location. An admin assigns a worker, and the proof photo stays on file.
+        Every report reaches the right crew without anyone sorting an inbox.
       </p>
       <ol className="mt-14 grid gap-0 md:grid-cols-4">
         {FLOW.map(([t, d], i) => (
@@ -275,9 +275,9 @@ export function ForLgus() {
       </ol>
       <ul className="mt-16 grid gap-10 md:grid-cols-3 md:gap-12">
         {[
-          ['Reports sorted by area', 'The pin already says which crew is responsible, so nobody triages an inbox by hand.'],
+          ['Reports sorted by area', 'The pin names the responsible crew. Nobody triages by hand.'],
           ['Alerts for one zone', 'Send a flood warning or an advisory to the residents it affects.'],
-          ['Payroll in the same system', 'Worker pay is recorded in SIGAW instead of handed out in person.'],
+          ['Payroll in the same system', 'Worker pay is recorded in SIGAW, not handed out in person.'],
         ].map(([t, d]) => (
           <li key={t}><p className="font-display text-xl font-semibold">{t}</p><p className="mt-1.5 text-ink-2">{d}</p></li>
         ))}

@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUp } from 'lucide-react'
 import { Logo } from '@/components/Logo'
-import { ContourArt } from '@/components/ContourArt'
 import { ROLE_HOME } from '@/data/accounts'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
-import { HeroStage } from './HeroMap'
+import { Compare } from './Compare'
 import { Story } from './Story'
 import { Accountability, Alerts, DemoStrip, ForLgus, Gap, InterestForm } from './Sections'
 
@@ -42,7 +41,7 @@ function Nav({ reportHref }: { reportHref: string }) {
   const [past, setPast] = useState(false)
   const active = useActiveSection(NAV_IDS)
   useEffect(() => {
-    const on = () => setPast(window.scrollY > 520)
+    const on = () => setPast(window.scrollY > window.innerHeight - 96)
     on()
     window.addEventListener('scroll', on, { passive: true })
     return () => window.removeEventListener('scroll', on)
@@ -93,28 +92,36 @@ export default function Landing() {
       <a href="#main" className="skip-link">Skip to content</a>
       <Nav reportHref={reportHref} />
 
-      <header className="relative isolate overflow-hidden bg-brand-700 text-brand-50">
-        <ContourArt className="absolute inset-0 -z-10 size-full text-brand-100 [&>g:nth-of-type(n+2)]:hidden" />
-        <main id="main" tabIndex={-1} className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-28 md:pb-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:pt-32">
-          <div className="relative z-10">
-            <h1 className="text-[clamp(2.9rem,5.3vw,4.6rem)] font-bold leading-[0.95] tracking-[-0.035em] text-white">
-              <span className="block whitespace-nowrap">Pin the hazard.</span>
-              <span className="block whitespace-nowrap text-signal">Follow the fix.</span>
-            </h1>
-            <p className="mt-7 max-w-[38ch] text-xl text-brand-100">
-              Residents report clogged drains, open manholes and other hazards with a photo and a pin. SIGAW sends each report to the LGU crew for that area and keeps the proof when the job is done.
-            </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Link to={reportHref} className="group inline-flex h-12 items-center gap-2 rounded-md bg-signal px-6 text-base font-semibold text-ink transition-colors hover:bg-signal-hover">
-                Report a hazard
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-              <a href="#lgu" className="inline-flex h-12 items-center rounded-md border border-white/35 px-6 text-base font-semibold text-white transition-colors hover:bg-white/10">For LGUs</a>
+      <header className="relative">
+        <Compare
+          intro eager start={54} handleAt={36}
+          before={{ src: '/landing/hero-before.jpg', alt: 'A Manila street under knee-deep floodwater, with people wading past a school wall', label: 'Reported', position: '50% 60%' }}
+          after={{ src: '/landing/hero-after.jpg', alt: 'The same kind of street in Old Sta. Mesa on a dry day, with clear gutters and a crosswalk', label: 'Resolved', position: '50% 60%' }}
+          className="h-[100svh] min-h-[40rem] max-h-[60rem]"
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-40 bg-gradient-to-b from-brand-800/80 to-transparent" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[62%] bg-gradient-to-t from-brand-800/95 via-brand-800/55 to-transparent" />
+          <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
+            <div className="mx-auto max-w-6xl px-5 pb-10 md:pb-14">
+              <h1 className="max-w-[17ch] text-balance text-[clamp(2.5rem,5.6vw,5rem)] [text-shadow:0_2px_24px_rgb(8_58_49/0.55)] font-bold leading-[0.98] tracking-[-0.035em] text-white">
+                Report a hazard and see the proof it was fixed
+              </h1>
+              <p className="mt-5 max-w-[46ch] text-lg text-brand-50 [text-shadow:0_1px_12px_rgb(8_58_49/0.7)] md:text-xl">
+                Take a photo and drop a pin. SIGAW sends the report to the LGU crew for your area and keeps the proof when the job is done.
+              </p>
+              <div className="pointer-events-auto mt-7 flex flex-wrap items-center gap-3">
+                <Link to={reportHref} className="group inline-flex h-12 items-center gap-2 rounded-md bg-signal px-6 text-base font-semibold text-ink transition-colors hover:bg-signal-hover">
+                  Report a hazard
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+                <a href="#lgu" className="inline-flex h-12 items-center rounded-md border border-white/40 px-6 text-base font-semibold text-white transition-colors hover:bg-white/10">For LGUs</a>
+              </div>
+              <p className="mt-6 max-w-[60ch] text-sm text-brand-100">
+                Drag the pane. Two sample photos from different Manila streets, credited below. SIGAW is a student project by Group 4 and runs on sample data.
+              </p>
             </div>
-            <p className="mt-6 max-w-[44ch] text-sm text-brand-100">A student project by Group 4, running on sample data for Sta.&nbsp;Mesa, Manila.</p>
-          </div>
-          <HeroStage />
-        </main>
+          </main>
+        </Compare>
       </header>
 
       <Gap />
@@ -146,7 +153,9 @@ export default function Landing() {
           <div className="space-y-3">
             <Logo tone="light" />
             <p className="max-w-[62ch]">System for Incident Geotagging, Alerting and Watch. Sigaw means shout. Group 4 built this as a demo: reports and people are sample data, and SMS, email and payments are simulated.</p>
-            <p className="max-w-[62ch] text-brand-100/80">Hazard photos are placeholders supplied by the team. Sample proof photo: &ldquo;Rynsztok&rdquo; by Panek, <a href="https://creativecommons.org/licenses/by/3.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY 3.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Rynsztok.jpg" className="underline underline-offset-2" rel="noopener noreferrer">Wikimedia Commons</a>.</p>
+            <p className="max-w-[62ch] text-brand-100/80">
+              Photos, cropped and resized: <a href="https://commons.wikimedia.org/wiki/File:Quiapo,_Manila_Floods_Habagat-Carina_2024-1.jpg" className="underline underline-offset-2" rel="noopener noreferrer">flooded Quiapo street</a> by Michael Peronce, and <a href="https://commons.wikimedia.org/wiki/File:Old_Sta._Mesa_St.,_Santa_Mesa,_Manila,_Jul_2026_(2).jpg" className="underline underline-offset-2" rel="noopener noreferrer">Old Sta. Mesa Street</a> by Ralff Nestor Nacor, both <a href="https://creativecommons.org/licenses/by-sa/4.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY-SA 4.0</a> via Wikimedia Commons. Drain proof photo: &ldquo;Rynsztok&rdquo; by Panek, <a href="https://creativecommons.org/licenses/by/3.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY 3.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Rynsztok.jpg" className="underline underline-offset-2" rel="noopener noreferrer">Wikimedia Commons</a>. Other hazard photos are placeholders from the team.
+            </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-3 font-semibold text-white">
             {NAV.slice(0, 4).map((n) => <a key={n.id} href={`#${n.id}`} className="underline-offset-4 hover:underline">{n.label}</a>)}
