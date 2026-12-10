@@ -11,7 +11,7 @@
 
 create extension if not exists postgis;
 
-drop table if exists payroll, notification, alert, assignment, report_photo, report, app_user, hazard_category, area cascade;
+drop table if exists payroll, notification, alert, assignment, report_photo, report_entry, report, app_user, hazard_category, area cascade;
 drop type if exists user_role, report_status, alert_type, payroll_status cascade;
 
 create type user_role      as enum ('citizen', 'worker', 'admin');
@@ -50,14 +50,37 @@ create table report (
   latitude    double precision not null check (latitude between -90 and 90),
   longitude   double precision not null check (longitude between -180 and 180),
   status      report_status not null default 'pending',
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  -- Duplicate threading: citizen reports merged into this one (see submit_report)
+  report_count    integer  not null default 1 check (report_count >= 1),
+  severity_tier   smallint not null default 1 check (severity_tier between 1 and 3),
+  impact_radius_m integer  not null default 25,
+  -- AI triage (Edge Function triage-report)
+  hazard_domain   text     not null default 'land' check (hazard_domain in ('land', 'water', 'critical')),
+  ai_tier         smallint check (ai_tier between 1 and 3),
+  ai_radius_m     integer  check (ai_radius_m between 25 and 150),
+  ai_summary      text,
+  ai_is_consistent boolean,
+  ai_model        text,
+  ai_at           timestamptz
 );
 create index on report (area_id, status);
 create index on report (user_id);
 
+-- Follow-up citizen reports merged into an existing report (same category, within 50 m).
+create table report_entry (
+  entry_id    uuid primary key default gen_random_uuid(),
+  report_id   uuid not null references report(report_id) on delete cascade,
+  user_id     uuid not null references app_user(user_id),
+  description text not null,
+  created_at  timestamptz not null default now()
+);
+create index on report_entry (report_id);
+
 create table report_photo (
   photo_id    uuid primary key default gen_random_uuid(),
   report_id   uuid not null references report(report_id) on delete cascade,
+  entry_id    uuid references report_entry(entry_id) on delete cascade, -- null = the original report's photo
   image_url   text not null,
   uploaded_at timestamptz not null default now()
 );
@@ -130,6 +153,57 @@ end $$;
 create trigger trg_route_report before insert on report
   for each row execute function route_report();
 
+-- ---------------------------------------------------------------- duplicate threads
+-- Severity tier and impact radius for a thread of n citizen reports.
+-- Keep in step with tierForCount() / radiusForCount() in src/lib/cluster.ts.
+create or replace function cluster_tier(n integer) returns smallint
+language sql immutable as
+$$ select (case when n >= 6 then 3 when n >= 3 then 2 else 1 end)::smallint $$;
+
+create or replace function cluster_radius(n integer) returns integer
+language sql immutable as
+$$ select least(150, 25 + 25 * (n - 1)) $$;
+
+-- Files a citizen report. If an open (pending / assigned / in_progress) report of the same category
+-- exists within 50 m, the new report becomes an entry in that thread and the thread escalates;
+-- otherwise a new report is created. One transaction, so concurrent submissions cannot split a thread.
+create or replace function submit_report(p_category uuid, p_description text, p_lat double precision, p_lng double precision)
+returns table (out_report_id uuid, out_entry_id uuid, out_merged boolean)
+language plpgsql security definer set search_path = public as $$
+declare
+  me         uuid := auth.uid();
+  here       geography := st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography;
+  parent_id  uuid;
+  new_entry  uuid;
+  new_report uuid;
+begin
+  if me is null then raise exception 'Sign in to report a hazard'; end if;
+
+  select r.report_id into parent_id
+  from report r
+  where r.category_id = p_category
+    and r.status in ('pending', 'assigned', 'in_progress')
+    and st_dwithin(st_setsrid(st_makepoint(r.longitude, r.latitude), 4326)::geography, here, 50)
+  order by st_distance(st_setsrid(st_makepoint(r.longitude, r.latitude), 4326)::geography, here)
+  limit 1;
+
+  if parent_id is not null then
+    insert into report_entry (report_id, user_id, description)
+      values (parent_id, me, p_description) returning entry_id into new_entry;
+    update report
+       set report_count    = report_count + 1,
+           severity_tier   = greatest(severity_tier, cluster_tier(report_count + 1)),
+           impact_radius_m = greatest(impact_radius_m, cluster_radius(report_count + 1))
+     where report_id = parent_id;
+    return query select parent_id, new_entry, true;
+    return;
+  end if;
+
+  insert into report (user_id, category_id, description, latitude, longitude)
+    values (me, p_category, p_description, p_lat, p_lng) returning report_id into new_report;
+  return query select new_report, null::uuid, false;
+end $$;
+
 -- ---------------------------------------------------------------- lifecycle
 create or replace function on_assignment_insert() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -180,6 +254,7 @@ alter table hazard_category enable row level security;
 alter table app_user        enable row level security;
 alter table report          enable row level security;
 alter table report_photo    enable row level security;
+alter table report_entry    enable row level security;
 alter table assignment      enable row level security;
 alter table alert           enable row level security;
 alter table notification    enable row level security;
@@ -201,6 +276,7 @@ create policy report_update on report for update to authenticated
   using (app_role() = 'admin'
          or exists (select 1 from assignment a where a.report_id = report.report_id and a.worker_id = auth.uid()));
 
+create policy entry_read    on report_entry for select to authenticated using (true);
 create policy photo_read    on report_photo for select to authenticated using (true);
 create policy photo_insert  on report_photo for insert to authenticated with check (true);
 
@@ -230,4 +306,43 @@ create policy photos_public_read on storage.objects for select using (bucket_id 
 create policy photos_auth_write  on storage.objects for insert to authenticated with check (bucket_id = 'report-photos');
 
 -- Realtime for the live admin map and notifications
-alter publication supabase_realtime add table report, notification;
+alter publication supabase_realtime add table report, report_entry, notification;
+
+-- ---------------------------------------------------------------- viewport loading (migration 002)
+-- Reports inside a map viewport, so the map loads only what it shows.
+-- && against ST_MakeEnvelope is answered by the gist index below. Runs with the caller's rights (RLS applies).
+create index if not exists report_location_gix on report using gist (st_setsrid(st_makepoint(longitude, latitude), 4326));
+
+create or replace function reports_in_viewport(
+  p_west double precision, p_south double precision, p_east double precision, p_north double precision,
+  p_status report_status[] default null, p_area uuid default null
+) returns setof report
+language sql stable security invoker as
+$$
+  select r.* from report r
+  where st_setsrid(st_makepoint(r.longitude, r.latitude), 4326) && st_makeenvelope(p_west, p_south, p_east, p_north, 4326)
+    and (p_status is null or r.status = any(p_status))
+    and (p_area is null or r.area_id = p_area)
+$$;
+grant execute on function reports_in_viewport(double precision, double precision, double precision, double precision, report_status[], uuid) to authenticated, service_role;
+
+
+-- Impact zone of a report as a polygon (meters-accurate buffer). The web app draws the same circle with Turf.js.
+create or replace function impact_zone(p_report_id uuid) returns geometry
+language sql stable security invoker as
+$$
+  select st_buffer(st_setsrid(st_makepoint(r.longitude, r.latitude), 4326)::geography,
+                   least(150, greatest(r.impact_radius_m, coalesce(r.ai_radius_m, 0))))::geometry
+  from report r where r.report_id = p_report_id
+$$;
+grant execute on function impact_zone(uuid) to authenticated, service_role;
+
+-- ---------------------------------------------------------------- table privileges
+-- Newer Supabase projects do not grant these automatically. Row level security above still limits rows.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on all functions in schema public to authenticated, service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant all on tables to service_role;

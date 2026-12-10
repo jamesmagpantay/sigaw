@@ -25,7 +25,7 @@ const db = buildSeed()
 
 console.log('Clearing existing demo data')
 for (const [t, pk] of [['payroll', 'payroll_id'], ['notification', 'notif_id'], ['alert', 'alert_id'], ['assignment', 'assignment_id'],
-  ['report_photo', 'photo_id'], ['report', 'report_id'], ['app_user', 'user_id'], ['hazard_category', 'category_id'], ['area', 'area_id']] as const) {
+  ['report_photo', 'photo_id'], ['report_entry', 'entry_id'], ['report', 'report_id'], ['app_user', 'user_id'], ['hazard_category', 'category_id'], ['area', 'area_id']] as const) {
   must(`clear ${t}`, await sb.from(t).delete().neq(pk, ZERO))
 }
 
@@ -47,6 +47,7 @@ for (const u of db.users) {
 console.log(`  auth users: ${db.users.length} (${created} new)`)
 await insert('app_user', db.users)
 await insert('report', db.reports)
+await insert('report_entry', db.entries)
 await insert('report_photo', db.photos)
 await insert('assignment', db.assignments)
 await insert('alert', db.alerts)

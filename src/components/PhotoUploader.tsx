@@ -2,10 +2,10 @@ import { useRef, useState } from 'react'
 import { ImagePlus, Sparkles, X } from 'lucide-react'
 import { Button } from '@/components/ui'
 
-/** Downscale to keep the offline store small; returns a JPEG data URL. */
-async function toDataUrl(file: File, max = 1024): Promise<string> {
+/** Resize to at most 1080 px wide and compress to ~75% JPEG before upload (mobile-data friendly); returns a data URL. */
+async function toDataUrl(file: File, maxWidth = 1080): Promise<string> {
   const bmp = await createImageBitmap(file)
-  const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
+  const k = Math.min(1, maxWidth / bmp.width)
   const c = document.createElement('canvas')
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
   c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)

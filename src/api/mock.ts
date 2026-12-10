@@ -1,7 +1,10 @@
-import type { Alert, Assignment, Notification, Payroll, Report, ReportPhoto } from '@/types'
+import type { Alert, Assignment, Notification, Payroll, Report, ReportEntry, ReportPhoto } from '@/types'
 import type { Api, ReportView } from '@/api/types'
 import { useMockDb } from '@/store/mockDb'
 import { routeToArea } from '@/data/areas'
+import { haversineMeters, MERGE_RADIUS_M, mainPhotosFirst, maxTier, radiusForCount, tierForCount } from '@/lib/cluster'
+import { CATEGORIES } from '@/data/categories'
+import { DEMO_TRIAGE, fallbackTriage } from '@/lib/triage'
 import { periodStart } from '@/lib/payPeriod'
 
 const delay = <T,>(v: T, ms = 140) => new Promise<T>((r) => setTimeout(() => r(v), ms))
@@ -12,15 +15,18 @@ const newId = () => `${Date.now().toString(16)}-${(counter++).toString(16)}-4000
 const areaOf = (id: string | null) => db().areas.find((a) => a.area_id === id) ?? null
 
 function view(r: Report): ReportView {
-  const { users, photos, assignments } = db()
+  const { users, photos, assignments, entries } = db()
   const asg = assignments.filter((a) => a.report_id === r.report_id).sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
   const area = areaOf(r.area_id)
+  const own = photos.filter((p) => p.report_id === r.report_id).sort(mainPhotosFirst)
   return {
     ...r,
     category: db().categories.find((c) => c.category_id === r.category_id)!,
     area,
     reporter: users.find((u) => u.user_id === r.user_id)!,
-    photos: photos.filter((p) => p.report_id === r.report_id),
+    photos: own,
+    entries: entries.filter((e) => e.report_id === r.report_id).sort((a, b) => a.created_at.localeCompare(b.created_at))
+      .map((e) => ({ ...e, reporter: users.find((u) => u.user_id === e.user_id)!, photos: own.filter((p) => p.entry_id === e.entry_id) })),
     assignment: asg ? { ...asg, worker: users.find((u) => u.user_id === asg.worker_id)! } : null,
   }
 }
@@ -45,13 +51,23 @@ export const mockApi: Api = {
   },
 
   listReports: async (f = {}) => {
-    const { reports, assignments } = db()
+    const { reports, assignments, entries } = db()
     const mine = f.worker_id
       ? new Set(assignments.filter((a) => a.worker_id === f.worker_id).map((a) => a.report_id))
       : null
+    // A citizen's list also holds threads they joined with a merged follow-up.
+    const joined = f.user_id ? new Set(entries.filter((e) => e.user_id === f.user_id).map((e) => e.report_id)) : null
     const rows = reports
       .filter((r) => (!f.status || r.status === f.status) && (!f.area_id || r.area_id === f.area_id)
-        && (!f.user_id || r.user_id === f.user_id) && (!mine || mine.has(r.report_id)))
+        && (!f.user_id || r.user_id === f.user_id || !!joined?.has(r.report_id)) && (!mine || mine.has(r.report_id)))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map(view)
+    return delay(rows)
+  },
+  listReportsInViewport: async ({ bbox: [west, south, east, north], status, areaId }) => {
+    const rows = db().reports
+      .filter((r) => r.longitude >= west && r.longitude <= east && r.latitude >= south && r.latitude <= north
+        && (!status?.length || status.includes(r.status)) && (!areaId || r.area_id === areaId))
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .map(view)
     return delay(rows)
@@ -62,17 +78,48 @@ export const mockApi: Api = {
   },
 
   createReport: async (input) => {
+    const now = new Date().toISOString()
+    // Same category, still open, within 50 m: join that thread instead of adding a duplicate pin.
+    const parent = db().reports
+      .filter((r) => r.category_id === input.category_id && r.status !== 'resolved')
+      .map((r) => ({ r, d: haversineMeters(r.latitude, r.longitude, input.latitude, input.longitude) }))
+      .filter((x) => x.d <= MERGE_RADIUS_M)
+      .sort((x, y) => x.d - y.d)[0]?.r
+
+    if (parent) {
+      const entry: ReportEntry = { entry_id: newId(), report_id: parent.report_id, user_id: input.user_id, description: input.description, created_at: now }
+      const photos: ReportPhoto[] = input.photos.map((image_url) => ({
+        photo_id: newId(), report_id: parent.report_id, entry_id: entry.entry_id, image_url, uploaded_at: now,
+      }))
+      const count = parent.report_count + 1
+      const updated: Report = {
+        ...parent, report_count: count,
+        severity_tier: maxTier(parent.severity_tier, tierForCount(count)),
+        impact_radius_m: Math.max(parent.impact_radius_m, radiusForCount(count)),
+      }
+      commit((d) => ({
+        reports: d.reports.map((r) => (r.report_id === parent.report_id ? updated : r)),
+        entries: [...d.entries, entry], photos: [...d.photos, ...photos],
+      }))
+      return delay({ report: view(updated), merged: true }, 400)
+    }
+
+    const slug = CATEGORIES.find((c) => c.category_id === input.category_id)?.slug ?? ''
+    const t = fallbackTriage(slug, input.description)
     const report: Report = {
       report_id: newId(), user_id: input.user_id, category_id: input.category_id,
       area_id: routeToArea(input.latitude, input.longitude),
       description: input.description, latitude: input.latitude, longitude: input.longitude,
-      status: 'pending', created_at: new Date().toISOString(),
+      status: 'pending', created_at: now,
+      report_count: 1, severity_tier: 1, impact_radius_m: radiusForCount(1),
+      hazard_domain: t.hazard_domain, ai_tier: t.severity_tier, ai_radius_m: t.impact_radius_meters,
+      ai_summary: t.ai_summary, ai_is_consistent: t.is_consistent, ai_model: DEMO_TRIAGE,
     }
     const photos: ReportPhoto[] = input.photos.map((image_url) => ({
-      photo_id: newId(), report_id: report.report_id, image_url, uploaded_at: report.created_at,
+      photo_id: newId(), report_id: report.report_id, entry_id: null, image_url, uploaded_at: now,
     }))
     commit((d) => ({ reports: [report, ...d.reports], photos: [...d.photos, ...photos] }))
-    return delay(view(report), 400)
+    return delay({ report: view(report), merged: false }, 400)
   },
 
   assignWorker: async (report_id, worker_id) => {

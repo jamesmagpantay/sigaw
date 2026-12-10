@@ -1,8 +1,9 @@
-import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportPhoto } from '@/types'
+import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto } from '@/types'
 import type { Api, ReportView } from '@/api/types'
 import { supabase } from '@/lib/supabase'
 import { useDataVersion } from '@/store/dataVersion'
 import { periodStart } from '@/lib/payPeriod'
+import { mainPhotosFirst } from '@/lib/cluster'
 
 const sb = () => { if (!supabase) throw new Error('Supabase is not configured'); return supabase }
 const ok = <T,>({ data, error }: { data: T; error: { message: string } | null }): T => { if (error) throw new Error(error.message); return data }
@@ -17,19 +18,22 @@ const loadRefs = () => (refs ??= Promise.all([
 ]).then(([areas, categories, users]) => ({ areas: areas as Area[], categories: categories as HazardCategory[], users: users as AppUser[] }))
   .catch((e) => { refs = null; throw e }))
 
-type Row = Report & { report_photo: ReportPhoto[]; assignment: Assignment[] }
-const SELECT = '*, report_photo(*), assignment(*)'
+type Row = Report & { report_photo: ReportPhoto[]; assignment: Assignment[]; report_entry: ReportEntry[] }
+const SELECT = '*, report_photo(*), assignment(*), report_entry(*)'
 
 async function toView(rows: Row[]): Promise<ReportView[]> {
   const { areas, categories, users } = await loadRefs()
-  return rows.map(({ report_photo, assignment, ...r }) => {
+  return rows.map(({ report_photo, assignment, report_entry, ...r }) => {
+    const photos = [...report_photo].sort(mainPhotosFirst)
     const latest = [...assignment].sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
     return {
       ...r,
       category: categories.find((c) => c.category_id === r.category_id)!,
       area: areas.find((a) => a.area_id === r.area_id) ?? null,
       reporter: users.find((u) => u.user_id === r.user_id)!,
-      photos: report_photo,
+      photos,
+      entries: [...report_entry].sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .map((e) => ({ ...e, reporter: users.find((u) => u.user_id === e.user_id)!, photos: photos.filter((p) => p.entry_id === e.entry_id) })),
       assignment: latest ? { ...latest, worker: users.find((u) => u.user_id === latest.worker_id)! } : null,
     }
   })
@@ -74,9 +78,20 @@ export const supabaseApi: Api = {
     let q = sb().from('report').select(f.worker_id ? `${SELECT}, mine:assignment!inner(worker_id)` : SELECT)
     if (f.status) q = q.eq('status', f.status)
     if (f.area_id) q = q.eq('area_id', f.area_id)
-    if (f.user_id) q = q.eq('user_id', f.user_id)
+    if (f.user_id) {
+      // Their own reports plus threads they joined with a merged follow-up.
+      const joined = (ok(await sb().from('report_entry').select('report_id').eq('user_id', f.user_id)) as { report_id: string }[]).map((e) => e.report_id)
+      q = joined.length ? q.or(`user_id.eq.${f.user_id},report_id.in.(${joined.join(',')})`) : q.eq('user_id', f.user_id)
+    }
     if (f.worker_id) q = q.eq('mine.worker_id', f.worker_id)
     const rows = ok(await q.order('created_at', { ascending: false })) as unknown as Row[]
+    return toView(rows)
+  },
+  async listReportsInViewport({ bbox: [west, south, east, north], status, areaId }) {
+    // reports_in_viewport() uses the PostGIS && operator with ST_MakeEnvelope, so only visible rows leave the database.
+    const rows = ok(await sb().rpc('reports_in_viewport', {
+      p_west: west, p_south: south, p_east: east, p_north: north, p_status: status?.length ? status : null, p_area: areaId ?? null,
+    }).select(SELECT).order('created_at', { ascending: false })) as unknown as Row[]
     return toView(rows)
   },
   async getReport(id) {
@@ -85,16 +100,25 @@ export const supabaseApi: Api = {
   },
 
   async createReport(input) {
-    const report_id = crypto.randomUUID()
-    ok(await sb().from('report').insert({
-      report_id, user_id: input.user_id, category_id: input.category_id, description: input.description,
-      latitude: input.latitude, longitude: input.longitude,
-    }))
-    const urls = await Promise.all(input.photos.map((p, i) => (p.startsWith('data:') ? upload(p, `${report_id}/${i}`) : Promise.resolve(p))))
-    ok(await sb().from('report_photo').insert(urls.map((image_url) => ({ report_id, image_url }))))
-    const view = await this.getReport(report_id)
+    // submit_report() runs in one transaction: it merges into an open same-category report within 50 m
+    // (PostGIS ST_DWithin), or creates a new report.
+    const rows = ok(await sb().rpc('submit_report', {
+      p_category: input.category_id, p_description: input.description, p_lat: input.latitude, p_lng: input.longitude,
+    })) as { out_report_id: string; out_entry_id: string | null; out_merged: boolean }[]
+    const row = rows?.[0]
+    if (!row) throw new Error('The report could not be saved.')
+    const report_id = row.out_report_id
+    const entry_id = row.out_entry_id
+    const tag = entry_id ?? 'main'
+    const urls = await Promise.all(input.photos.map((p, i) => (p.startsWith('data:') ? upload(p, `${report_id}/${tag}-${i}`) : Promise.resolve(p))))
+    if (urls.length) ok(await sb().from('report_photo').insert(urls.map((image_url) => ({ report_id, entry_id, image_url }))))
+    const report = await this.getReport(report_id)
     bump()
-    return view!
+    // AI triage runs on the server (Edge Function holds the OpenRouter key) and never blocks the citizen.
+    if (!row.out_merged) {
+      void sb().functions.invoke('triage-report', { body: { report_id } }).then(() => bump(), () => { /* the report stays untriaged */ })
+    }
+    return { report: report!, merged: row.out_merged }
   },
 
   async assignWorker(report_id, worker_id) {

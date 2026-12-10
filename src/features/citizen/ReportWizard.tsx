@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, CircleCheck, Crosshair, MapPin, TriangleAlert, X } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
-import type { ReportView } from '@/api'
+import type { SubmitResult } from '@/api/types'
 import { useSession } from '@/store/session'
 import { PhotoUploader } from '@/components/PhotoUploader'
 import type { LatLng, ReportMapContext } from './reportContext'
@@ -85,7 +85,7 @@ export default function ReportWizard() {
   const { pin: pos, setPin: setPos, setPicking, focusOn } = useOutletContext<ReportMapContext>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<ReportView | null>(null)
+  const [done, setDone] = useState<SubmitResult | null>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
 
   // Move focus into the popup when it opens.
@@ -108,19 +108,26 @@ export default function ReportWizard() {
   }
 
   if (done) {
+    const { report, merged } = done
     return (
-      <Popup title="Report sent" titleRef={titleRef}>
+      <Popup title={merged ? 'Added to an existing report' : 'Report sent'} titleRef={titleRef}>
         <div className="text-center">
           <CircleCheck className="mx-auto size-11 text-st-resolved" strokeWidth={1.5} aria-hidden="true" />
-          <p className="mx-auto mt-3 max-w-md text-ink-2">
-            It was routed to <strong className="text-ink">{done.area?.lgu_name}</strong> for <strong className="text-ink">{done.area?.area_name}</strong>. A worker will be assigned and you will be notified.
-          </p>
+          {merged ? (
+            <p className="mx-auto mt-3 max-w-md text-ink-2">
+              This hazard was already reported within 50 meters, so your photo and note were added to that report instead of creating a duplicate pin. It now has <strong className="text-ink">{report.report_count} reports</strong>, which raises its priority.
+            </p>
+          ) : (
+            <p className="mx-auto mt-3 max-w-md text-ink-2">
+              It was routed to <strong className="text-ink">{report.area?.lgu_name}</strong> for <strong className="text-ink">{report.area?.area_name}</strong>. A worker will be assigned and you will be notified.
+            </p>
+          )}
           <div className="mt-4 rounded-lg border border-line bg-ground p-4 text-left">
-            <div className="flex items-center justify-between gap-3"><p className="font-semibold">{done.category.name}</p><StatusBadge status={done.status} /></div>
-            <p className="mt-1 text-ink-2">{done.description}</p>
+            <div className="flex items-center justify-between gap-3"><p className="font-semibold">{report.category.name}</p><StatusBadge status={report.status} /></div>
+            <p className="mt-1 text-ink-2">{report.description}</p>
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <ButtonLink to={`/citizen/reports/${done.report_id}`}>Track this report</ButtonLink>
+            <ButtonLink to={`/citizen/reports/${report.report_id}`}>Track this report</ButtonLink>
             <ButtonLink to="/citizen" variant="quiet">Back to map</ButtonLink>
           </div>
         </div>

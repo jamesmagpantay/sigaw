@@ -1,15 +1,29 @@
 import type {
-  Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportPhoto, ReportStatus,
+  Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto, ReportStatus,
 } from '@/types'
+
+/** A follow-up report in a thread, with its author and photos. */
+export interface ThreadEntry extends ReportEntry { reporter: AppUser; photos: ReportPhoto[] }
 
 /** A report joined with everything a screen needs. */
 export interface ReportView extends Report {
   category: HazardCategory
   area: Area | null
   reporter: AppUser
+  /** Every photo on the thread, the original report's first. */
   photos: ReportPhoto[]
+  /** Follow-up reports merged into this thread, oldest first. */
+  entries: ThreadEntry[]
   /** Latest assignment, if any. */
   assignment: (Assignment & { worker: AppUser }) | null
+}
+
+/** Reports inside a map viewport. `bbox` is [west, south, east, north] in degrees. */
+export interface ViewportQuery {
+  bbox: [number, number, number, number]
+  zoom: number
+  status?: ReportStatus[]
+  areaId?: string
 }
 
 export interface NewReport {
@@ -20,6 +34,9 @@ export interface NewReport {
   longitude: number
   photos: string[]
 }
+
+/** `merged` is true when the report joined an existing open report within 50 m instead of creating a new pin. */
+export interface SubmitResult { report: ReportView; merged: boolean }
 
 export interface NewAlert {
   area_id: string
@@ -39,8 +56,11 @@ export interface Api {
   deleteCategory(category_id: string): Promise<void>
   updateArea(area_id: string, patch: { area_name: string; lgu_name: string }): Promise<void>
   listReports(filter?: { status?: ReportStatus; area_id?: string; user_id?: string; worker_id?: string }): Promise<ReportView[]>
+  /** Only the reports inside the map's visible bounds (lazy loading for the map screens). */
+  listReportsInViewport(query: ViewportQuery): Promise<ReportView[]>
   getReport(id: string): Promise<ReportView | null>
-  createReport(input: NewReport): Promise<ReportView>
+  /** Merges into an open report of the same category within 50 m, otherwise creates a new one. */
+  createReport(input: NewReport): Promise<SubmitResult>
   assignWorker(report_id: string, worker_id: string): Promise<void>
   startWork(report_id: string): Promise<void>
   resolveReport(report_id: string, action_taken: string, proof_photo_url: string): Promise<void>

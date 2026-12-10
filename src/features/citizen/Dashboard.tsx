@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { formatDistanceToNow } from 'date-fns'
 import { ChevronUp, FilePlus2, X } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
 import { AwarenessMap, type LatLng } from '@/components/AwarenessMap'
+import type { ReportView } from '@/api'
 import { ReportRow } from '@/components/ReportRow'
 import { StatusBadge } from '@/components/StatusBadge'
 import { ButtonLink } from '@/components/ui'
-import { EmptyState, ErrorState, ListSkeleton, Skeleton } from '@/components/states'
+import { EmptyState, ErrorState, ListSkeleton } from '@/components/states'
 import { cn } from '@/lib/cn'
 import { ALERT_STYLE } from '@/lib/alerts'
 import type { ReportMapContext } from './reportContext'
@@ -48,11 +49,10 @@ function Toast({ duration, ready = true, children }: { duration: number; ready?:
 export default function CitizenDashboard() {
   const user = useSession((s) => s.user)!
   const mine = useQuery(() => api.listReports({ user_id: user.user_id }), [user.user_id])
-  const nearby = useQuery(() => api.listReports({ area_id: user.area_id ?? undefined }), [user.area_id])
   const alerts = useQuery(() => api.listAlerts(user.area_id), [user.area_id])
   const areas = useQuery(() => api.listAreas())
   const area = areas.data?.find((a) => a.area_id === user.area_id)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<ReportView | null>(null)
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false) // mobile bottom sheet
   const [pin, setPin] = useState<LatLng | null>(null) // draft pin for the report popup
@@ -66,28 +66,14 @@ export default function CitizenDashboard() {
   const alert = alerts.data?.[0]
   const AlertIcon = alert ? ALERT_STYLE[alert.alert_type].icon : null
 
-  // Neighbors' reports in the citizen's area plus their own.
-  const mapReports = useMemo(() => {
-    const byId = new Map<string, NonNullable<typeof nearby.data>[number]>()
-    for (const r of [...(nearby.data ?? []), ...(mine.data ?? [])]) byId.set(r.report_id, r)
-    return [...byId.values()]
-  }, [nearby.data, mine.data])
-  const selected = mapReports.find((r) => r.report_id === selectedId)
-
-  function select(id: string | null) {
-    setSelectedId(id)
-    if (id) setSheetOpen(false) // keep the pin card clear of the sheet on mobile
+  function select(r: ReportView | null) {
+    setSelected(r)
+    if (r) setSheetOpen(false) // keep the pin card clear of the sheet on mobile
   }
 
   return (
     <div className="awareness-map absolute inset-0 [--map-inset-bottom:9rem] lg:[--map-inset-bottom:0px] lg:[--map-inset-right:25rem]">
-      {nearby.error ? (
-        <div className="absolute inset-0 grid place-items-center bg-sunken p-6"><ErrorState message={nearby.error} onRetry={nearby.reload} /></div>
-      ) : !nearby.data ? (
-        <Skeleton className="absolute inset-0 rounded-none" />
-      ) : (
-        <AwarenessMap reports={mapReports} selectedId={selectedId} highlightId={hoverId} onSelect={select} picking={picking} pin={pin} onPin={setPin} focus={focus} className="absolute inset-0 rounded-none border-0" />
-      )}
+      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} highlightId={hoverId} onSelect={select} picking={picking} pin={pin} onPin={setPin} focus={focus} className="absolute inset-0 rounded-none border-0" />
 
       {/* Top-left notifications: they fade away on their own (hover to pause, X to dismiss) */}
       <div className={cn('absolute left-3 top-3 z-10 flex w-[calc(100%-8.5rem)] max-w-xs flex-col gap-3 lg:left-4 lg:top-4 lg:w-80', reporting && 'hidden')}>
@@ -117,7 +103,7 @@ export default function CitizenDashboard() {
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <p className="font-semibold">{selected.category.name}</p>
-              <button onClick={() => setSelectedId(null)} aria-label="Close report card" className="-m-1 grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sunken"><X className="size-4" aria-hidden="true" /></button>
+              <button onClick={() => setSelected(null)} aria-label="Close report card" className="-m-1 grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sunken"><X className="size-4" aria-hidden="true" /></button>
             </div>
             <StatusBadge status={selected.status} className="mt-1" />
             <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{selected.description}</p>
