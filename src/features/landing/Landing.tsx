@@ -117,7 +117,7 @@ function Hero({ reportHref }: { reportHref: string }) {
       >
         <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-0 z-30">
           <div
-            className="pointer-events-auto absolute inset-x-4 bottom-4 w-auto bg-brand-800 p-5 text-brand-50 md:inset-x-auto md:bottom-8 md:left-[min(calc(var(--split)+1.5rem),calc(100%-18.5rem))] md:w-[17.5rem]"
+            className="pointer-events-auto absolute inset-x-4 bottom-24 w-auto bg-brand-800 p-5 text-brand-50 md:inset-x-auto md:bottom-8 md:left-[min(calc(var(--split)+1.5rem),calc(100%-37rem))] md:w-[17.5rem]"
           >
             <div className="flex gap-1.5" role="group" aria-label="Walk through one report">
               {Array.from({ length: STAGES }, (_, i) => (
@@ -140,11 +140,11 @@ function Hero({ reportHref }: { reportHref: string }) {
               )}
             </div>
 
-            <Link to={reportHref} className="group mt-5 inline-flex h-11 items-center gap-2 rounded-md bg-signal px-5 text-base font-bold text-ink transition-colors hover:bg-signal-hover">
-              Report a hazard
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </Link>
           </div>
+          <Link to={reportHref} className="group pointer-events-auto absolute inset-x-4 bottom-4 inline-flex h-14 items-center justify-center gap-3 rounded-md bg-signal px-8 text-lg font-bold text-ink shadow-pop ring-1 ring-brand-800/30 transition-colors hover:bg-signal-hover md:inset-x-auto md:bottom-8 md:right-6 md:h-16 md:px-10 md:text-xl">
+            Report a hazard
+            <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 md:size-6" aria-hidden="true" />
+          </Link>
         </main>
       </Compare>
     </header>
