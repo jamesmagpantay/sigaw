@@ -9,14 +9,13 @@ import { StatusBadge } from '@/components/StatusBadge'
 import type { ReportStatus } from '@/types'
 import { Compare } from './Compare'
 import { HeroStage } from './HeroMap'
-import { Accountability, Alerts, DemoStrip, ForLgus, Gap, InterestForm } from './Sections'
+import { Accountability, Alerts, DemoStrip, ForLgus, Gap } from './Sections'
 
 const NAV = [
   { id: 'how', label: 'How it works' },
-  { id: 'alerts', label: 'Alerts' },
+  { id: 'try', label: 'Try the map' },
   { id: 'lgu', label: 'For LGUs' },
   { id: 'demo', label: 'Demo' },
-  { id: 'contact', label: 'Get started' },
 ]
 const NAV_IDS = NAV.map((n) => n.id)
 
@@ -99,13 +98,6 @@ function Hero({ reportHref }: { reportHref: string }) {
   const stage = Math.min(STAGES - 1, Math.floor(progress * STAGES))
   const step = stage > 0 ? STEPS[stage - 1] : null
 
-  function jump(i: number) {
-    const el = wrap.current
-    if (!el) return
-    const travel = el.offsetHeight - (el.firstElementChild as HTMLElement).offsetHeight
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + ((i + 0.5) / STAGES) * travel, behavior: 'smooth' })
-  }
-
   return (
     <header ref={wrap} id="hero" className="relative mt-16 h-[calc(100svh+300svh)]">
       <span id="how" aria-hidden="true" className="absolute left-0 top-[16%] -mt-16" />
@@ -116,35 +108,26 @@ function Hero({ reportHref }: { reportHref: string }) {
         className="sticky top-16 h-[calc(100svh-4rem)] min-h-[34rem]"
       >
         <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-0 z-30">
-          <div
-            className="pointer-events-auto absolute inset-x-4 bottom-24 w-auto bg-brand-800 p-5 text-brand-50 md:inset-x-auto md:bottom-8 md:left-[min(calc(var(--split)+1.5rem),calc(100%-37rem))] md:w-[17.5rem]"
-          >
-            <div className="flex gap-1.5" role="group" aria-label="Walk through one report">
-              {Array.from({ length: STAGES }, (_, i) => (
-                <button key={i} type="button" onClick={() => jump(i)} aria-label={i === 0 ? 'Overview' : `Step ${i}: ${STEPS[i - 1].title}`} aria-current={i === stage ? 'step' : undefined}
-                  className="group -my-2 h-6 flex-1">
-                  <span className={cn('block h-1 rounded-full transition-colors', i <= stage ? 'bg-signal' : 'bg-white/25 group-hover:bg-white/45')} />
-                </button>
-              ))}
+          {step && (
+            <div
+              key={stage} aria-live="polite"
+              className="pointer-events-auto absolute inset-x-4 bottom-[11.5rem] bg-brand-800 p-5 text-brand-50 md:inset-x-auto md:bottom-36 md:left-[min(calc(var(--split)+1.5rem),calc(100%-19rem))] md:w-[17.5rem] motion-safe:animate-[fade-in_0.35s_ease-out]"
+            >
+              <StatusBadge status={step.status} />
+              <h2 className="mt-2.5 text-xl font-bold leading-tight text-white">{step.title}</h2>
+              <p className="mt-1 text-sm leading-snug text-brand-100">{step.body}</p>
             </div>
+          )}
 
-            <div key={stage} className="mt-4 motion-safe:animate-[fade-in_0.35s_ease-out]" aria-live="polite">
-              {step ? (
-                <>
-                  <StatusBadge status={step.status} />
-                  <h2 className="mt-2.5 text-xl font-bold leading-tight text-white">{step.title}</h2>
-                  <p className="mt-1 text-sm leading-snug text-brand-100">{step.body}</p>
-                </>
-              ) : (
-                <h1 className="text-balance text-2xl font-bold leading-[1.12] text-white">Report a hazard and see the proof it was fixed</h1>
-              )}
+          <div className="pointer-events-auto absolute inset-x-0 bottom-0 bg-brand-800 text-white">
+            <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-5 md:flex-row md:items-center md:justify-between md:gap-8 md:py-6">
+              <h1 className="max-w-[24ch] text-balance text-xl font-bold leading-tight md:text-3xl">Report a hazard and see the proof it was fixed</h1>
+              <Link to={reportHref} className="group inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded-md bg-signal px-8 text-lg font-bold text-ink transition-colors hover:bg-signal-hover md:h-16 md:px-10 md:text-xl">
+                Report a hazard
+                <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 md:size-6" aria-hidden="true" />
+              </Link>
             </div>
-
           </div>
-          <Link to={reportHref} className="group pointer-events-auto absolute inset-x-4 bottom-4 inline-flex h-14 items-center justify-center gap-3 rounded-md bg-signal px-8 text-lg font-bold text-ink shadow-pop ring-1 ring-brand-800/30 transition-colors hover:bg-signal-hover md:inset-x-auto md:bottom-8 md:right-6 md:h-16 md:px-10 md:text-xl">
-            Report a hazard
-            <ArrowRight className="size-5 transition-transform group-hover:translate-x-1 md:size-6" aria-hidden="true" />
-          </Link>
         </main>
       </Compare>
     </header>
@@ -192,20 +175,17 @@ export default function Landing() {
       <ForLgus />
       <DemoStrip />
 
-      <section id="contact" className="scroll-mt-16 bg-sunken/70 py-24 md:py-32">
-        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-start gap-14 px-5 md:grid-cols-2 md:gap-20">
-          <div>
-            <h2 className="max-w-[14ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">Report a hazard on your street</h2>
-            <p className="mt-6 max-w-[44ch] text-lg text-ink-2">It takes a photo and a pin. The crew for your area receives it, and you see each status change until it is resolved.</p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link to={reportHref} className="group inline-flex h-12 items-center gap-2 rounded-md bg-brand-600 px-6 text-base font-semibold text-white transition-colors hover:bg-brand-700">
-                Report a hazard
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-              <a href="#demo" className="font-semibold text-brand-700 underline underline-offset-4">Try the demo first</a>
-            </div>
+      <section id="start" className="scroll-mt-16 bg-sunken/70 py-24 md:py-32">
+        <div className="mx-auto max-w-6xl px-5">
+          <h2 className="max-w-[18ch] text-balance text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.02] tracking-[-0.02em]">Report a hazard on your street</h2>
+          <p className="mt-6 max-w-[48ch] text-lg leading-relaxed text-ink-2">It takes a photo and a pin. The crew for your area receives it, and you see each status change until it is resolved.</p>
+          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <Link to={reportHref} className="group inline-flex h-16 items-center gap-3 rounded-md bg-brand-600 px-10 text-xl font-bold text-white transition-colors hover:bg-brand-700">
+              Report a hazard
+              <ArrowRight className="size-6 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+            </Link>
+            <a href="#demo" className="font-semibold text-brand-700 underline underline-offset-4">Try the demo first</a>
           </div>
-          <InterestForm />
         </div>
       </section>
 
@@ -215,11 +195,11 @@ export default function Landing() {
             <Logo tone="light" />
             <p className="max-w-[62ch]">System for Incident Geotagging, Alerting and Watch. Sigaw means shout. Group 4 built this as a demo: reports and people are sample data, and SMS, email and payments are simulated.</p>
             <p className="max-w-[62ch] text-brand-100/80">
-              Photos, cropped and resized: <a href="https://commons.wikimedia.org/wiki/File:Quiapo,_Manila_Floods_Habagat-Carina_2024-1.jpg" className="underline underline-offset-2" rel="noopener noreferrer">flooded Quiapo street</a> by Michael Peronce, and <a href="https://commons.wikimedia.org/wiki/File:Old_Sta._Mesa_St.,_Santa_Mesa,_Manila,_Jul_2026_(2).jpg" className="underline underline-offset-2" rel="noopener noreferrer">Old Sta. Mesa Street</a> by Ralff Nestor Nacor, both <a href="https://creativecommons.org/licenses/by-sa/4.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY-SA 4.0</a> via Wikimedia Commons. Drain proof photo: &ldquo;Rynsztok&rdquo; by Panek, <a href="https://creativecommons.org/licenses/by/3.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY 3.0</a>, via <a href="https://commons.wikimedia.org/wiki/File:Rynsztok.jpg" className="underline underline-offset-2" rel="noopener noreferrer">Wikimedia Commons</a>. Other hazard photos are placeholders from the team.
+              Photos, cropped and resized: <a href="https://commons.wikimedia.org/wiki/File:Quiapo,_Manila_Floods_Habagat-Carina_2024-1.jpg" className="underline underline-offset-2" rel="noopener noreferrer">flooded Quiapo street</a> by Michael Peronce, and <a href="https://commons.wikimedia.org/wiki/File:Old_Sta._Mesa_St.,_Santa_Mesa,_Manila,_Jul_2026_(2).jpg" className="underline underline-offset-2" rel="noopener noreferrer">Old Sta. Mesa Street</a> by Ralff Nestor Nacor, both <a href="https://creativecommons.org/licenses/by-sa/4.0" className="underline underline-offset-2" rel="noopener noreferrer">CC BY-SA 4.0</a> via Wikimedia Commons. Other hazard photos are placeholders from the team.
             </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-3 font-semibold text-white">
-            {NAV.slice(0, 4).map((n) => <a key={n.id} href={`#${n.id}`} className="underline-offset-4 hover:underline">{n.label}</a>)}
+            {NAV.map((n) => <a key={n.id} href={`#${n.id}`} className="underline-offset-4 hover:underline">{n.label}</a>)}
             <Link to="/login" className="underline-offset-4 hover:underline">Sign in</Link>
             <button type="button" onClick={() => window.scrollTo({ top: 0 })} className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 transition-colors hover:bg-white/10">
               <ArrowUp className="size-4" aria-hidden="true" />Back to top

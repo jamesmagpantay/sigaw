@@ -1,4 +1,4 @@
-import { Check, MapPin } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import { StatusBadge } from '@/components/StatusBadge'
 import { cn } from '@/lib/cn'
 import type { ReportStatus } from '@/types'
@@ -34,18 +34,13 @@ export function Duotone({
   )
 }
 
-/** Sample proof photo: a cleared street drain (Panek, CC BY 3.0, via Wikimedia Commons). In the app this is the worker's own photo. */
-export function ProofArt({ className }: { className?: string }) {
-  return <img src="/landing/proof-after.jpg" alt="A street drain with a clear grate" width="960" height="720" loading="lazy" decoding="async" className={cn('object-cover', className)} />
-}
-
-export type PhoneView = 'idle' | 'report' | 'sent' | 'worker' | 'resolved'
+export type PhoneView = 'idle' | 'report'
 
 export function Phone({
-  view, status = 'pending', area = 'Old Sta. Mesa', coords = '14.5987° N, 121.0102° E', category = 'Clogged drainage',
+  view, area = 'Old Sta. Mesa', coords = '14.5987° N, 121.0102° E', category = 'Clogged drainage',
   categories, onCategory, className,
 }: {
-  view: PhoneView; status?: ReportStatus; area?: string; coords?: string; category?: string
+  view: PhoneView; area?: string; coords?: string; category?: string
   categories?: string[]; onCategory?: (c: string) => void; className?: string
 }) {
   return (
@@ -76,42 +71,6 @@ export function Phone({
               </div>
               <p className="mt-3 text-xs text-ink-2">Routed to the crew for <b className="text-ink">{area}</b></p>
               <span className="mt-3 flex h-10 items-center justify-center rounded-md bg-signal text-sm font-semibold text-ink">Send report</span>
-            </div>
-          )}
-          {view === 'sent' && (
-            <div>
-              <span className="grid size-10 place-items-center rounded-full bg-st-resolved-bg text-st-resolved"><Check className="size-5" aria-hidden="true" /></span>
-              <p className="mt-3 font-display text-lg font-semibold leading-tight">Sent to the {area} crew</p>
-              <p className="mt-1 text-xs text-ink-2">You will be notified when a worker is assigned and when it is fixed.</p>
-              <div className="mt-4 rounded-lg border border-line bg-surface p-3">
-                <p className="text-sm font-semibold">{category}</p>
-                <p className="tnum mt-0.5 text-xs text-ink-3">{coords}</p>
-                <StatusBadge status="pending" className="mt-2" />
-              </div>
-            </div>
-          )}
-          {view === 'worker' && (
-            <div>
-              <p className="font-display text-base font-semibold">Your queue</p>
-              <div className="mt-2.5 rounded-lg border border-line bg-surface p-3">
-                <Duotone src="/hazards/drainage-1.jpg" alt="" className="aspect-[16/9] rounded-md" />
-                <p className="mt-2 text-sm font-semibold">{category}</p>
-                <p className="text-xs text-ink-3">{area}</p>
-                <StatusBadge status={status} className="mt-2" />
-                <span className="mt-3 flex h-9 items-center justify-center rounded-md bg-brand-600 text-sm font-semibold text-white">
-                  {status === 'in_progress' ? 'Upload proof' : 'Start work'}
-                </span>
-              </div>
-              <div className="mt-2 rounded-lg border border-dashed border-line-strong p-3 text-xs text-ink-3">Next: Flooding, Aurora and Teresa</div>
-            </div>
-          )}
-          {view === 'resolved' && (
-            <div>
-              <p className="text-xs font-semibold text-st-resolved">Your report is resolved</p>
-              <p className="mt-1 font-display text-lg font-semibold leading-tight">{category} cleared</p>
-              <ProofArt className="mt-3 aspect-[4/3] w-full rounded-lg" />
-              <p className="mt-2 text-xs text-ink-2">The proof photo and time are on the record. Sample photo.</p>
-              <StatusBadge status="resolved" className="mt-2" />
             </div>
           )}
         </div>

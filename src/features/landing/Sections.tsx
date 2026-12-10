@@ -6,7 +6,7 @@ import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { fieldClass } from '@/components/ui'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
-import { Duotone, ProofArt, Rings } from './Parts'
+import { Duotone, Rings } from './Parts'
 
 /* ---------- The gap ---------- */
 
@@ -94,24 +94,6 @@ export function Alerts() {
 
 /* ---------- Accountability ---------- */
 
-function ProofSlider() {
-  const [v, setV] = useState(38)
-  return (
-    <div className="relative isolate aspect-[4/3] select-none overflow-hidden rounded-xl bg-brand-800 shadow-pop focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600">
-      <ProofArt className="absolute inset-0 size-full" />
-      <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - v}% 0 0)` }}>
-        <img src="/hazards/drainage-1.jpg" alt="" width="640" height="480" className="size-full object-cover" />
-      </div>
-      <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-semibold text-white">Reported</span>
-      <span className="absolute right-3 top-3 rounded-full bg-st-resolved px-2.5 py-1 text-xs font-semibold text-white">Proof</span>
-      <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-white" style={{ left: `${v}%` }}>
-        <span className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-xs font-bold text-brand-700 shadow-pop">&harr;</span>
-      </span>
-      <input type="range" min={0} max={100} value={v} onChange={(e) => setV(+e.target.value)} aria-label="Compare the reported photo with the proof photo" className="absolute inset-0 size-full cursor-ew-resize opacity-0" />
-    </div>
-  )
-}
-
 const RECORD = [
   ['Reported', 'Maria Santos, with photo and pin'],
   ['Assigned', 'Jun dela Cruz, crew for Old Sta. Mesa'],
@@ -172,22 +154,19 @@ export function Accountability() {
   return (
     <section className="bg-sunken/70 py-24 md:py-36">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-20">
-          <div className="order-2 md:order-1"><ProofSlider />
-            <p className="mt-3 text-sm text-ink-3">Drag to compare. Two sample photos from different places. In the app, the proof is the worker&rsquo;s photo of the same spot.</p>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-20">
+          <div>
+            <h2 className="text-balance text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.02] tracking-[-0.02em]">Each report keeps its own record</h2>
+            <p className="mt-6 max-w-[40ch] text-lg leading-relaxed text-ink-2">Workers are paid through SIGAW too, so nobody collects a salary in person.</p>
           </div>
-          <div className="order-1 md:order-2">
-            <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">Each report keeps its own record</h2>
-            <ol className="mt-10 space-y-0">
-              {RECORD.map(([t, d]) => (
-                <li key={t} className="flex gap-4 border-t border-line-strong/70 py-3.5 first:border-t-0">
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" strokeWidth={3} aria-hidden="true" /></span>
-                  <span><span className="block font-semibold">{t}</span><span className="block text-ink-2">{d}</span></span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-8 max-w-[50ch] text-ink-2">Workers are paid through SIGAW too, so nobody collects a salary in person.</p>
-          </div>
+          <ol>
+            {RECORD.map(([t, d]) => (
+              <li key={t} className="flex gap-4 border-t border-line-strong/70 py-4 first:border-t-0 first:pt-0">
+                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" strokeWidth={3} aria-hidden="true" /></span>
+                <span><span className="block font-semibold">{t}</span><span className="block text-ink-2">{d}</span></span>
+              </li>
+            ))}
+          </ol>
         </div>
         <Ledger />
       </div>
@@ -273,15 +252,18 @@ export function ForLgus() {
           </li>
         ))}
       </ol>
-      <ul className="mt-24 grid gap-10 md:grid-cols-3 md:gap-14">
-        {[
-          ['Reports sorted by area', 'The pin names the responsible crew. Nobody triages by hand.'],
-          ['Alerts for one zone', 'Send a flood warning or an advisory to the residents it affects.'],
-          ['Payroll in the same system', 'Worker pay is recorded in SIGAW, not handed out in person.'],
-        ].map(([t, d]) => (
-          <li key={t}><p className="font-display text-xl font-semibold">{t}</p><p className="mt-1.5 text-ink-2">{d}</p></li>
-        ))}
-      </ul>
+      <div className="mt-24 grid items-start gap-14 md:grid-cols-2 md:gap-20">
+        <ul className="space-y-8">
+          {[
+            ['Reports sorted by area', 'The pin names the responsible crew. Nobody triages by hand.'],
+            ['Alerts for one zone', 'Send a flood warning or an advisory to the residents it affects.'],
+            ['Payroll in the same system', 'Worker pay is recorded in SIGAW, not handed out in person.'],
+          ].map(([t, d]) => (
+            <li key={t}><p className="font-display text-xl font-semibold">{t}</p><p className="mt-1.5 text-ink-2">{d}</p></li>
+          ))}
+        </ul>
+        <InterestForm />
+      </div>
     </section>
   )
 }
