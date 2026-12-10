@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { MoveHorizontal } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 type Props = {
@@ -25,7 +25,6 @@ const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t))
 export function Compare({ before, after, start = 50, intro, progress = 0, eager, handleAt = 50, className, children }: Props) {
   const [v, setV] = useState(() => (intro && !reducedMotion() ? 88 : start))
   const touched = useRef(false)
-  const [used, setUsed] = useState(false)
   const shown = v * (1 - progress)
 
   useEffect(() => {
@@ -63,22 +62,15 @@ export function Compare({ before, after, start = 50, intro, progress = 0, eager,
       <span className="pointer-events-none absolute right-4 top-24 z-10 rounded-md bg-signal px-3 py-1.5 text-sm font-semibold text-ink md:right-8">{after.label}</span>
 
       <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-white shadow-[0_0_0_1px_rgb(8_58_49/0.35)]" style={{ left: `${shown}%` }}>
-        <span className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ top: `${handleAt}%`, opacity: 1 - Math.min(1, Math.max(0, (progress - 0.8) / 0.15)) }}>
-          {!used && <span className="absolute inset-0 rounded-full bg-white/70 motion-safe:animate-ping" />}
-          <span className="relative flex h-14 w-20 items-center justify-between rounded-full bg-white px-2.5 text-brand-700 shadow-pop">
-            <ChevronLeft className="size-6" strokeWidth={2.5} aria-hidden="true" />
-            <ChevronRight className="size-6" strokeWidth={2.5} aria-hidden="true" />
-          </span>
-          <span className={cn('absolute left-1/2 top-full mt-3 -translate-x-1/2 whitespace-nowrap rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-ink shadow-pop transition-opacity duration-300', used || progress > 0.02 ? 'opacity-0' : 'opacity-100')}>
-            Drag to compare
-          </span>
+        <span className="absolute left-1/2 grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-brand-700 shadow-pop" style={{ top: `${handleAt}%`, opacity: 1 - Math.min(1, Math.max(0, (progress - 0.8) / 0.15)) }}>
+          <MoveHorizontal className="size-5" aria-hidden="true" />
         </span>
       </span>
 
       <input
         type="range" min={0} max={100} step={0.5} value={v}
-        onChange={(e) => { touched.current = true; setUsed(true); setV(+e.target.value) }}
-        onPointerDown={() => { touched.current = true; setUsed(true) }}
+        onChange={(e) => { touched.current = true; setV(+e.target.value) }}
+        onPointerDown={() => { touched.current = true }}
         aria-label={`Compare: ${before.label} and ${after.label}`}
         className="absolute inset-0 z-20 size-full cursor-ew-resize opacity-0"
       />
