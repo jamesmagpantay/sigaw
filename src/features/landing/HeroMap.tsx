@@ -36,6 +36,41 @@ const CATS = HAZARDS.map((h) => h.cat)
 const V = [58, 132, 204, 276, 356, 428, 500, 574]
 const HZ = [44, 112, 184, 256, 322, 392, 456]
 
+/** The authored street map of the four demo zones; `active` tints one zone. */
+export function MapBase({ active, labels = true }: { active?: string; labels?: boolean }) {
+  return (
+    <>
+            <rect width={W} height={H} fill="var(--color-ground)" />
+            <g fill="var(--color-sunken)">
+              {V.slice(0, -1).flatMap((x, i) => HZ.slice(0, -1).map((y, j) => (
+                <rect key={`${i}-${j}`} x={x + 5} y={y + 5} width={V[i + 1] - x - 10} height={HZ[j + 1] - y - 10} rx="3" />
+              )))}
+            </g>
+            <rect x="357" y="113" width="66" height="66" rx="6" fill="var(--color-brand-100)" />
+            <g stroke="var(--color-surface)" strokeWidth="7" strokeLinecap="round">
+              {V.map((x) => <path key={x} d={`M${x} 0V${H}`} />)}
+              {HZ.map((y) => <path key={y} d={`M0 ${y}H${W}`} />)}
+            </g>
+            <path d="M-10 470 C 180 400 300 230 660 90" fill="none" stroke="var(--color-surface)" strokeWidth="16" strokeLinecap="round" />
+            <path d="M-10 470 C 180 400 300 230 660 90" fill="none" stroke="var(--color-line)" strokeWidth="1" strokeDasharray="2 10" />
+            <path d="M-10 330 C 140 310 330 340 660 250" fill="none" stroke="var(--color-line-strong)" strokeWidth="2" strokeDasharray="8 6" />
+            <path d="M-10 505 C 120 480 220 520 340 506 C 460 492 560 520 660 496 V 530 H -10Z" fill="var(--color-brand-100)" />
+            <path d={`M${W / 2} 0V${H}M0 ${H / 2}H${W}`} stroke="var(--color-brand-600)" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 5" />
+            {active && ZONES.filter((z) => z.id === active).map((z) => (
+              <rect key={z.id} x={z.x} y={z.y} width="320" height="260" fill="var(--color-brand-600)" fillOpacity="0.09" />
+            ))}
+            {labels && <g fontFamily="var(--font-sans)" fontSize="13" fontWeight="600" fill="var(--color-brand-700)">
+              {ZONES.map((z) => <text key={z.id} x={z.label[0]} y={z.label[1]}>{z.id}</text>)}
+            </g>}
+            <g fontFamily="var(--font-sans)" fontSize="11" fill="var(--color-ink-3)">
+              <text x="44" y="498">Pasig River</text>
+              <text transform="rotate(-27 410 232)" x="392" y="228">R. Magsaysay Blvd</text>
+            </g>
+
+    </>
+  )
+}
+
 export function HeroStage() {
   const user = useSession((s) => s.user)
   const wrap = useRef<HTMLDivElement>(null)
@@ -70,32 +105,7 @@ export function HeroStage() {
       <div className="order-1 overflow-hidden rounded-xl border border-white/15 bg-ground shadow-[0_40px_70px_-28px_rgb(0_0_0/0.6)] lg:order-2">
         <div ref={wrap} className="relative">
           <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Map of four demo zones in Sta. Mesa, Manila with sample hazard pins">
-            <rect width={W} height={H} fill="var(--color-ground)" />
-            <g fill="var(--color-sunken)">
-              {V.slice(0, -1).flatMap((x, i) => HZ.slice(0, -1).map((y, j) => (
-                <rect key={`${i}-${j}`} x={x + 5} y={y + 5} width={V[i + 1] - x - 10} height={HZ[j + 1] - y - 10} rx="3" />
-              )))}
-            </g>
-            <rect x="357" y="113" width="66" height="66" rx="6" fill="var(--color-brand-100)" />
-            <g stroke="var(--color-surface)" strokeWidth="7" strokeLinecap="round">
-              {V.map((x) => <path key={x} d={`M${x} 0V${H}`} />)}
-              {HZ.map((y) => <path key={y} d={`M0 ${y}H${W}`} />)}
-            </g>
-            <path d="M-10 470 C 180 400 300 230 660 90" fill="none" stroke="var(--color-surface)" strokeWidth="16" strokeLinecap="round" />
-            <path d="M-10 470 C 180 400 300 230 660 90" fill="none" stroke="var(--color-line)" strokeWidth="1" strokeDasharray="2 10" />
-            <path d="M-10 330 C 140 310 330 340 660 250" fill="none" stroke="var(--color-line-strong)" strokeWidth="2" strokeDasharray="8 6" />
-            <path d="M-10 505 C 120 480 220 520 340 506 C 460 492 560 520 660 496 V 530 H -10Z" fill="var(--color-brand-100)" />
-            <path d={`M${W / 2} 0V${H}M0 ${H / 2}H${W}`} stroke="var(--color-brand-600)" strokeOpacity="0.55" strokeWidth="1.5" strokeDasharray="5 5" />
-            {area && ZONES.filter((z) => z.id === area.area_name).map((z) => (
-              <rect key={z.id} x={z.x} y={z.y} width="320" height="260" fill="var(--color-brand-600)" fillOpacity="0.09" />
-            ))}
-            <g fontFamily="var(--font-sans)" fontSize="13" fontWeight="600" fill="var(--color-brand-700)">
-              {ZONES.map((z) => <text key={z.id} x={z.label[0]} y={z.label[1]}>{z.id}</text>)}
-            </g>
-            <g fontFamily="var(--font-sans)" fontSize="11" fill="var(--color-ink-3)">
-              <text x="44" y="498">Pasig River</text>
-              <text transform="rotate(-27 410 232)" x="392" y="228">R. Magsaysay Blvd</text>
-            </g>
+            <MapBase active={area?.area_name} />
 
             {SEEDED.map((p, i) => (
               <g key={i} transform={`translate(${p.x} ${p.y - 20})`}>

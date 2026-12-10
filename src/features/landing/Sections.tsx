@@ -7,6 +7,7 @@ import { fieldClass } from '@/components/ui'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
 import { Duotone } from './Parts'
+import { MapBase } from './HeroMap'
 
 /* ---------- The gap ---------- */
 
@@ -50,39 +51,30 @@ const NOTES = [
   { tone: 'text-st-assigned', type: 'Advisory', text: 'Drainage declogging along Pureza this week. Keep canals free of trash.' },
 ]
 
-const ZONES = [
-  { name: 'Pureza and Magsaysay', sent: false },
-  { name: 'Aurora and Teresa', sent: false },
-  { name: 'Old Sta. Mesa', sent: true },
-  { name: 'PUP and V. Mapa', sent: false },
-]
-
 export function Alerts() {
   return (
     <section id="alerts" className="scroll-mt-16 bg-brand-50"><div className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
         <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">Send an alert to one zone, not the whole city</h2>
         <div className="mt-8 max-w-[52ch] space-y-5 text-lg leading-relaxed text-ink-2">
-          <p>An admin picks an area and sends the alert. Residents there see it in their notifications, labelled as a disaster alert, hazard, advisory or announcement.</p>
-          <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts appear inside the app.</p>
+          <p>An admin picks an area and sends the alert. Only residents there see it.</p>
+          <p className="text-base text-ink-3">Demo: alerts appear in the app only.</p>
         </div>
-        <figure className="mt-10 max-w-md">
-          <div className="grid aspect-[16/10] grid-cols-2 grid-rows-2 gap-1.5 rounded-xl border border-line bg-surface p-1.5" role="img" aria-label="Map of four zones. The alert goes to Old Sta. Mesa only; the other three zones receive nothing.">
-            {ZONES.map((z) => (
-              <div key={z.name} className={cn('relative grid place-items-center overflow-hidden rounded-lg border-2 text-center', z.sent ? 'border-brand-600 bg-brand-600 text-white' : 'border-dashed border-line-strong bg-sunken text-ink-3')}>
-                {z.sent && [0, 0.6, 1.2].map((d) => (
-                  <span key={d} aria-hidden="true" className="pin-ripple absolute size-16 rounded-full border-2 border-white/70" style={{ animationDelay: `${d}s` }} />
-                ))}
-                <span className="relative px-2">
-                  <span className="block text-base font-semibold leading-tight md:text-lg">{z.name}</span>
-                  <span className={cn('mt-1.5 inline-flex items-center gap-1 text-sm font-semibold', z.sent ? 'rounded-full bg-signal px-2.5 py-0.5 text-ink' : '')}>
-                    {z.sent ? <><BellRing className="size-3.5" aria-hidden="true" />Alert sent</> : 'Nothing sent'}
-                  </span>
-                </span>
-              </div>
-            ))}
-          </div>
-          <figcaption className="mt-3 text-lg font-semibold">This alert goes to Old Sta. Mesa only.</figcaption>
+        <figure className="mt-10 max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+          <svg viewBox="0 0 640 520" className="block h-auto w-full" role="img" aria-label="Map of four zones in Sta. Mesa. The alert covers Old Sta. Mesa only.">
+            <MapBase active="Old Sta. Mesa" />
+            <g fill="var(--color-ground)" fillOpacity="0.62">
+              <rect x="0" y="0" width="640" height="260" />
+              <rect x="320" y="260" width="320" height="260" />
+            </g>
+            <rect x="1.5" y="261.5" width="317" height="257" fill="none" stroke="var(--color-brand-600)" strokeWidth="3" />
+            <g fill="none" stroke="var(--color-brand-600)" strokeWidth="3">
+              {[0, 0.6, 1.2].map((d) => <circle key={d} className="pin-ripple" cx="160" cy="390" r="24" style={{ animationDelay: `${d}s` }} />)}
+            </g>
+            <circle cx="160" cy="390" r="22" fill="var(--color-signal)" stroke="var(--color-brand-800)" strokeWidth="3" />
+            <path d="M160 378a8 8 0 0 0-8 8v6l-3 5h22l-3-5v-6a8 8 0 0 0-8-8Zm-3 22a3 3 0 0 0 6 0Z" fill="var(--color-brand-800)" />
+          </svg>
+          <figcaption className="border-t border-line px-4 py-3 text-lg font-semibold">Sent to Old Sta. Mesa only</figcaption>
         </figure>
       </div>
 
