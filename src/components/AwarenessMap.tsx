@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Box, Check, ChevronUp, Clock, RefreshCw, Wrench, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Box, Check, ChevronUp, Clock, RefreshCw, type LucideIcon } from 'lucide-react'
 import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
@@ -37,7 +37,7 @@ function CenterPin({ lifted, lift }: { lifted: boolean; lift: number }) {
 }
 
 /** The same icons the pins carry. */
-const PIN_ICONS: Record<ReportView['status'], LucideIcon> = { pending: Clock, assigned: Wrench, in_progress: RefreshCw, resolved: Check }
+const PIN_ICONS: Record<ReportView['status'], LucideIcon> = { pending: Clock, assigned: ArrowRight, in_progress: RefreshCw, resolved: Check }
 
 /** Small round-cornered card used for the legend and the 3D switch. */
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'

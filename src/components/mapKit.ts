@@ -1,7 +1,6 @@
 import * as maplibregl from 'maplibre-gl'
 import { RoadGraph, ringOf, shapeRadii, type RoadLine, type ShapeInput } from '@/lib/impact'
-import { ALL_LOOKS, domainFor, hazardLook, type HazardDomain } from '@/lib/hazardZone'
-import { patternTiles } from '@/lib/hazardPatterns'
+import { domainFor, hazardLook, shade, type HazardDomain } from '@/lib/hazardZone'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { AREAS } from '@/data/areas'
 import { STATUS_META } from '@/lib/status'
@@ -79,7 +78,7 @@ export function addClusterLayers(map: maplibregl.Map, lodZoom: number): void {
   })
   map.addLayer({
     id: 'lod-singles', type: 'circle', source: 'lod', maxzoom: lodZoom, filter: ['!', ['has', 'point_count']],
-    paint: { 'circle-color': ['get', 'pin'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-radius': 11 },
+    paint: { 'circle-color': ['get', 'pin'], 'circle-radius': 11 },
   })
   map.addLayer({
     id: 'lod-count', type: 'symbol', source: 'lod', maxzoom: lodZoom,
@@ -111,21 +110,42 @@ export function setClusterData(map: maplibregl.Map, reports: ReportView[]): void
 export interface PinEntry { marker: maplibregl.Marker; el: HTMLElement; key: string }
 const pinKey = (r: ReportView) => `${r.status}|${hazardLook(r.category_id).color}`
 
-const PIN_ICON: Record<ReportView['status'], string> = {
-  pending: '<circle cx="15" cy="11" r="5.2" fill="none"/><path d="M15 8v3.2l2.1 1.3" fill="none"/>',
-  assigned: '<g transform="translate(9 5) scale(.5)" fill="none"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></g>',
-  in_progress: '<g transform="translate(9 5) scale(.5)" fill="none"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></g>',
-  resolved: '<path d="M10.6 11.2l3 3 5.2-5.8" fill="none"/>',
+/** Solid white glyph per hazard type, drawn in a 16 x 16 box. `bg` shows through as the cut-outs. */
+const GLYPH: Record<string, (bg: string) => string> = {
+  drainage: (bg) => `<rect x="1.5" y="3" width="13" height="10" rx="2.5" fill="#fff"/><g fill="${bg}"><rect x="4" y="5" width="1.8" height="6" rx=".9"/><rect x="7.1" y="5" width="1.8" height="6" rx=".9"/><rect x="10.2" y="5" width="1.8" height="6" rx=".9"/></g>`,
+  flooding: () => '<path d="M8 1C8 1 2.6 6.8 2.6 10.2a5.4 5.4 0 0 0 10.8 0C13.4 6.8 8 1 8 1Z" fill="#fff"/>',
+  grass: () => '<g fill="#fff"><path d="M8 15C6.8 11 6 7 8 1c2 6 1.2 10 0 14Z"/><path d="M4.5 15C3 12 2 8.5 3 5c2 3 2.8 6.5 1.5 10Z"/><path d="M11.5 15C13 12 14 8.5 13 5c-2 3-2.8 6.5-1.5 10Z"/></g>',
+  dumping: (bg) => `<g fill="#fff"><rect x="2" y="3" width="12" height="2.4" rx="1.2"/><rect x="6" y="1" width="4" height="2.4" rx="1"/><path d="M3.4 6.6h9.2l-.8 7.4a1.4 1.4 0 0 1-1.4 1.2H5.6A1.4 1.4 0 0 1 4.2 14Z"/></g><g fill="${bg}"><rect x="6.1" y="8" width="1.4" height="5" rx=".7"/><rect x="8.5" y="8" width="1.4" height="5" rx=".7"/></g>`,
+  tree: () => '<g fill="#fff"><circle cx="8" cy="6" r="5"/><rect x="6.8" y="9" width="2.4" height="6.2" rx="1"/></g>',
+  streetlight: (bg) => `<g fill="#fff"><path d="M8 .8a5.2 5.2 0 0 0-3 9.5V12h6v-1.7A5.2 5.2 0 0 0 8 .8Z"/><rect x="5.2" y="12.6" width="5.6" height="2.2" rx="1.1"/></g><rect x="5.6" y="10" width="4.8" height="1" rx=".5" fill="${bg}"/>`,
+  manhole: (bg) => `<circle cx="8" cy="8" r="7" fill="#fff"/><circle cx="8" cy="8" r="4.2" fill="${bg}"/><circle cx="8" cy="8" r="1.8" fill="#fff"/>`,
+  burning: () => '<path d="M8.6 .8C9.4 4 13 5.8 13 10a5 5 0 0 1-10 0c0-1.9.9-3.3 2-4.4.2 1.2.7 1.9 1.4 2.3C6.2 5.4 6.9 2.9 8.6.8Z" fill="#fff"/>',
+  road: (bg) => `<path d="M5.4 1h5.2L14.6 15H1.4Z" fill="#fff"/><g fill="${bg}"><rect x="7.2" y="3" width="1.6" height="2.4" rx=".6"/><rect x="7.2" y="7.2" width="1.6" height="2.4" rx=".6"/><rect x="7.2" y="11.4" width="1.6" height="2.4" rx=".6"/></g>`,
+  poles: () => '<path d="M9.6 .6 2.8 9h4.3l-1 6.4L13.2 7H8.9Z" fill="#fff"/>',
+  generic: (bg) => `<circle cx="8" cy="8" r="7" fill="#fff"/><g fill="${bg}"><rect x="7" y="3.6" width="2" height="5.4" rx="1"/><circle cx="8" cy="11.6" r="1.1"/></g>`,
 }
+const BADGE: Record<ReportView['status'], string> = {
+  pending: '<circle cx="0" cy="0" r="3" fill="none" stroke-width="1.3"/><path d="M0 -1.6V0l1.2.8" fill="none" stroke-width="1.3"/>',
+  assigned: '<path d="M-2.2 0H2M0 -2l2 2-2 2" fill="none" stroke-width="1.4"/>',
+  in_progress: '<path d="M-2 .2A2.2 2.2 0 0 1 1.7 -1.3M2 -.2A2.2 2.2 0 0 1 -1.7 1.3" fill="none" stroke-width="1.3"/>',
+  resolved: '<path d="M-2.2 .1 -.6 1.7 2.3 -1.6" fill="none" stroke-width="1.6"/>',
+}
+const STATUS_DOT: Record<ReportView['status'], string> = { pending: '#f59a23', assigned: '#2f8fe8', in_progress: '#6c5ce7', resolved: '#16a34a' }
 
+/**
+ * Flat, chunky pin: a solid body in the hazard type's color, a darker lip underneath, a solid white glyph for the
+ * hazard type, and a small badge for the report's status. No outline.
+ */
 function pinElement(r: ReportView): HTMLElement {
   const meta = STATUS_META[r.status]
+  const look = hazardLook(r.category_id)
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.setAttribute('aria-label', `${r.category.name}, ${meta.label}`)
   btn.title = r.category.name
-  btn.style.cssText = 'width:38px;height:38px;padding:0;border:0;background:none;cursor:pointer;display:block'
-  btn.innerHTML = `<svg width="38" height="38" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.88 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .3))"><ellipse cx="15" cy="28.3" rx="5" ry="1.4" fill="rgb(0 0 0 / .22)"/><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${hazardLook(r.category_id).color}" stroke="#fff" stroke-width="1.6"/><g stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PIN_ICON[r.status]}</g></svg>`
+  btn.style.cssText = 'width:40px;height:40px;padding:0;border:0;background:none;cursor:pointer;display:block'
+  const body = 'M15 27.4C8.2 19 4.8 15 4.8 11a10.2 10.2 0 0 1 20.4 0c0 4-3.4 8-10.2 16.4Z'
+  btn.innerHTML = `<svg width="40" height="40" viewBox="0 0 30 30" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 100%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.82 : 1}"><ellipse cx="15" cy="28.6" rx="5.2" ry="1.3" fill="rgb(0 0 0 / .2)"/><path d="${body}" transform="translate(0 1.6)" fill="${shade(look.color, 0.3)}"/><path d="${body}" fill="${look.color}"/><g transform="translate(9.4 5.4) scale(.7)">${(GLYPH[look.slug] ?? GLYPH.generic)(look.color)}</g><g transform="translate(23 4.4)"><circle r="4.6" fill="#fff"/><g stroke="${STATUS_DOT[r.status]}" stroke-linecap="round" stroke-linejoin="round" fill="none">${BADGE[r.status]}</g></g></svg>`
   return btn
 }
 
@@ -185,28 +205,16 @@ export function setupLayers(map: maplibregl.Map, opts: { zones: boolean }): void
 const SPREAD_MS = 1100
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Three stacked rings (outer, middle, core) give each area a soft edge with no outline. [scale, opacity] */
-const RINGS: [number, number, boolean][] = [[1.3, 0.1, false], [1.14, 0.14, false], [1, 0.2, true]]
-const patternOpacity = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], LOD_ZOOM, 0, LOD_ZOOM + 0.7, 0.85 * k]
+const RINGS: [number, number][] = [[1.3, 0.14], [1.14, 0.22], [1, 0.42]]
 const opacityExpr = (k: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], LOD_ZOOM, 0, LOD_ZOOM + 0.7, ['*', k, ['get', 'o']]]
 
-/**
- * Impact areas: a soft tint in the hazard's own color, with a minimal line graphic for that hazard type on top
- * (waves for drainage, blades for grass, chevrons for burning, and so on). No outlines. Beneath the 3D buildings.
- */
+/** Impact areas: soft filled shapes in the hazard type's own vibrant color, with no outlines, beneath the 3D buildings. */
 export function addImpactZones(map: maplibregl.Map, beforeId: string | undefined): void {
-  for (const { id, image } of patternTiles()) if (!map.hasImage(id)) map.addImage(id, image, { pixelRatio: 2 })
   map.addSource('impact', { type: 'geojson', data: EMPTY_POINTS })
   map.addLayer({
     id: 'impact-fill', type: 'fill', source: 'impact', minzoom: LOD_ZOOM,
     paint: { 'fill-color': ['get', 'c'], 'fill-opacity': opacityExpr(1), 'fill-antialias': true },
   }, beforeId)
-  for (const look of ALL_LOOKS) {
-    map.addLayer({
-      id: `impact-pat-${look.slug}`, type: 'fill', source: 'impact', minzoom: LOD_ZOOM,
-      filter: ['all', ['==', ['get', 'core'], 1], ['==', ['get', 'k'], look.slug]],
-      paint: { 'fill-pattern': `hz-${look.slug}`, 'fill-opacity': patternOpacity(1), 'fill-antialias': false },
-    }, beforeId)
-  }
 }
 
 /** Streets already loaded in the map's vector tiles (OpenMapTiles layers), as plain lines. */
@@ -251,8 +259,8 @@ function features(st: ImpactState, now: number): GeoJSON.Feature[] {
     if (!sh) continue
     const p = progress(sh, now)
     const radii = sh.to.map((v, i) => sh.from[i] + (v - sh.from[i]) * p)
-    for (const [k, o, core] of RINGS) {
-      out.push({ type: 'Feature', properties: { c: sh.look.color, o, k: sh.look.slug, core: core ? 1 : 0 }, geometry: { type: 'Polygon', coordinates: [ringOf(sh.input, radii, k)] } })
+    for (const [k, o] of RINGS) {
+      out.push({ type: 'Feature', properties: { c: sh.look.color, o }, geometry: { type: 'Polygon', coordinates: [ringOf(sh.input, radii, k)] } })
     }
   }
   return out
@@ -274,7 +282,6 @@ function startBreathing(map: maplibregl.Map, st: ImpactState) {
     if (document.hidden || !map.getLayer('impact-fill')) return
     const k = 0.88 + 0.12 * Math.sin(((performance.now() - t0) / 3600) * Math.PI * 2)
     map.setPaintProperty('impact-fill', 'fill-opacity', opacityExpr(k))
-    for (const look of ALL_LOOKS) map.setPaintProperty(`impact-pat-${look.slug}`, 'fill-opacity', patternOpacity(k))
   }, 100)
   map.once('remove', () => window.clearInterval(st.breath))
 }

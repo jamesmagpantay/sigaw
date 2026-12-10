@@ -10,6 +10,8 @@ import { cn } from '@/lib/cn'
 import { isLiveBackend } from '@/lib/supabase'
 import { NAV } from '@/lib/nav'
 import { STATUS_META } from '@/lib/status'
+import { hazardLook } from '@/lib/hazardZone'
+import { patternUrl } from '@/lib/hazardPatterns'
 import { useConnection } from '@/store/connection'
 import { useSession } from '@/store/session'
 import type { LatLng } from './reportContext'
@@ -84,12 +86,6 @@ export function MapRail({ openCount }: { openCount: number }) {
 
 type Hit = { kind: 'area'; id: string; label: string; sub: string; at: LatLng } | { kind: 'report'; id: string; label: string; sub: string; report: ReportView }
 
-const CHIP_BG: Record<ReportView['status'], string> = {
-  pending: 'linear-gradient(135deg,#f59a23,#e8641c)',
-  assigned: 'linear-gradient(135deg,#2f8fe8,#4f6bed)',
-  in_progress: 'linear-gradient(135deg,#6c5ce7,#4f6bed)',
-  resolved: 'linear-gradient(135deg,#2fa866,#1b8a73)',
-}
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
@@ -113,12 +109,19 @@ function RecentChip({ report }: { report: ReportView | undefined }) {
   }, [phase, paused])
   if (!report) return null
   const visible = phase === 'in'
+  const look = hazardLook(report.category_id)
+  // The hazard's own color with a quiet line graphic for that hazard type behind the text.
+  const chipStyle = {
+    backgroundColor: look.color,
+    backgroundImage: `linear-gradient(135deg, rgb(255 255 255 / .16), rgb(0 0 0 / .14) 70%), url(${patternUrl(look.slug, 'rgba(255,255,255,.28)')})`,
+    backgroundSize: 'auto, 24px 24px',
+  }
   const slide = !reduceMotion()
   return (
     <div className={cn('hidden shrink-0 overflow-hidden transition-[max-width,opacity,transform,margin] duration-700 ease-out motion-reduce:duration-300', visible ? 'md:block ml-1 max-w-[22rem] translate-x-0 opacity-100' : cn('md:block ml-0 max-w-0 opacity-0', slide && '-translate-x-6'))}
       inert={!visible} aria-hidden={!visible}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <Link to={`/citizen/reports/${report.report_id}`} style={{ background: CHIP_BG[report.status] }}
+      <Link to={`/citizen/reports/${report.report_id}`} style={chipStyle}
         className="flex w-[21rem] items-center gap-2.5 rounded-lg p-1.5 pr-3 text-white shadow-sm">
         <img src={report.photos[0]?.image_url} alt="" width={36} height={36} decoding="async" className="size-9 shrink-0 rounded-md bg-white/20 object-cover" />
         <span className="min-w-0 flex-1">

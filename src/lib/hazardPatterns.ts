@@ -1,5 +1,3 @@
-import { ALL_LOOKS } from '@/lib/hazardZone'
-
 /** Size of one pattern tile in canvas pixels (drawn at 2x, so 24 CSS pixels). */
 const T = 48
 
@@ -35,15 +33,21 @@ const DRAW: Record<string, Draw> = {
   generic: (c) => { for (const x of [8, 24, 40]) for (const y of [8, 24, 40]) dot(c, x, y, 2) },
 }
 
-/** A tile for every hazard look, drawn in that look's color (a little darker, so lines read on the tinted fill). */
-export function patternTiles(): { id: string; image: ImageData }[] {
-  return ALL_LOOKS.map((look) => {
-    const canvas = document.createElement('canvas')
-    canvas.width = T; canvas.height = T
-    const c = canvas.getContext('2d')!
-    c.strokeStyle = look.color; c.fillStyle = look.color
-    c.lineWidth = 2.6; c.lineCap = 'round'; c.lineJoin = 'round'
-    DRAW[look.slug](c)
-    return { id: `hz-${look.slug}`, image: c.getImageData(0, 0, T, T) }
-  })
+const urls = new Map<string, string>()
+
+/** A tile of the hazard's line graphic as a data URL, drawn in `color` (used for the recent-report chip background). */
+export function patternUrl(slug: string, color: string): string {
+  const key = `${slug}|${color}`
+  const hit = urls.get(key)
+  if (hit) return hit
+  const canvas = document.createElement('canvas')
+  canvas.width = T; canvas.height = T
+  const c = canvas.getContext('2d')
+  if (!c) return ''
+  c.strokeStyle = color; c.fillStyle = color
+  c.lineWidth = 2.6; c.lineCap = 'round'; c.lineJoin = 'round'
+  ;(DRAW[slug] ?? DRAW.generic)(c)
+  const url = canvas.toDataURL('image/png')
+  urls.set(key, url)
+  return url
 }
