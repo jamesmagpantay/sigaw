@@ -59,19 +59,10 @@ export function Phone({
           )}
           {view === 'report' && (
             <div>
-              <p className="font-display text-base font-semibold">New report</p>
-              <Duotone key={photo} natural src={photo} alt={`${photoAlt}, attached to the report`} className="mt-2.5 aspect-[1/1] rounded-lg" stamp={{ coords }} />
-              <p className="mt-3 text-xs font-medium text-ink-2">What is it?</p>
-              <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Hazard type">
-                {(categories ?? [category]).map((c) => (
-                  <button key={c} type="button" role="radio" aria-checked={c === category} onClick={() => onCategory?.(c)}
-                    className={cn('pointer-events-auto rounded-full border px-2.5 py-1 text-xs font-semibold', c === category ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong text-ink-2')}>
-                    {c}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-3 text-xs text-ink-2">Routed to the crew for <b className="text-ink">{area}</b></p>
-              <span className="mt-3 flex h-10 items-center justify-center rounded-md bg-signal text-sm font-semibold text-ink">Send report</span>
+              <Duotone key={photo} natural src={photo} alt={`${photoAlt}, attached to the report`} className="aspect-[1/1] rounded-lg" stamp={{ coords }} />
+              <p className="mt-3 font-display text-xl font-semibold leading-tight">{category}</p>
+              <p className="mt-0.5 text-sm text-ink-2">{area}</p>
+              <span className="mt-4 flex h-11 items-center justify-center rounded-md bg-signal text-sm font-semibold text-ink">Send report</span>
             </div>
           )}
         </div>

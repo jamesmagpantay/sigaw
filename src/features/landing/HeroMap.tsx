@@ -99,7 +99,7 @@ export function HeroStage() {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)_20rem] lg:gap-8">
       <div className="order-2 flex justify-center lg:order-1 lg:block" aria-live="polite">
-        <Phone view={pin && area ? 'report' : 'idle'} area={area?.area_name} coords={coords} category={cat} photo={hazard.photo} photoAlt={hazard.alt} categories={CATS} onCategory={setCat} />
+        <Phone view={pin && area ? 'report' : 'idle'} area={area?.area_name} coords={coords} category={cat} photo={hazard.photo} photoAlt={hazard.alt} />
       </div>
 
       <div className="order-1 overflow-hidden rounded-xl border border-white/15 bg-ground shadow-[0_40px_70px_-28px_rgb(0_0_0/0.6)] lg:order-2">
