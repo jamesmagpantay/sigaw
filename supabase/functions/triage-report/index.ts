@@ -139,16 +139,21 @@ Deno.serve(async (req) => {
   const key = Deno.env.get('OPENROUTER_API_KEY')
   if (!key) console.error('[triage] OPENROUTER_API_KEY is not set on this project')
 
-  const ai = key ? await triageWithModels(key, category, report.description, photos) : null
-  const slug = category.toLowerCase()
-  const fb = ai ? null : fallback(/drain/.test(slug) ? 'drainage' : /flood/.test(slug) ? 'flooding' : /manhole/.test(slug) ? 'manhole' : /pole|wire/.test(slug) ? 'poles' : /burn/.test(slug) ? 'burning' : /tree/.test(slug) ? 'tree' : '', report.description)
-  const result = (ai?.result ?? fb)!
-  const model = ai ? ai.model : 'Rule-based fallback (the AI model was unavailable)'
-
-  const { error: upErr } = await admin.from('report').update({
-    hazard_domain: result.hazard_domain, ai_tier: result.severity_tier, ai_radius_m: result.impact_radius_meters,
-    ai_summary: result.ai_summary, ai_is_consistent: result.is_consistent, ai_model: model, ai_at: new Date().toISOString(),
-  }).eq('report_id', id)
-  if (upErr) return json({ error: 'Could not save the result' }, 500)
-  return json({ status: 'triaged', model, result })
+  // The model calls can take a while (timeouts and rate-limit retries), so answer right away and finish in the background.
+  const work = async () => {
+    const ai = key ? await triageWithModels(key, category, report.description, photos) : null
+    const slug = category.toLowerCase()
+    const fb = ai ? null : fallback(/drain/.test(slug) ? 'drainage' : /flood/.test(slug) ? 'flooding' : /manhole/.test(slug) ? 'manhole' : /pole|wire/.test(slug) ? 'poles' : /burn/.test(slug) ? 'burning' : /tree/.test(slug) ? 'tree' : '', report.description)
+    const result = (ai?.result ?? fb)!
+    const model = ai ? ai.model : 'Rule-based fallback (the AI model was unavailable)'
+    const { error: upErr } = await admin.from('report').update({
+      hazard_domain: result.hazard_domain, ai_tier: result.severity_tier, ai_radius_m: result.impact_radius_meters,
+      ai_summary: result.ai_summary, ai_is_consistent: result.is_consistent, ai_model: model, ai_at: new Date().toISOString(),
+    }).eq('report_id', id)
+    if (upErr) console.error(`[triage] could not save the result: ${upErr.message}`)
+  }
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime
+  if (runtime?.waitUntil) { runtime.waitUntil(work()); return json({ status: 'started' }, 202) }
+  await work()
+  return json({ status: 'triaged' })
 })

@@ -29,7 +29,16 @@ export default function ReportDetail() {
   const fellBack = (r.ai_model ?? '').startsWith('Rule-based fallback')
   async function rerun() {
     setRerunning(true); setRerunError(null)
-    try { await api.retriageReport(r!.report_id); reload() } catch (e) { setRerunError(e instanceof Error ? e.message : 'The AI check could not run.') } finally { setRerunning(false) }
+    try {
+      await api.retriageReport(r!.report_id) // returns at once; the server finishes in the background
+      // Check every few seconds (up to about a minute) until the result is no longer the fallback.
+      for (let i = 0; i < 12; i++) {
+        await new Promise((done) => setTimeout(done, 5000))
+        const fresh = await api.getReport(r!.report_id)
+        if (fresh && !(fresh.ai_model ?? '').startsWith('Rule-based fallback')) break
+      }
+      reload()
+    } catch (e) { setRerunError(e instanceof Error ? e.message : 'The AI check could not run.') } finally { setRerunning(false) }
   }
   const main = r.photos.filter((p) => p.entry_id === null)
   return (
