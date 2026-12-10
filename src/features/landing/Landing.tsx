@@ -67,13 +67,12 @@ function Nav({ reportHref }: { reportHref: string }) {
   )
 }
 
-const STEPS: { title: string; body: string; status: ReportStatus; at: [number, number] }[] = [
-  { title: 'A neighbor reports it', body: 'Photo, pin and category.', status: 'pending', at: [13, 40] },
-  { title: 'It reaches the right crew', body: 'The pin picks the area. An admin assigns a worker.', status: 'assigned', at: [36, 14] },
-  { title: 'The worker acts', body: 'They fix it and log what they did.', status: 'in_progress', at: [50, 42] },
-  { title: 'Proof closes it', body: 'A photo and the time go on record.', status: 'resolved', at: [66, 60] },
+const STEPS: { title: string; body: string; status: ReportStatus }[] = [
+  { title: 'A neighbor reports it', body: 'Photo, pin and category.', status: 'pending' },
+  { title: 'It reaches the right crew', body: 'The pin picks the area. An admin assigns a worker.', status: 'assigned' },
+  { title: 'The worker acts', body: 'They fix it and log what they did.', status: 'in_progress' },
+  { title: 'Proof closes it', body: 'A photo and the time go on record.', status: 'resolved' },
 ]
-const INTRO_AT: [number, number] = [11.5, 64]
 const STAGES = STEPS.length + 1
 
 /** The pinned hero. The photo pane slides to "resolved" while the box walks through one report, start to finish. */
@@ -118,8 +117,7 @@ function Hero({ reportHref }: { reportHref: string }) {
       >
         <main id="main" tabIndex={-1} className="pointer-events-none absolute inset-0 z-30">
           <div
-            style={{ '--x': `${(step?.at ?? INTRO_AT)[0]}%`, '--y': `${(step?.at ?? INTRO_AT)[1]}%` } as React.CSSProperties}
-            className="pointer-events-auto absolute inset-x-4 bottom-4 w-auto bg-brand-800 p-5 text-brand-50 md:inset-x-auto md:bottom-auto md:left-[var(--x)] md:top-[var(--y)] md:w-[17.5rem] md:transition-[left,top] md:duration-[900ms] md:ease-[cubic-bezier(0.16,1,0.3,1)]"
+            className="pointer-events-auto absolute inset-x-4 bottom-4 w-auto bg-brand-800 p-5 text-brand-50 md:inset-x-auto md:bottom-8 md:left-[min(calc(var(--split)+1.5rem),calc(100%-18.5rem))] md:w-[17.5rem]"
           >
             <div className="flex gap-1.5" role="group" aria-label="Walk through one report">
               {Array.from({ length: STAGES }, (_, i) => (

@@ -44,7 +44,7 @@ export function Compare({ before, after, start = 50, intro, progress = 0, eager,
   }, [intro, start])
 
   return (
-    <div className={cn('relative isolate select-none overflow-hidden bg-brand-800 focus-within:outline focus-within:outline-2 focus-within:-outline-offset-4 focus-within:outline-signal', className)}>
+    <div className={cn('relative isolate select-none overflow-hidden bg-brand-800 focus-within:outline focus-within:outline-2 focus-within:-outline-offset-4 focus-within:outline-signal', className)} style={{ '--split': `${shown}%` } as React.CSSProperties}>
       <img
         src={after.src} alt={after.alt} width="1920" height="1446"
         loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async"
