@@ -25,6 +25,7 @@ export default function CitizenDashboard() {
   const [selected, setSelected] = useState<ReportView | null>(null)
   const [pin, setPin] = useState<LatLng | null>(null) // the map center while the report form is open
   const [picking, setPicking] = useState(false)
+  const [draft, setDraft] = useState<{ name: string; color: string } | null>(null)
   const [center, setCenter] = useState<LatLng | null>(null)
   const [focus, setFocus] = useState<(LatLng & { key: number; zoom?: number }) | null>(null)
   const focusOn = useCallback((p: LatLng, zoom?: number) => setFocus({ ...p, key: Date.now(), zoom }), [])
@@ -34,7 +35,7 @@ export default function CitizenDashboard() {
 
   return (
     <div className={cn('awareness-map absolute inset-0 [--map-inset-bottom:4.5rem] md:[--map-inset-bottom:4.5rem]', reporting && '[--map-inset-bottom:17rem] md:[--map-inset-bottom:16rem]')}>
-      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} onPin={setPin} onView={setCenter} focus={focus} recenterArea={user.area_id} viewerId={user.user_id} className="absolute inset-0 rounded-none border-0" />
+      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} draft={draft} onPin={setPin} onView={setCenter} focus={focus} recenterArea={user.area_id} viewerId={user.user_id} className="absolute inset-0 rounded-none border-0" />
 
       {!reporting && (
         <>
@@ -61,7 +62,7 @@ export default function CitizenDashboard() {
       )}
 
       {/* Report form (child route): top bar and bottom bar floating over the map */}
-      {reporting && <Outlet context={{ pin, setPicking, focusOn } satisfies ReportMapContext} />}
+      {reporting && <Outlet context={{ pin, setPicking, setDraft, focusOn } satisfies ReportMapContext} />}
     </div>
   )
 }

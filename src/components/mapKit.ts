@@ -5,6 +5,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { hazardArtFor } from '@/components/hazardArt'
 import { AREAS } from '@/data/areas'
 import { STATUS_META } from '@/lib/status'
+import { radiusForCount } from '@/lib/cluster'
 import { BEARING_3D, inNcr, LOD_ZOOM, MIN_ZOOM, NCR_BOUNDS, PITCH_3D, STYLE_URL } from '@/lib/mapConfig'
 import type { ReportView } from '@/api'
 import type { FeatureCollection, Polygon } from 'geojson'
@@ -223,6 +224,7 @@ export function setupLayers(map: maplibregl.Map, opts: { zones: boolean }): void
   const buildings = addBuildings(map)
   if (opts.zones) addAreaZones(map, buildings)
   addImpactZones(map, buildings)
+  addDraftLayers(map, buildings)
   addClusterLayers(map, LOD_ZOOM)
 }
 
@@ -241,6 +243,53 @@ export function addImpactZones(map: maplibregl.Map, beforeId: string | undefined
     id: 'impact-fill', type: 'fill', source: 'impact', minzoom: LOD_ZOOM,
     paint: { 'fill-color': ['get', 'c'], 'fill-opacity': opacityExpr(1), 'fill-antialias': true },
   }, beforeId)
+}
+
+// ------------------------------------------------------------------ the area a new report will cover
+
+/** Where the report form's pin is, and which hazard is picked. The area follows both live. */
+export interface DraftArea { lat: number; lng: number; name: string; color: string }
+
+/** The preview area: the same soft rings as a reported hazard, plus a low raised plate under the pin. */
+export function addDraftLayers(map: maplibregl.Map, beforeId: string | undefined): void {
+  map.addSource('draft', { type: 'geojson', data: EMPTY_POINTS })
+  map.addLayer({
+    id: 'draft-fill', type: 'fill', source: 'draft', filter: ['==', ['get', 'k'], 'zone'],
+    paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['get', 'o'], 'fill-antialias': true, 'fill-color-transition': { duration: 250 } },
+  }, beforeId)
+  map.addLayer({
+    id: 'draft-plate', type: 'fill-extrusion', source: 'draft', filter: ['==', ['get', 'k'], 'plate'],
+    paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 3.5, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.92, 'fill-extrusion-color-transition': { duration: 250 } },
+  })
+}
+
+const drafts = new WeakMap<maplibregl.Map, { radii: number[]; domain: HazardDomain }>()
+
+/**
+ * Shows the area a report would cover at the pin, in the picked hazard's own color (null clears it).
+ * `rebuild` re-reads the streets (water and critical hazards follow them); while the map is being dragged the
+ * last shape just moves with the pin.
+ */
+export function setDraftImpact(map: maplibregl.Map, d: DraftArea | null, rebuild: boolean): void {
+  const src = map.getSource('draft') as maplibregl.GeoJSONSource | undefined
+  if (!src) return
+  if (!d) { src.setData(EMPTY_POINTS); drafts.delete(map); return }
+  const domain = domainFor(d.name)
+  const input: ShapeInput = { id: 'draft', lng: d.lng, lat: d.lat, radius: radiusForCount(1) * 2.6, domain }
+  let st = drafts.get(map)
+  if (!st || rebuild || st.domain !== domain) {
+    const roads = spreadsAlongStreets(domain) ? collectRoads(map) : []
+    st = { radii: shapeRadii(input, roads.length ? new RoadGraph(roads) : null), domain }
+    drafts.set(map, st)
+  }
+  const poly = (k: number) => ({ type: 'Polygon' as const, coordinates: [ringOf(input, st!.radii, k)] })
+  src.setData({
+    type: 'FeatureCollection',
+    features: [
+      ...RINGS.map(([k, o]): GeoJSON.Feature => ({ type: 'Feature', properties: { k: 'zone', c: d.color, o: Math.min(0.55, o * 1.25) }, geometry: poly(k) })),
+      { type: 'Feature', properties: { k: 'plate', c: d.color }, geometry: poly(0.2) },
+    ],
+  })
 }
 
 /** Streets already loaded in the map's vector tiles (OpenMapTiles layers), as plain lines. */

@@ -31,7 +31,7 @@ export default function ReportComposer() {
   const user = useSession((s) => s.user)!
   const nav = useNavigate()
   const categories = useQuery(() => api.listCategories())
-  const { pin, setPicking, focusOn } = useOutletContext<ReportMapContext>()
+  const { pin, setPicking, setDraft, focusOn } = useOutletContext<ReportMapContext>()
   const [categoryId, setCategoryId] = useState('')
   const [note, setNote] = useState('')
   const [photo, setPhoto] = useState<string | null>(null)
@@ -56,6 +56,13 @@ export default function ReportComposer() {
   const area = pin ? AREAS.find((a) => a.area_id === routeToArea(pin.lat, pin.lng)) : null
   const chosen = categories.data?.find((c) => c.category_id === categoryId)
   const ready = !!pin && !!area && !!categoryId
+
+  // The map shows the area this hazard would cover at the pin, and the pin takes the hazard's color.
+  const chosenName = chosen?.name
+  useEffect(() => {
+    setDraft(chosenName && categoryId ? { name: chosenName, color: hazardLook(categoryId).color } : null)
+    return () => setDraft(null)
+  }, [chosenName, categoryId, setDraft])
 
   function locate() {
     setLocating(true); setLocMsg(null)

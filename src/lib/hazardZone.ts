@@ -34,6 +34,13 @@ export function hazardLook(categoryId: string): HazardLook {
   return HAZARD_LOOKS.find((l) => l.slug === slug) ?? GENERIC
 }
 
+/** A lighter tint of a #rrggbb color (k from 0 to 1), used for the lit side of a pin. */
+export function tint(hex: string, k: number): string {
+  const n = parseInt(hex.slice(1), 16)
+  const ch = (v: number) => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`
+}
+
 /** A darker shade of a #rrggbb color (k from 0 to 1), used for the lip under each pin. */
 export function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16)

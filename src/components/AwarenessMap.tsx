@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { ArrowRight, Box, Check, ChevronUp, Clock, LocateFixed, RefreshCw, type LucideIcon } from 'lucide-react'
 import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
-import { createMap, emphasizeZone, flyToUser, setupLayers } from '@/components/mapKit'
+import { createMap, emphasizeZone, flyToUser, setDraftImpact, setupLayers } from '@/components/mapKit'
 import { hazardArt } from '@/components/hazardArt'
-import { HAZARD_LOOKS } from '@/lib/hazardZone'
+import { HAZARD_LOOKS, shade, tint } from '@/lib/hazardZone'
 import { useRecenter } from '@/lib/useRecenter'
 import { useReportLayer } from '@/lib/useReportLayer'
 import { useViewportReports } from '@/lib/useViewportReports'
@@ -24,16 +24,34 @@ export interface LatLng { lat: number; lng: number }
  * The report pin, fixed at the middle of the map. The map moves under it, so the tip is exactly where the hazard goes.
  * While the map is being dragged the pin lifts, and it drops back with a small bounce when the map settles.
  */
-function CenterPin({ lifted, lift }: { lifted: boolean; lift: number }) {
+function CenterPin({ lifted, lift, color }: { lifted: boolean; lift: number; color: string }) {
+  const id = useId()
+  const dark = shade(color, 0.38)
+  // Colors change with the picked hazard, so every part eases to its new color together.
+  const fade = 'transition-[background-color,border-color,fill] duration-300 ease-smooth motion-reduce:transition-none'
   return (
     <div className="pointer-events-none absolute left-1/2 z-10" style={{ top: `calc(50% - ${lift / 2}px)` }} aria-hidden="true">
-      <div className={cn('absolute left-0 top-0 h-14 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-emerald-600/70 bg-emerald-400/20 transition-transform duration-200 motion-reduce:transition-none', lifted ? 'scale-110' : 'scale-100')} />
-      <div className="absolute left-0 top-0 h-7 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/15 motion-safe:animate-pulse" />
-      <div className="absolute left-0 top-0 h-2 w-5 -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-black/30 blur-[2px] transition-opacity" style={{ opacity: lifted ? 0.35 : 0.7 }} />
-      <svg width="60" height="72" viewBox="0 0 60 72" className={cn('absolute -left-[30px] -top-[70px] overflow-visible transition-transform duration-200 ease-out motion-reduce:transition-none', lifted ? '-translate-y-3' : 'translate-y-0')} style={{ filter: 'drop-shadow(0 6px 5px rgb(0 0 0 / .28))' }}>
-        <path d="M30 70C14 50 6 40 6 27a24 24 0 0 1 48 0c0 13-8 23-24 43Z" fill="#0f5c4d" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M13 20a19 19 0 0 1 14-11" fill="none" stroke="#fff" strokeOpacity=".25" strokeWidth="3" strokeLinecap="round" />
+      {/* The footprint: a raised disc under the tip, with a darker edge so it reads as a solid plate. */}
+      <div className={cn('absolute left-0 top-0 h-14 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] transition-transform duration-200 motion-reduce:transition-none', fade, lifted ? 'scale-110' : 'scale-100')} style={{ borderColor: `${color}b3`, backgroundColor: `${color}33` }} />
+      <div className={cn('absolute left-0 top-0 h-7 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full motion-safe:animate-pulse', fade)} style={{ backgroundColor: `${color}2e` }} />
+      <div className={cn('absolute left-0 top-[5px] h-3 w-8 -translate-x-1/2 -translate-y-1/2 rounded-[50%]', fade)} style={{ backgroundColor: dark, opacity: lifted ? 0.5 : 1 }} />
+      <div className={cn('absolute left-0 top-0 h-3 w-8 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-white/70', fade)} style={{ backgroundColor: color, opacity: lifted ? 0.6 : 1 }} />
+      <div className="absolute left-0 top-0 h-2 w-5 -translate-x-1/2 translate-y-2 rounded-[50%] bg-black/30 blur-[2px] transition-opacity" style={{ opacity: lifted ? 0.2 : 0.55 }} />
+      <svg width="60" height="72" viewBox="0 0 60 72" className={cn('absolute -left-[30px] -top-[70px] overflow-visible transition-transform duration-200 ease-out motion-reduce:transition-none', lifted ? '-translate-y-3' : 'translate-y-0')} style={{ filter: 'drop-shadow(0 7px 5px rgb(0 0 0 / .3))' }}>
+        <defs>
+          {/* Lit from the upper left: light face, true color in the middle, a darker side to the right. */}
+          <linearGradient id={`${id}-body`} x1="0.1" y1="0.1" x2="0.95" y2="0.8">
+            <stop offset="0" stopColor={tint(color, 0.38)} className="transition-[stop-color] duration-300" />
+            <stop offset="0.45" stopColor={color} className="transition-[stop-color] duration-300" />
+            <stop offset="1" stopColor={dark} className="transition-[stop-color] duration-300" />
+          </linearGradient>
+        </defs>
+        {/* The pin's thickness: a darker copy shifted a few pixels, drawn first. */}
+        <path d="M30 70C14 50 6 40 6 27a24 24 0 0 1 48 0c0 13-8 23-24 43Z" transform="translate(3 4)" fill={shade(color, 0.55)} />
+        <path d="M30 70C14 50 6 40 6 27a24 24 0 0 1 48 0c0 13-8 23-24 43Z" fill={`url(#${id}-body)`} stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M13 20a19 19 0 0 1 14-11" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="3.5" strokeLinecap="round" />
         <circle cx="30" cy="27" r="8.5" fill="#fff" />
+        <circle cx="30" cy="27" r="4" fill={color} className="transition-[fill] duration-300" />
       </svg>
     </div>
   )
@@ -59,7 +77,7 @@ function RecenterButton({ busy, onClick }: { busy: boolean; onClick: () => void 
   )
 }
 
-export function AwarenessMap({ pinned, only, home, recenterArea, viewerId, padding, selectedId, highlightId, onSelect, picking, onPin, onView, focus, overlay, className }: {
+export function AwarenessMap({ pinned, only, home, recenterArea, viewerId, padding, selectedId, highlightId, onSelect, picking, draft, onPin, onView, focus, overlay, className }: {
   /** Always shown on the map (for example the citizen's own reports), in addition to whatever is in view. */
   pinned?: ReportView[]
   /** Show exactly these reports instead of loading whatever is in view. Keep the array stable between renders. */
@@ -77,6 +95,8 @@ export function AwarenessMap({ pinned, only, home, recenterArea, viewerId, paddi
   onSelect?: (report: ReportView | null) => void
   /** Pin-placement mode: a pin stays fixed at the middle of the map and onPin gets the map center whenever it settles. Clicks move the map there. */
   picking?: boolean
+  /** The hazard picked in the report form: the pin and the area under it take its color, live. */
+  draft?: { name: string; color: string } | null
   onPin?: (p: LatLng) => void
   /** Called with the map center whenever the map settles. */
   onView?: (center: LatLng) => void
@@ -156,6 +176,22 @@ export function AwarenessMap({ pinned, only, home, recenterArea, viewerId, paddi
     return () => { map.setPadding({ top: 0, left: 0, right: 0, bottom: 0 }); setPad(0) }
   }, [map, picking])
 
+  // The area a new report would cover, shown at the pin in the picked hazard's color. It follows the map while dragging.
+  const draftName = draft?.name
+  const draftColor = draft?.color
+  useEffect(() => {
+    if (!map) return
+    if (!picking || !draftName || !draftColor) { setDraftImpact(map, null, false); return }
+    const at = () => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng, name: draftName, color: draftColor } }
+    let raf = 0
+    const follow = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setDraftImpact(map, at(), false)) }
+    const settle = () => setDraftImpact(map, at(), true)
+    settle()
+    map.on('move', follow)
+    map.on('moveend', settle)
+    return () => { cancelAnimationFrame(raf); map.off('move', follow); map.off('moveend', settle); setDraftImpact(map, null, false) }
+  }, [map, picking, draftName, draftColor])
+
   // Fly to a requested point (e.g. after "Use my location" or a search result).
   useEffect(() => {
     if (map && focus) map.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? Math.max(map.getZoom(), 17), duration: 700 })
@@ -178,7 +214,7 @@ export function AwarenessMap({ pinned, only, home, recenterArea, viewerId, paddi
         <div ref={box} role="region" aria-label="3D map of reported hazards" className="size-full" />
       </div>
 
-      {picking && <CenterPin lifted={lifted} lift={pad} />}
+      {picking && <CenterPin lifted={lifted} lift={pad} color={draft?.color ?? '#0f5c4d'} />}
 
       {/* Bottom-left: status legend and the 3D switch (hidden while placing a report pin). */}
       {!picking && (
