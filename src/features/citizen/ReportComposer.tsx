@@ -138,8 +138,9 @@ export default function ReportComposer() {
           {locMsg && <span role="status" className="text-xs text-ink-2">{locMsg}</span>}
         </div>
 
-        <div className="flex gap-3">
-          <div className="shrink-0">
+        {/* On phones the note takes its own full row under the photo and hazard types. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 md:grid-rows-[auto_1fr]">
+          <div className="md:row-span-2">
             <input ref={file} type="file" accept="image/*" capture="environment" aria-label="Choose a photo" className="sr-only" tabIndex={-1} onChange={(e) => addFile(e.target.files?.[0])} />
             {photo ? (
               <div className="relative size-[5.5rem] overflow-hidden rounded-md border border-line">
@@ -156,26 +157,28 @@ export default function ReportComposer() {
             )}
           </div>
 
-          <div className="min-w-0 flex-1 space-y-3">
+          <div className="min-w-0">
             {categories.error ? <ErrorState message={categories.error} onRetry={categories.reload} /> : (
-              <div role="radiogroup" aria-label="Hazard type" className="flex flex-wrap gap-2">
+              <div role="radiogroup" aria-label="Hazard type" className="flex flex-wrap gap-1.5 md:gap-2">
                 {shown.map((c) => {
                   const on = categoryId === c.category_id
                   const Icon = CAT_ICON[slugOf(c.category_id)] ?? Tag
                   return (
                     <button key={c.category_id} type="button" role="radio" aria-checked={on} onClick={() => setCategoryId(c.category_id)} title={c.description ?? undefined}
-                      className={cn('inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors', on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong bg-surface hover:bg-sunken')}>
+                      className={cn('inline-flex h-10 items-center gap-1.5 rounded-full border px-2.5 text-sm md:gap-2 md:px-4 font-medium transition-colors', on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong bg-surface hover:bg-sunken')}>
                       <Icon className="size-4" style={on ? undefined : { color: hazardLook(c.category_id).color }} aria-hidden="true" />{c.name}
                     </button>
                   )
                 })}
                 {all.length > 4 && (
-                  <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-strong px-4 text-sm font-medium hover:bg-sunken">
+                  <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line-strong px-2.5 text-sm md:px-4 font-medium hover:bg-sunken">
                     {more ? 'Less' : 'More'}<Plus className={cn('size-4 transition-transform', more && 'rotate-45')} aria-hidden="true" />
                   </button>
                 )}
               </div>
             )}
+          </div>
+          <div className="col-span-2 min-w-0 space-y-2 md:col-span-1">
             <div className="flex items-center gap-3">
               <label htmlFor="note" className="sr-only">Quick note (optional)</label>
               <input id="note" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} placeholder="Add a quick note…" className={cn(fieldClass, 'h-11 min-w-0 flex-1')} />
