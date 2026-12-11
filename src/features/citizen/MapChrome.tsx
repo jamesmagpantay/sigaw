@@ -11,8 +11,7 @@ import { cn } from '@/lib/cn'
 import { isLiveBackend } from '@/lib/supabase'
 import { NAV } from '@/lib/nav'
 import { STATUS_META } from '@/lib/status'
-import { hazardLook } from '@/lib/hazardZone'
-import { patternUrl } from '@/lib/hazardPatterns'
+import { StatusBadge } from '@/components/StatusBadge'
 import { useConnection } from '@/store/connection'
 import { useSession } from '@/store/session'
 import type { LatLng } from './reportContext'
@@ -110,31 +109,20 @@ function RecentChip({ report }: { report: ReportView | undefined }) {
   }, [phase, paused])
   if (!report) return null
   const visible = phase === 'in'
-  const look = hazardLook(report.category_id)
-  // The hazard's own color with a quiet line graphic for that hazard type behind the text.
-  const chipStyle = {
-    backgroundColor: look.color,
-    backgroundImage: `linear-gradient(135deg, rgb(255 255 255 / .16), rgb(0 0 0 / .14) 70%), url(${patternUrl(look.slug, 'rgba(255,255,255,.28)')})`,
-    backgroundSize: 'auto, 24px 24px',
-  }
   const slide = !reduceMotion()
   return (
     <div className={cn('hidden shrink-0 overflow-hidden transition-[max-width,opacity,transform,margin] duration-700 ease-out motion-reduce:duration-300', visible ? 'md:block ml-1 max-w-[22rem] translate-x-0 opacity-100' : cn('md:block ml-0 max-w-0 opacity-0', slide && '-translate-x-6'))}
       inert={!visible} aria-hidden={!visible}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <Link to={`/citizen/reports/${report.report_id}`} style={chipStyle}
-        className="flex w-[21rem] items-center gap-2.5 rounded-lg p-1.5 pr-3 text-white shadow-sm">
-        <img src={report.photos[0]?.image_url} alt="" width={36} height={36} decoding="async" className="size-9 shrink-0 rounded-md bg-white/20 object-cover" />
+      <Link to={`/citizen/reports/${report.report_id}`}
+        className="flex w-[22rem] items-center gap-3 rounded-md border border-line-strong bg-brand-50 p-1.5 pr-3 transition-colors hover:bg-brand-100">
+        <img src={report.photos[0]?.image_url} alt="" width={44} height={44} decoding="async" className="size-11 shrink-0 rounded bg-sunken object-cover" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[10px] font-medium uppercase leading-3 tracking-wide text-white/80">{report.status === 'resolved' ? 'Latest report' : 'Active report'}</span>
-          <span className="flex items-center gap-2">
-            <span className="truncate text-sm font-semibold leading-5">{report.category.name}</span>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-1.5 text-[11px] font-semibold leading-5">
-              <span className="size-1.5 rounded-full bg-white" aria-hidden="true" />{STATUS_META[report.status].label}
-            </span>
-          </span>
+          <span className="block text-xs text-ink-2">{report.status === 'resolved' ? 'Your latest report' : 'Your active report'}</span>
+          <span className="block truncate font-bold leading-tight text-ink">{report.category.name}</span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-sm font-medium">View<ArrowUpRight className="size-4" aria-hidden="true" /></span>
+        <StatusBadge status={report.status} className="shrink-0" />
+        <ArrowUpRight className="size-5 shrink-0 text-brand-700" aria-label="Open report" />
       </Link>
     </div>
   )
