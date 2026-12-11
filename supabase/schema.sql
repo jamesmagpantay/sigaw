@@ -11,7 +11,7 @@
 
 create extension if not exists postgis;
 
-drop table if exists payroll, notification, alert, assignment, report_photo, report, app_user, hazard_category, area cascade;
+drop table if exists payroll, notification, alert, assignment, report_photo, report_entry, report, app_user, hazard_category, area cascade;
 drop type if exists user_role, report_status, alert_type, payroll_status cascade;
 
 create type user_role      as enum ('citizen', 'worker', 'admin');
@@ -50,14 +50,29 @@ create table report (
   latitude    double precision not null check (latitude between -90 and 90),
   longitude   double precision not null check (longitude between -180 and 180),
   status      report_status not null default 'pending',
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  -- Duplicate threading: citizen reports merged into this one (see submit_report)
+  report_count    integer  not null default 1 check (report_count >= 1),
+  severity_tier   smallint not null default 1 check (severity_tier between 1 and 3),
+  impact_radius_m integer  not null default 25
 );
 create index on report (area_id, status);
 create index on report (user_id);
 
+-- Follow-up citizen reports merged into an existing report (same category, within 50 m).
+create table report_entry (
+  entry_id    uuid primary key default gen_random_uuid(),
+  report_id   uuid not null references report(report_id) on delete cascade,
+  user_id     uuid not null references app_user(user_id),
+  description text not null,
+  created_at  timestamptz not null default now()
+);
+create index on report_entry (report_id);
+
 create table report_photo (
   photo_id    uuid primary key default gen_random_uuid(),
   report_id   uuid not null references report(report_id) on delete cascade,
+  entry_id    uuid references report_entry(entry_id) on delete cascade, -- null = the original report's photo
   image_url   text not null,
   uploaded_at timestamptz not null default now()
 );
@@ -69,10 +84,13 @@ create table assignment (
   assigned_at     timestamptz not null default now(),
   action_taken    text,
   proof_photo_url text,
-  resolved_at     timestamptz
+  resolved_at     timestamptz,
+  replaced_at     timestamptz -- set when the LGU gives the job to another worker
 );
 create index on assignment (worker_id);
 create index on assignment (report_id);
+-- At most one worker on a job at a time, whatever path the assignment came from.
+create unique index if not exists assignment_one_active on assignment (report_id) where replaced_at is null and resolved_at is null;
 
 create table alert (
   alert_id   uuid primary key default gen_random_uuid(),
@@ -130,6 +148,58 @@ end $$;
 create trigger trg_route_report before insert on report
   for each row execute function route_report();
 
+-- ---------------------------------------------------------------- duplicate threads
+-- Severity tier and impact radius for a thread of n citizen reports.
+-- Keep in step with tierForCount() / radiusForCount() in src/lib/cluster.ts.
+create or replace function cluster_tier(n integer) returns smallint
+language sql immutable as
+$$ select (case when n >= 6 then 3 when n >= 3 then 2 else 1 end)::smallint $$;
+
+create or replace function cluster_radius(n integer) returns integer
+language sql immutable as
+$$ select least(150, 25 + 25 * (n - 1)) $$;
+
+-- Files a citizen report. If an open (pending / assigned / in_progress) report of the same category
+-- exists within 50 m, the new report becomes an entry in that thread and the thread escalates;
+-- otherwise a new report is created. One transaction, so concurrent submissions cannot split a thread.
+create or replace function submit_report(p_category uuid, p_description text, p_lat double precision, p_lng double precision)
+returns table (out_report_id uuid, out_entry_id uuid, out_merged boolean)
+language plpgsql security definer set search_path = public as $$
+declare
+  me         uuid := auth.uid();
+  here       geography := st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography;
+  parent_id  uuid;
+  new_entry  uuid;
+  new_report uuid;
+begin
+  if me is null then raise exception 'Sign in to report a hazard'; end if;
+
+  select r.report_id into parent_id
+  from report r
+  where r.category_id = p_category
+    and r.status in ('pending', 'assigned', 'in_progress')
+    and st_dwithin(st_setsrid(st_makepoint(r.longitude, r.latitude), 4326)::geography, here, 50)
+  order by st_distance(st_setsrid(st_makepoint(r.longitude, r.latitude), 4326)::geography, here)
+  limit 1;
+
+  if parent_id is not null then
+    insert into report_entry (report_id, user_id, description)
+      values (parent_id, me, p_description) returning entry_id into new_entry;
+    update report
+       set report_count    = report_count + 1,
+           severity_tier   = greatest(severity_tier, cluster_tier(report_count + 1)),
+           impact_radius_m = greatest(impact_radius_m, cluster_radius(report_count + 1))
+     where report_id = parent_id;
+    return query select parent_id, new_entry, true;
+    return;
+  end if;
+
+  insert into report (user_id, category_id, description, latitude, longitude)
+    values (me, p_category, p_description, p_lat, p_lng) returning report_id into new_report;
+  return query select new_report, null::uuid, false;
+end $$;
+grant execute on function submit_report(uuid, text, double precision, double precision) to authenticated;
+
 -- ---------------------------------------------------------------- lifecycle
 create or replace function on_assignment_insert() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -139,12 +209,104 @@ begin
   select user_id into reporter from report where report_id = new.report_id;
   insert into notification (user_id, report_id, message)
     values (reporter, new.report_id, 'A worker has been assigned to your report.');
-  insert into notification (user_id, report_id, message)
-    values (new.worker_id, new.report_id, 'You have a new assignment.');
+  -- A worker who accepted the job themselves does not need to be told about it.
+  if new.worker_id is distinct from auth.uid() then
+    insert into notification (user_id, report_id, message)
+      values (new.worker_id, new.report_id, 'You have a new assignment.');
+  end if;
   return new;
 end $$;
 create trigger trg_assignment_insert after insert on assignment
   for each row execute function on_assignment_insert();
+
+-- The city a report belongs to: its zone's city, or the nearest zone's when it falls between zones.
+create or replace function report_city(p_report uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce(own.city_muni, (
+    select a.city_muni from area a where a.boundary is not null
+    order by st_distance(a.boundary::geography, st_setsrid(st_makepoint(r.longitude, r.latitude), 4326)::geography) limit 1))
+  from report r left join area own on own.area_id = r.area_id
+  where r.report_id = p_report
+$$;
+
+-- Every city has its own workers: no assignment may cross a city border, whoever makes it.
+create or replace function guard_assignment_city() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare worker_city text;
+begin
+  select a.city_muni into worker_city from app_user u join area a on a.area_id = u.area_id where u.user_id = new.worker_id;
+  if worker_city is null then raise exception 'This worker has no assigned area yet.'; end if;
+  if worker_city is distinct from report_city(new.report_id) then
+    raise exception 'This job is in another city. Only workers of that city can take it.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_assignment_city on assignment;
+create trigger trg_assignment_city before insert on assignment
+  for each row execute function guard_assignment_city();
+
+-- A worker takes a pending report themselves: inside their own area or up to 1 km outside it, in the same city
+-- (keep in step with NEARBY_M in src/lib/nearby.ts). The row lock means two workers cannot take the same job.
+create or replace function accept_report(p_report uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  rep  report;
+  near boolean;
+begin
+  if app_role() is distinct from 'worker' then raise exception 'Only workers can accept jobs.'; end if;
+  if app_area() is null then raise exception 'You have no assigned area yet.'; end if;
+
+  select * into rep from report where report_id = p_report for update;
+  if not found then raise exception 'This report no longer exists.'; end if;
+  if rep.status <> 'pending' or exists (select 1 from assignment where report_id = p_report and replaced_at is null) then
+    raise exception 'Another worker already accepted this job.';
+  end if;
+
+  select st_dwithin(a.boundary::geography, st_setsrid(st_makepoint(rep.longitude, rep.latitude), 4326)::geography, 1000)
+    into near from area a where a.area_id = app_area();
+  if near is not true then raise exception 'This report is too far from your assigned area.'; end if;
+
+  -- The assignment triggers check the city, set the status to assigned and notify the reporter.
+  insert into assignment (report_id, worker_id) values (p_report, auth.uid());
+end $$;
+revoke execute on function accept_report(uuid) from public, anon;
+grant execute on function accept_report(uuid) to authenticated;
+
+-- The admin gives a report to a worker, taking it off the previous one. p_current is the worker the admin saw on it
+-- (null for none): if someone accepted or reassigned it meanwhile, nothing changes and the admin is told.
+create or replace function assign_report(p_report uuid, p_worker uuid, p_current uuid default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  rep      report;
+  holder   uuid;
+  who      text;
+begin
+  if app_role() is distinct from 'admin' then raise exception 'Only the LGU admin can assign workers.'; end if;
+
+  select * into rep from report where report_id = p_report for update;
+  if not found then raise exception 'This report no longer exists.'; end if;
+  if rep.status = 'resolved' then raise exception 'This report has already been resolved.'; end if;
+  if not exists (select 1 from app_user where user_id = p_worker and role = 'worker') then raise exception 'This worker no longer exists.'; end if;
+
+  select a.worker_id, u.full_name into holder, who
+    from assignment a join app_user u on u.user_id = a.worker_id
+    where a.report_id = p_report and a.replaced_at is null and a.resolved_at is null;
+  if holder is distinct from p_current then
+    if holder is null then raise exception 'The worker on this job changed. Check it and try again.'; end if;
+    raise exception '% is now on this job. Nothing was changed.', who;
+  end if;
+  if holder = p_worker then raise exception 'This worker is already on this job.'; end if;
+
+  if holder is not null then
+    update assignment set replaced_at = now() where report_id = p_report and replaced_at is null and resolved_at is null;
+    insert into notification (user_id, report_id, message) values (holder, p_report, 'One of your jobs was given to another worker.');
+  end if;
+  insert into assignment (report_id, worker_id) values (p_report, p_worker);
+  -- The new worker starts from the beginning, even if the previous one had already started.
+  update report set status = 'assigned' where report_id = p_report;
+end $$;
+revoke execute on function assign_report(uuid, uuid, uuid) from public, anon;
+grant execute on function assign_report(uuid, uuid, uuid) to authenticated;
 
 create or replace function on_assignment_resolved() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -174,12 +336,34 @@ end $$;
 create trigger trg_alert_insert after insert on alert
   for each row execute function on_alert_insert();
 
+-- ---------------------------------------------------------------- privacy: hazards are public, reporters are not
+-- True when the signed-in person filed this report or joined it with a follow-up.
+-- Security definer, so policies on report and report_entry can use it without checking each other in circles.
+create or replace function is_my_report(p_report uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from report where report_id = p_report and user_id = auth.uid())
+      or exists (select 1 from report_entry where report_id = p_report and user_id = auth.uid())
+$$;
+revoke execute on function is_my_report(uuid) from public, anon;
+grant execute on function is_my_report(uuid) to authenticated, service_role;
+
+-- The names (never emails) of workers on the caller's own reports.
+create or replace function my_report_workers() returns table (user_id uuid, full_name text)
+language sql stable security definer set search_path = public as $$
+  select distinct u.user_id, u.full_name
+  from assignment a join app_user u on u.user_id = a.worker_id
+  where a.replaced_at is null and is_my_report(a.report_id)
+$$;
+revoke execute on function my_report_workers() from public, anon;
+grant execute on function my_report_workers() to authenticated, service_role;
+
 -- ---------------------------------------------------------------- row level security
 alter table area            enable row level security;
 alter table hazard_category enable row level security;
 alter table app_user        enable row level security;
 alter table report          enable row level security;
 alter table report_photo    enable row level security;
+alter table report_entry    enable row level security;
 alter table assignment      enable row level security;
 alter table alert           enable row level security;
 alter table notification    enable row level security;
@@ -190,26 +374,32 @@ create policy area_admin    on area            for all    to authenticated using
 create policy cat_read      on hazard_category for select to authenticated using (true);
 create policy cat_admin     on hazard_category for all    to authenticated using (app_role() = 'admin') with check (app_role() = 'admin');
 
-create policy user_read     on app_user for select to authenticated using (true);
+-- Names and emails: your own, or all of them for the admin.
+create policy user_read     on app_user for select to authenticated using (user_id = auth.uid() or app_role() = 'admin');
 create policy user_admin    on app_user for all    to authenticated using (app_role() = 'admin') with check (app_role() = 'admin');
 
+-- Full rows carry the reporter's id, so citizens read only their own directly. Everyone else's come through
+-- reports_in_viewport(), without it.
 create policy report_read   on report for select to authenticated
-  using (user_id = auth.uid() or area_id = app_area() or app_role() in ('worker', 'admin'));
+  using (user_id = auth.uid() or app_role() in ('worker', 'admin') or is_my_report(report_id));
 create policy report_insert on report for insert to authenticated
   with check (user_id = auth.uid());
 create policy report_update on report for update to authenticated
   using (app_role() = 'admin'
-         or exists (select 1 from assignment a where a.report_id = report.report_id and a.worker_id = auth.uid()));
+         or exists (select 1 from assignment a where a.report_id = report.report_id and a.worker_id = auth.uid() and a.replaced_at is null and a.resolved_at is null));
 
+create policy entry_read    on report_entry for select to authenticated
+  using (user_id = auth.uid() or app_role() in ('worker', 'admin') or is_my_report(report_id));
 create policy photo_read    on report_photo for select to authenticated using (true);
 create policy photo_insert  on report_photo for insert to authenticated with check (true);
 
 create policy asg_read      on assignment for select to authenticated
-  using (worker_id = auth.uid() or app_role() = 'admin'
-         or exists (select 1 from report r where r.report_id = assignment.report_id and r.user_id = auth.uid()));
+  using (worker_id = auth.uid() or app_role() = 'admin' or is_my_report(report_id));
 create policy asg_admin     on assignment for insert to authenticated with check (app_role() = 'admin');
 create policy asg_update    on assignment for update to authenticated
-  using (worker_id = auth.uid() or app_role() = 'admin');
+  using ((worker_id = auth.uid() and replaced_at is null and resolved_at is null) or app_role() = 'admin')
+  -- A finished job is a record: the worker can resolve it once, then not change it.
+  with check ((worker_id = auth.uid() and replaced_at is null) or app_role() = 'admin');
 
 create policy alert_read    on alert for select to authenticated
   using (area_id = app_area() or app_role() = 'admin');
@@ -230,4 +420,42 @@ create policy photos_public_read on storage.objects for select using (bucket_id 
 create policy photos_auth_write  on storage.objects for insert to authenticated with check (bucket_id = 'report-photos');
 
 -- Realtime for the live admin map and notifications
-alter publication supabase_realtime add table report, notification;
+alter publication supabase_realtime add table report, report_entry, assignment, notification;
+
+-- ---------------------------------------------------------------- viewport loading (migration 002)
+-- Reports inside a map viewport, so the map loads only what it shows.
+-- The public map: every report in view, whoever filed it. The reporter's id is blanked unless it is the caller's own
+-- or the caller is the admin.
+create or replace function reports_in_viewport(
+  p_west double precision, p_south double precision, p_east double precision, p_north double precision,
+  p_status report_status[] default null, p_area uuid default null
+) returns setof report
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare
+  r        report;
+  is_admin boolean := app_role() = 'admin';
+begin
+  if auth.uid() is null then return; end if;
+  for r in
+    select rep.* from report rep
+    where st_setsrid(st_makepoint(rep.longitude, rep.latitude), 4326) && st_makeenvelope(p_west, p_south, p_east, p_north, 4326)
+      and (p_status is null or rep.status = any(p_status))
+      and (p_area is null or rep.area_id = p_area)
+  loop
+    if is_admin is not true and r.user_id is distinct from auth.uid() then r.user_id := null; end if;
+    return next r;
+  end loop;
+end $$;
+revoke execute on function reports_in_viewport(double precision, double precision, double precision, double precision, report_status[], uuid) from public, anon;
+grant execute on function reports_in_viewport(double precision, double precision, double precision, double precision, report_status[], uuid) to authenticated, service_role;
+
+
+-- ---------------------------------------------------------------- table privileges
+-- Newer Supabase projects do not grant these automatically. Row level security above still limits rows.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
+grant execute on all functions in schema public to authenticated, service_role;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant all on tables to service_role;

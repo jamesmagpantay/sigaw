@@ -8,15 +8,28 @@ export interface Area { area_id: string; area_name: string; city_muni: string; l
 export interface HazardCategory { category_id: string; name: string; description: string | null }
 export interface AppUser { user_id: string; area_id: string | null; full_name: string; email: string; role: Role }
 
+export type SeverityTier = 1 | 2 | 3
+
 export interface Report {
   report_id: string; user_id: string; category_id: string; area_id: string | null
   description: string; latitude: number; longitude: number
   status: ReportStatus; created_at: string
+  /** Citizen reports merged into this thread (1 = just the original). */
+  report_count: number
+  severity_tier: SeverityTier
+  impact_radius_m: number
 }
-export interface ReportPhoto { photo_id: string; report_id: string; image_url: string; uploaded_at: string }
+/** A follow-up citizen report merged into an existing report's thread. */
+export interface ReportEntry {
+  entry_id: string; report_id: string; user_id: string; description: string; created_at: string
+}
+/** `entry_id` is null for the original report's photos. */
+export interface ReportPhoto { photo_id: string; report_id: string; entry_id: string | null; image_url: string; uploaded_at: string }
 export interface Assignment {
   assignment_id: string; report_id: string; worker_id: string; assigned_at: string
   action_taken: string | null; proof_photo_url: string | null; resolved_at: string | null
+  /** Set when the LGU gave the job to someone else. A report has at most one assignment that is neither replaced nor resolved. */
+  replaced_at: string | null
 }
 export interface Alert {
   alert_id: string; report_id: string | null; area_id: string

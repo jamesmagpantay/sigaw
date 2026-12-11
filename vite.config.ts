@@ -13,6 +13,7 @@ export default defineConfig({
           groups: [
             { name: 'supabase', test: /node_modules[\\/]@supabase/ },
             { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'maplibre', test: /node_modules[\\/]maplibre-gl/ },
             { name: 'date-fns', test: /node_modules[\\/]date-fns/ },
           ],
         },

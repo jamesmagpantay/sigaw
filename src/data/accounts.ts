@@ -23,7 +23,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     email: 'worker@sigaw.demo',
     role: 'worker',
     password: DEMO_PASSWORD,
-    blurb: 'See your assigned reports, update progress, upload proof.',
+    blurb: 'Accept jobs near your area, update progress, upload proof.',
   },
   {
     user_id: '00000000-0000-4000-8000-000000000003',

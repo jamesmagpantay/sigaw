@@ -30,7 +30,7 @@ export default function AdminReports() {
 
   const rows = useMemo(() => (data ?? []).filter((r) =>
     (status === 'all' || r.status === status) && (!workerId || r.assignment?.worker_id === workerId) && (!area || r.area_id === area) && (!cat || r.category_id === cat)
-    && (!q || `${r.description} ${r.category.name} ${r.reporter.full_name}`.toLowerCase().includes(q.toLowerCase()))), [data, status, area, cat, q, workerId])
+    && (!q || `${r.description} ${r.category.name} ${r.reporter?.full_name ?? ''}`.toLowerCase().includes(q.toLowerCase()))), [data, status, area, cat, q, workerId])
   const open = data?.find((r) => r.report_id === openId)
   const count = (s: ReportStatus) => data?.filter((r) => r.status === s).length
 
@@ -107,7 +107,7 @@ export default function AdminReports() {
         )}
 
       <Drawer open={!!open} onClose={() => { setOpenId(null); if (sp.has('report')) setSp({}, { replace: true }) }} title="Report details">
-        {open && <AssignPanel key={open.report_id + (open.assignment?.assignment_id ?? '')} report={open}
+        {open && <AssignPanel key={open.report_id} report={open}
           onAssigned={(name) => { setOpenId(null); setNotice(`Assigned to ${name}. They and the reporter have been notified.`) }} />}
       </Drawer>
     </>

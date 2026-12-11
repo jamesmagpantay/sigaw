@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { Button, fieldClass } from '@/components/ui'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states'
 import { byPeriodDesc, nextPeriod } from '@/lib/payPeriod'
-import { peso } from '@/features/worker/Payroll'
+import { peso } from '@/lib/money'
 import { cn } from '@/lib/cn'
 import type { PayrollView } from '@/api'
 

@@ -10,7 +10,7 @@ export function StatusTimeline({ report }: { report: ReportView }) {
   const reached = STATUS_ORDER.indexOf(report.status)
   const a = report.assignment
   const stamps = [when(report.created_at), when(a?.assigned_at), report.status === 'in_progress' || report.status === 'resolved' ? 'Work started' : null, when(a?.resolved_at)]
-  const who = [report.reporter.full_name, a ? `Assigned to ${a.worker.full_name}` : 'Waiting for a worker', null, null]
+  const who = [report.reporter?.full_name ?? 'A neighbor', a ? `Assigned to ${a.worker.full_name}` : 'Waiting for a worker', null, null]
   return (
     <ol className="space-y-0">
       {STATUS_ORDER.map((s, i) => {

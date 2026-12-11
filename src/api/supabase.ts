@@ -1,14 +1,17 @@
-import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportPhoto } from '@/types'
+import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto } from '@/types'
 import type { Api, ReportView } from '@/api/types'
 import { supabase } from '@/lib/supabase'
+import { useSession } from '@/store/session'
+import { JobError } from '@/lib/jobError'
 import { useDataVersion } from '@/store/dataVersion'
 import { periodStart } from '@/lib/payPeriod'
+import { mainPhotosFirst } from '@/lib/cluster'
 
 const sb = () => { if (!supabase) throw new Error('Supabase is not configured'); return supabase }
 const ok = <T,>({ data, error }: { data: T; error: { message: string } | null }): T => { if (error) throw new Error(error.message); return data }
 const bump = () => useDataVersion.getState().bump()
 
-// Reference data changes rarely; cache per session.
+// Reference data changes rarely; cache per session. `users` is everyone for the admin, and only themselves for others.
 let refs: Promise<{ areas: Area[]; categories: HazardCategory[]; users: AppUser[] }> | null = null
 const loadRefs = () => (refs ??= Promise.all([
   sb().from('area').select('area_id, area_name, city_muni, lgu_name').order('area_name').then(ok),
@@ -17,20 +20,43 @@ const loadRefs = () => (refs ??= Promise.all([
 ]).then(([areas, categories, users]) => ({ areas: areas as Area[], categories: categories as HazardCategory[], users: users as AppUser[] }))
   .catch((e) => { refs = null; throw e }))
 
-type Row = Report & { report_photo: ReportPhoto[]; assignment: Assignment[] }
-const SELECT = '*, report_photo(*), assignment(*)'
+// What one person may read must not linger for the next one to sign in on this browser.
+let viewer = useSession.getState().user?.user_id
+useSession.subscribe(({ user }) => {
+  if (user?.user_id === viewer) return
+  viewer = user?.user_id
+  refs = null; helpers = null
+  bump()
+})
+
+/** Names of the workers on this citizen's own reports. Empty until migration 008 is in place, when everyone's names are still readable. */
+let helpers: Promise<Map<string, string>> | null = null
+const loadHelpers = () => (helpers ??= Promise.resolve(sb().rpc('my_report_workers')).then(({ data }) =>
+  new Map(((data ?? []) as { user_id: string; full_name: string }[]).map((p) => [p.user_id, p.full_name]))))
+
+type Row = Report & { report_photo: ReportPhoto[]; assignment: Assignment[]; report_entry: ReportEntry[] }
+const SELECT = '*, report_photo(*), assignment(*), report_entry(*)'
 
 async function toView(rows: Row[]): Promise<ReportView[]> {
   const { areas, categories, users } = await loadRefs()
-  return rows.map(({ report_photo, assignment, ...r }) => {
-    const latest = [...assignment].sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
+  const byId = new Map(users.map((u) => [u.user_id, u]))
+  const strangers = rows.flatMap((r) => r.assignment.map((a) => a.worker_id)).filter((id) => !byId.has(id))
+  let names = strangers.length ? await loadHelpers() : new Map<string, string>()
+  // A worker who took the job since the last look is not in the cached names yet.
+  if (strangers.some((id) => !names.has(id))) { helpers = null; names = await loadHelpers() }
+  const worker = (id: string): AppUser => byId.get(id) ?? { user_id: id, area_id: null, full_name: names.get(id) ?? 'an LGU worker', email: '', role: 'worker' }
+  return rows.map(({ report_photo, assignment, report_entry, ...r }) => {
+    const photos = [...report_photo].sort(mainPhotosFirst)
+    const latest = assignment.filter((a) => !a.replaced_at).sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
     return {
       ...r,
       category: categories.find((c) => c.category_id === r.category_id)!,
       area: areas.find((a) => a.area_id === r.area_id) ?? null,
-      reporter: users.find((u) => u.user_id === r.user_id)!,
-      photos: report_photo,
-      assignment: latest ? { ...latest, worker: users.find((u) => u.user_id === latest.worker_id)! } : null,
+      reporter: (r.user_id && byId.get(r.user_id)) || null,
+      photos,
+      entries: [...report_entry].sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .map((e) => ({ ...e, photos: photos.filter((p) => p.entry_id === e.entry_id) })),
+      assignment: latest ? { ...latest, worker: worker(latest.worker_id) } : null,
     }
   })
 }
@@ -43,10 +69,29 @@ async function upload(dataUrl: string, path: string): Promise<string> {
   return sb().storage.from('report-photos').getPublicUrl(full).data.publicUrl
 }
 
-async function latestAssignmentId(report_id: string): Promise<string> {
-  const rows = ok(await sb().from('assignment').select('assignment_id').eq('report_id', report_id).order('assigned_at', { ascending: false }).limit(1))
-  if (!rows?.length) throw new Error('This report has no assignment yet.')
+const NOT_YOURS = 'This job is no longer assigned to you.'
+
+/** The signed-in worker's assignment on this report, if it is still theirs. */
+async function currentAssignmentId(report_id: string): Promise<string> {
+  const { data } = await sb().auth.getSession()
+  const rows = ok(await sb().from('assignment').select('assignment_id').eq('report_id', report_id)
+    .eq('worker_id', data.session?.user.id ?? '').is('replaced_at', null).limit(1))
+  if (!rows?.length) { bump(); throw new JobError(NOT_YOURS) }
   return rows[0].assignment_id
+}
+
+/**
+ * accept_report() and assign_report() lock the report, so two people cannot give out the same job at once.
+ * Their refusals (P0001) are written for the user; a unique index (23505) is the last line of defense.
+ */
+async function jobCall(fn: 'accept_report' | 'assign_report', args: Record<string, string | null>): Promise<void> {
+  const { error } = await sb().rpc(fn, args)
+  bump() // also after a refusal, so the screen shows who has the job now
+  if (!error) return
+  if (error.code === 'P0001') throw new JobError(error.message)
+  if (error.code === '23505') throw new JobError('Another worker already has this job.')
+  if (error.code === 'PGRST202') throw new JobError('Job assignment is not set up on the server yet (database migration 004).')
+  throw new Error(error.message)
 }
 
 export const supabaseApi: Api = {
@@ -74,9 +119,20 @@ export const supabaseApi: Api = {
     let q = sb().from('report').select(f.worker_id ? `${SELECT}, mine:assignment!inner(worker_id)` : SELECT)
     if (f.status) q = q.eq('status', f.status)
     if (f.area_id) q = q.eq('area_id', f.area_id)
-    if (f.user_id) q = q.eq('user_id', f.user_id)
+    if (f.user_id) {
+      // Their own reports plus threads they joined with a merged follow-up.
+      const joined = (ok(await sb().from('report_entry').select('report_id').eq('user_id', f.user_id)) as { report_id: string }[]).map((e) => e.report_id)
+      q = joined.length ? q.or(`user_id.eq.${f.user_id},report_id.in.(${joined.join(',')})`) : q.eq('user_id', f.user_id)
+    }
     if (f.worker_id) q = q.eq('mine.worker_id', f.worker_id)
     const rows = ok(await q.order('created_at', { ascending: false })) as unknown as Row[]
+    return toView(rows)
+  },
+  async listReportsInViewport({ bbox: [west, south, east, north], status, areaId }) {
+    // reports_in_viewport() uses the PostGIS && operator with ST_MakeEnvelope, so only visible rows leave the database.
+    const rows = ok(await sb().rpc('reports_in_viewport', {
+      p_west: west, p_south: south, p_east: east, p_north: north, p_status: status?.length ? status : null, p_area: areaId ?? null,
+    }).select(SELECT).order('created_at', { ascending: false })) as unknown as Row[]
     return toView(rows)
   },
   async getReport(id) {
@@ -85,31 +141,38 @@ export const supabaseApi: Api = {
   },
 
   async createReport(input) {
-    const report_id = crypto.randomUUID()
-    ok(await sb().from('report').insert({
-      report_id, user_id: input.user_id, category_id: input.category_id, description: input.description,
-      latitude: input.latitude, longitude: input.longitude,
-    }))
-    const urls = await Promise.all(input.photos.map((p, i) => (p.startsWith('data:') ? upload(p, `${report_id}/${i}`) : Promise.resolve(p))))
-    ok(await sb().from('report_photo').insert(urls.map((image_url) => ({ report_id, image_url }))))
-    const view = await this.getReport(report_id)
+    // submit_report() runs in one transaction: it merges into an open same-category report within 50 m
+    // (PostGIS ST_DWithin), or creates a new report.
+    const rows = ok(await sb().rpc('submit_report', {
+      p_category: input.category_id, p_description: input.description, p_lat: input.latitude, p_lng: input.longitude,
+    })) as { out_report_id: string; out_entry_id: string | null; out_merged: boolean }[]
+    const row = rows?.[0]
+    if (!row) throw new Error('The report could not be saved.')
+    const report_id = row.out_report_id
+    const entry_id = row.out_entry_id
+    const tag = entry_id ?? 'main'
+    const urls = await Promise.all(input.photos.map((p, i) => (p.startsWith('data:') ? upload(p, `${report_id}/${tag}-${i}`) : Promise.resolve(p))))
+    if (urls.length) ok(await sb().from('report_photo').insert(urls.map((image_url) => ({ report_id, entry_id, image_url }))))
+    const report = await this.getReport(report_id)
     bump()
-    return view!
+    return { report: report!, merged: row.out_merged }
   },
 
-  async assignWorker(report_id, worker_id) {
-    ok(await sb().from('assignment').insert({ report_id, worker_id }))
-    bump()
-  },
+  assignWorker: (report_id, worker_id, current) => jobCall('assign_report', { p_report: report_id, p_worker: worker_id, p_current: current }),
+  acceptReport: (report_id) => jobCall('accept_report', { p_report: report_id }),
   async startWork(report_id) {
-    ok(await sb().from('report').update({ status: 'in_progress' }).eq('report_id', report_id))
+    await currentAssignmentId(report_id)
+    ok(await sb().from('report').update({ status: 'in_progress' }).eq('report_id', report_id).eq('status', 'assigned'))
     bump()
   },
   async resolveReport(report_id, action_taken, proof) {
+    const id = await currentAssignmentId(report_id)
     const proof_photo_url = proof.startsWith('data:') ? await upload(proof, `${report_id}/proof`) : proof
-    const id = await latestAssignmentId(report_id)
-    ok(await sb().from('assignment').update({ action_taken, proof_photo_url, resolved_at: new Date().toISOString() }).eq('assignment_id', id))
+    // No row comes back when the job was given to someone else while the photo uploaded.
+    const rows = ok(await sb().from('assignment').update({ action_taken, proof_photo_url, resolved_at: new Date().toISOString() })
+      .eq('assignment_id', id).is('replaced_at', null).select('assignment_id'))
     bump()
+    if (!rows?.length) throw new JobError(NOT_YOURS)
   },
 
   async listNotifications(user_id) {
@@ -133,9 +196,9 @@ export const supabaseApi: Api = {
 
   async listWorkers() {
     const { areas, users } = await loadRefs()
-    const rows = ok(await sb().from('assignment').select('worker_id, report!inner(status)')) as unknown as { worker_id: string; report: { status: string } }[]
+    const rows = ok(await sb().from('assignment').select('*, report!inner(status)')) as unknown as { worker_id: string; replaced_at: string | null; report: { status: string } }[]
     return users.filter((u) => u.role === 'worker').map((w) => {
-      const mine = rows.filter((r) => r.worker_id === w.user_id)
+      const mine = rows.filter((r) => r.worker_id === w.user_id && !r.replaced_at)
       const resolved = mine.filter((r) => r.report.status === 'resolved').length
       return { ...w, area: areas.find((a) => a.area_id === w.area_id) ?? null, open: mine.length - resolved, resolved }
     })
@@ -174,14 +237,28 @@ export const supabaseApi: Api = {
   async resetDemo() { throw new Error('With Supabase, reset the demo data by running "npm run seed".') },
 }
 
-/** Push realtime changes into the same refetch signal the mock adapter uses. */
+/** Areas, categories and users are cached for the session; this makes the next read fetch them again. */
+export const forgetReferenceData = () => { refs = null; helpers = null }
+
+/** A tiny read to see if the server answers, so a background refresh never trips the offline switch. */
+export async function pingBackend(): Promise<boolean> {
+  if (!supabase || !navigator.onLine) return false
+  try {
+    const { error } = await supabase.from('area').select('area_id').limit(1).retry(false).abortSignal(AbortSignal.timeout(6000))
+    return !error
+  } catch { return false }
+}
+
+/**
+ * Push realtime changes into the same refetch signal the mock adapter uses. One channel per table: Supabase rejects a
+ * whole channel when one of its tables is not published, which would silence the others too.
+ */
 export function startRealtime() {
-  if (!supabase) return
+  const client = supabase
+  if (!client) return
   let t: ReturnType<typeof setTimeout> | undefined
   const poke = () => { clearTimeout(t); t = setTimeout(bump, 150) }
-  supabase.channel('sigaw-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'report' }, poke)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'assignment' }, poke)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'notification' }, poke)
-    .subscribe()
+  for (const table of ['report', 'report_entry', 'assignment', 'notification']) {
+    client.channel(`sigaw-${table}`).on('postgres_changes', { event: '*', schema: 'public', table }, poke).subscribe()
+  }
 }

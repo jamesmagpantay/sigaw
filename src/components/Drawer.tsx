@@ -1,8 +1,16 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
 export function Drawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
+  // The last content stays while the drawer slides out, so it does not empty first.
+  const [kept, setKept] = useState(children)
+  if (open && kept !== children) setKept(children)
+  useEffect(() => {
+    if (open) return
+    const t = window.setTimeout(() => setKept(null), 320)
+    return () => window.clearTimeout(t)
+  }, [open])
   // Runs after every render so the <dialog> can never drift from the `open` prop.
   useEffect(() => {
     const d = ref.current
@@ -20,7 +28,7 @@ export function Drawer({ open, onClose, title, children }: { open: boolean; onCl
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto">{open && children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain">{open ? children : kept}</div>
       </div>
     </dialog>
   )

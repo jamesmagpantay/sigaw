@@ -46,6 +46,8 @@
   --shadow-drawer: -12px 0 32px -12px rgb(22 35 31 / 0.2);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Eases in and out: opening, closing and moving. Presses use --ease-out-expo so they answer at once. */
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @layer base {
@@ -114,9 +116,9 @@ dialog.drawer {
   box-shadow: var(--shadow-drawer);
   overflow: hidden;
   transform: translateX(0);
-  transition: transform 0.3s var(--ease-out-expo), overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+  transition: transform 0.34s var(--ease-smooth), overlay 0.34s allow-discrete, display 0.34s allow-discrete;
 }
-dialog.drawer:not([open]) { transform: translateX(100%); }
+dialog.drawer:not([open]) { transform: translateX(100%); transition-duration: 0.26s; }
 @starting-style { dialog.drawer[open] { transform: translateX(100%); } }
 dialog.drawer::backdrop {
   background: rgb(22 35 31 / 0.38);
@@ -143,6 +145,10 @@ dialog.drawer { overscroll-behavior: contain; }
 .skip-link:focus { transform: translateY(0); }
 #main:focus { outline: none; }
 
+/* Worker job panel: on phones it is a bottom sheet that rests with only its 4.5rem header showing. Closing is quicker than opening. */
+.job-panel { transition: transform 0.38s var(--ease-smooth); }
+.job-panel[data-collapsed='true'] { transform: translateY(calc(100% - 4.5rem)); transition-duration: 0.28s; }
+
 /* Landing page: pins drop in once, and a placed pin sends out rings like a shout. */
 @keyframes pin-drop {
   from { transform: translateY(-34px); opacity: 0; }
@@ -164,4 +170,71 @@ dialog.drawer { overscroll-behavior: contain; }
 .ring-burst { transform-box: fill-box; transform-origin: center; animation: ring-burst 1.4s var(--ease-out-expo) both; }
 .ring-breathe { animation: ring-breathe 5s ease-in-out infinite; }
 
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  /* Inside the app, changing page jumps to the top at once; lists and panels glide. */
+  html:has(.app-shell) { scroll-behavior: auto; }
+  .app-shell .overflow-y-auto { scroll-behavior: smooth; }
+
+  /* List rows ease in as they scroll into view. Browsers without scroll-driven animation simply show them. */
+  @supports (animation-timeline: view()) {
+    .scroll-reveal > * {
+      animation: scroll-reveal linear both;
+      animation-timing-function: var(--ease-smooth);
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+@keyframes scroll-reveal { from { opacity: 0.25; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* Full-bleed map: keep MapLibre controls and attribution clear of the overlay panels. */
+.awareness-map .maplibregl-ctrl-bottom-right { right: var(--map-inset-right, 0px); bottom: var(--map-inset-bottom, 0px); }
+.awareness-map .maplibregl-ctrl-bottom-left { bottom: var(--map-inset-bottom, 0px); }
+.awareness-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0 16px 16px 0; }
+
+/* Where the user is, on the map. */
+.user-dot { width: 18px; height: 18px; border-radius: 50%; background: #2f8fe8; border: 3px solid #fff; box-shadow: 0 0 0 7px rgb(47 143 232 / 0.22), 0 1px 4px rgb(0 0 0 / 0.35); pointer-events: none; }
+
+/* Sign-in role cards: a small bounce when picked, and a scene per role (RoleScene.tsx).
+   Without motion the scenes are still pictures, so everything that moves sits in the media query. */
+.scene-ring { opacity: 0; }
+.scene-pass { transform: translateX(calc(44px + var(--i) * 90px)); }
+.scene-found { opacity: 0; }
+g:nth-child(2) > .scene-found { opacity: 1; }
+.scene-search { transform: translate(224px, 29px); }
+.role-scene[data-playing='false'] * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .role-bounce { animation: role-bounce 0.5s var(--ease-smooth); }
+  .scene-drop { animation: scene-drop 6s var(--wait) infinite both; }
+  .scene-shade { transform-box: fill-box; transform-origin: center; animation: scene-shade 6s var(--wait) infinite both; }
+  .scene-ring { transform-box: fill-box; transform-origin: center; animation: scene-ring 6s var(--wait) infinite both; }
+  .scene-pass { animation: scene-pass 17.5s calc(var(--i) * -3.5s) linear infinite; }
+  .scene-sway { animation: scene-sway 3.2s ease-in-out infinite alternate; }
+  .scene-pass:nth-child(even) .scene-sway { animation-direction: alternate-reverse; }
+  .scene-search { animation: scene-search 7.5s var(--ease-smooth) infinite; }
+  .scene-found { transform-box: fill-box; transform-origin: 50% 100%; animation: scene-found 7.5s calc(var(--i) * 2.5s - 7.5s) var(--ease-smooth) infinite; }
+}
+@keyframes role-bounce { 0% { transform: scale(1); } 25% { transform: scale(0.97); } 60% { transform: scale(1.02); } 82% { transform: scale(0.995); } 100% { transform: scale(1); } }
+/* Falls with gravity, then two small bounces. */
+@keyframes scene-drop {
+  0% { transform: translateY(-72px); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  7% { transform: translateY(0); animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  10% { transform: translateY(-10px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  13% { transform: translateY(0); animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1); }
+  14.5% { transform: translateY(-3px); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  16%, 90% { transform: translateY(0); opacity: 1; }
+  96%, 100% { transform: translateY(0); opacity: 0; }
+}
+@keyframes scene-shade { 0% { transform: scale(0.3); opacity: 0; } 7%, 90% { transform: scale(1); opacity: 0.28; } 96%, 100% { transform: scale(1); opacity: 0; } }
+@keyframes scene-ring { 0%, 6.9% { transform: scale(0.3); opacity: 0; } 7% { transform: scale(0.3); opacity: 0.9; } 22%, 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes scene-pass { from { transform: translateX(-30px); } to { transform: translateX(478px); } }
+@keyframes scene-sway { from { transform: translateY(-5px) rotate(-7deg); } to { transform: translateY(5px) rotate(7deg); } }
+/* Rests over each report, then glides to the next. */
+@keyframes scene-search {
+  0%, 20% { transform: translate(110px, 39px); }
+  33%, 53% { transform: translate(224px, 29px); }
+  67%, 87% { transform: translate(338px, 43px); }
+  100% { transform: translate(110px, 39px); }
+}
+@keyframes scene-found { 0%, 20% { opacity: 1; transform: scale(1.12); } 28%, 92% { opacity: 0; transform: scale(1); } 100% { opacity: 1; transform: scale(1.12); } }

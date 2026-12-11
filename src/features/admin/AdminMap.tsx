@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatDistanceToNowStrict } from 'date-fns'
 import { api, useQuery } from '@/api/hooks'
@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/states'
 import { fieldClass } from '@/components/ui'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
+import type { ReportView } from '@/api'
 import type { ReportStatus } from '@/types'
 
 export default function AdminMap() {
@@ -20,7 +21,10 @@ export default function AdminMap() {
   const [cat, setCat] = useState('')
   const [sel, setSel] = useState<string | null>(null)
 
-  const shown = useMemo(() => (data ?? []).filter((r) => on.has(r.status) && (!area || r.area_id === area) && (!cat || r.category_id === cat)), [data, on, area, cat])
+  // The map loads only what is in view; the side list shows exactly those reports.
+  const [shown, setShown] = useState<ReportView[]>([])
+  const lazy = useMemo(() => ({ status: [...on], areaId: area || undefined }), [on, area])
+  const filter = useCallback((r: ReportView) => !cat || r.category_id === cat, [cat])
   const picked = shown.find((r) => r.report_id === sel)
   const toggle = (s: ReportStatus) => setOn((prev) => { const n = new Set(prev); if (n.has(s)) n.delete(s); else n.add(s); return n })
 
@@ -49,21 +53,22 @@ export default function AdminMap() {
 
       {error ? <ErrorState message={error} onRetry={reload} /> : !data ? <Skeleton className="h-[34rem]" /> : (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <HazardMap reports={shown} selectedId={sel} onSelect={setSel} className="h-[34rem]" />
+          <HazardMap lazy={lazy} filter={filter} onViewport={setShown} locateUser selectedId={sel} onSelect={setSel} className="h-[34rem]" />
           <div className="flex h-[34rem] flex-col overflow-hidden rounded-lg border border-line bg-surface">
             {picked && (
               <div className="border-b border-line p-4">
                 <img src={picked.photos[0]?.image_url} alt="" width={480} height={270} decoding="async" className="mb-3 aspect-[16/9] w-full rounded-md object-cover" />
                 <div className="flex items-center justify-between gap-2"><p className="font-semibold">{picked.category.name}</p><StatusBadge status={picked.status} /></div>
                 <p className="mt-1 line-clamp-2 text-sm text-ink-2">{picked.description}</p>
+                <p className="mt-1 text-xs text-ink-3">Tier {picked.severity_tier} of 3 · {picked.report_count} {picked.report_count === 1 ? 'report' : 'reports'}</p>
                 <Link to={`/admin/reports?report=${picked.report_id}`} className="mt-2 inline-block text-sm font-semibold text-brand-700 underline-offset-2 hover:underline">
                   {picked.status === 'pending' ? 'Assign a worker' : 'Open report'}
                 </Link>
               </div>
             )}
-            <p className="border-b border-line px-4 py-2.5 text-sm font-semibold">{shown.length} on the map</p>
+            <p className="border-b border-line px-4 py-2.5 text-sm font-semibold">{shown.length} in view</p>
             <ul className="flex-1 divide-y divide-line overflow-y-auto">
-              {shown.length === 0 ? <li className="p-4"><EmptyState title="Nothing to show" body="Turn a status back on or clear a filter." /></li>
+              {shown.length === 0 ? <li className="p-4"><EmptyState title="Nothing in view" body="Pan or zoom the map, turn a status back on, or clear a filter." /></li>
                 : shown.map((r) => (
                   <li key={r.report_id}>
                     <button onClick={() => setSel(r.report_id)} aria-pressed={r.report_id === sel}

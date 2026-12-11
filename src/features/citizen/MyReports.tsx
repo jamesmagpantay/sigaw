@@ -33,7 +33,7 @@ export default function MyReports() {
       {error ? <ErrorState message={error} onRetry={reload} />
         : !shown ? <ListSkeleton />
         : shown.length === 0 ? <EmptyState title={filter === 'all' ? 'No reports yet' : `No ${STATUS_META[filter].label.toLowerCase()} reports`} body={filter === 'all' ? 'Your reports will appear here after you send one.' : 'Try another status filter.'} />
-        : <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+        : <div className="scroll-reveal divide-y divide-line overflow-clip rounded-lg border border-line bg-surface">
             {shown.map((r) => <ReportRow key={r.report_id} report={r} to={`/citizen/reports/${r.report_id}`} />)}
           </div>}
     </>

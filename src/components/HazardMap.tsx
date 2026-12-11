@@ -1,80 +1,93 @@
-import { useEffect, useMemo } from 'react'
-import { MapContainer, Marker, Rectangle, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { AREAS, MAP_CENTER } from '@/data/areas'
-import { STATUS_META } from '@/lib/status'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import { Box, Square } from 'lucide-react'
+import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
+import { cn } from '@/lib/cn'
+import { createMap, flyToUser, setupLayers } from '@/components/mapKit'
+import { useReportLayer } from '@/lib/useReportLayer'
+import { useViewportReports } from '@/lib/useViewportReports'
 import type { ReportView } from '@/api'
 import type { ReportStatus } from '@/types'
 
-const iconCache = new Map<string, L.DivIcon>()
-export function pinIcon(color: string, selected = false, dim = false) {
-  const key = `${color}|${selected}|${dim}`
-  let icon = iconCache.get(key)
-  if (!icon) {
-    const size = selected ? 40 : 30
-    icon = L.divIcon({
-      className: '',
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size - 2],
-      html: `<svg width="${size}" height="${size}" viewBox="0 0 30 30" style="opacity:${dim ? 0.7 : 1};filter:drop-shadow(0 2px 2px rgb(0 0 0 / .3))"><path d="M15 28C8 19 5 15 5 11a10 10 0 0 1 20 0c0 4-3 8-10 17Z" fill="${color}" stroke="#fff" stroke-width="1.6"/><circle cx="15" cy="11" r="3.6" fill="#fff"/></svg>`,
-    })
-    iconCache.set(key, icon)
-  }
-  return icon
-}
-
-function FlyTo({ target }: { target: [number, number] | null }) {
-  const map = useMap()
-  useEffect(() => { if (target) map.flyTo(target, Math.max(map.getZoom(), 17), { duration: 0.6 }) }, [target, map])
-  return null
-}
-
-export function HazardMap({ reports, selectedId, onSelect, className = 'h-[28rem]', showAreas = true, flyToSelected = true }: {
-  reports: ReportView[]
+/**
+ * 3D map for admin, worker and report-detail screens (MapLibre GL JS). Limited to Metro Manila.
+ * Pass `reports` for a fixed set, or `lazy` to load only what is in the visible bounds.
+ */
+export function HazardMap({ reports: fixed, lazy, filter, onViewport, selectedId, onSelect, className = 'h-[28rem]', showAreas = true, flyToSelected = true, locateUser = false }: {
+  reports?: ReportView[]
+  /** Load reports for the visible bounds only (debounced, cached). */
+  lazy?: { status?: ReportStatus[]; areaId?: string }
+  /** Client-side filter applied on top of `lazy` results (for example, by category). */
+  filter?: (r: ReportView) => boolean
+  /** Receives the reports currently in view when `lazy` is set. */
+  onViewport?: (rows: ReportView[]) => void
   selectedId?: string | null
   onSelect?: (id: string) => void
   className?: string
   showAreas?: boolean
   flyToSelected?: boolean
+  /** Start on the user's location when permitted (otherwise Sta. Mesa, or the single report). */
+  locateUser?: boolean
 }) {
-  const selected = reports.find((r) => r.report_id === selectedId)
-  const target = useMemo<[number, number] | null>(
-    () => (flyToSelected && selected ? [selected.latitude, selected.longitude] : null),
-    [selected, flyToSelected],
-  )
+  const box = useRef<HTMLDivElement>(null)
+  const [map, setMap] = useState<maplibregl.Map | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [tilted, setTilted] = useState(true)
+  const first = fixed?.length === 1 ? fixed[0] : undefined
+  const start = useRef<[number, number]>(first ? [first.longitude, first.latitude] : STA_MESA_CENTER)
+  const startZoom = first ? 16.5 : 15
+  const lazyStatus = lazy?.status
+  const lazyArea = lazy?.areaId
+
+  useEffect(() => {
+    if (!box.current) return
+    const m = createMap(box.current, start.current, startZoom)
+    m.on('error', () => { if (!m.isStyleLoaded()) setFailed(true) })
+    m.on('load', () => { setupLayers(m, { zones: showAreas }); setMap(m); if (locateUser) flyToUser(m, 15) })
+    return () => { m.remove(); setMap(null) }
+    // The map is created once; props that change later are handled by their own effects.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const loaded = useViewportReports(map, !!lazy, lazyStatus, lazyArea)
+  const reports = useMemo(() => (lazy ? (filter ? loaded.filter(filter) : loaded) : fixed ?? []), [lazy, loaded, filter, fixed])
+
+  const emit = useRef(onViewport)
+  useEffect(() => { emit.current = onViewport })
+  useEffect(() => { if (lazy) emit.current?.(reports) }, [lazy, reports])
+
+  useReportLayer(map, reports, { selectedId, onSelect: (r) => onSelect?.(r.report_id) })
+
+  useEffect(() => {
+    const r = reports.find((x) => x.report_id === selectedId)
+    if (map && flyToSelected && r) map.flyTo({ center: [r.longitude, r.latitude], zoom: Math.max(map.getZoom(), 16.5), duration: 600 })
+    // Only when the selection changes, not on every refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, selectedId, flyToSelected])
+
+  function toggleTilt() {
+    const next = !tilted
+    setTilted(next)
+    map?.easeTo({ pitch: next ? PITCH_3D : 0, bearing: next ? BEARING_3D : 0, duration: 600 })
+  }
+
   return (
-    <div className={`overflow-hidden rounded-lg border border-line ${className}`}>
-      <MapContainer center={MAP_CENTER} zoom={15} minZoom={13} scrollWheelZoom className="size-full" aria-label="Map of reported hazards">
-        <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          maxZoom={19}
-        />
-        {showAreas && AREAS.map((a) => (
-          <Rectangle
-            key={a.area_id} bounds={[[a.bounds[0], a.bounds[1]], [a.bounds[2], a.bounds[3]]]}
-            pathOptions={{ color: '#0f5c4d', weight: 1.5, dashArray: '6 6', fillOpacity: 0.03 }}
-            interactive={false}
-          />
-        ))}
-        {reports.map((r) => (
-          <Marker
-            key={r.report_id}
-            position={[r.latitude, r.longitude]}
-            icon={pinIcon(STATUS_META[r.status as ReportStatus].pin, r.report_id === selectedId, r.status === 'resolved')}
-            zIndexOffset={r.report_id === selectedId ? 1000 : 0}
-            eventHandlers={{
-              click: () => onSelect?.(r.report_id),
-              // divIcon markers have no text, so name each one for screen readers and keyboard users
-              add: (e) => e.target.getElement()?.setAttribute('aria-label', `${r.category.name}, ${STATUS_META[r.status as ReportStatus].label}`),
-            }}
-          >
-            <Tooltip direction="top" offset={[0, -26]}>{r.category.name}</Tooltip>
-          </Marker>
-        ))}
-        <FlyTo target={target} />
-      </MapContainer>
+    <div className={cn('relative overflow-hidden rounded-lg border border-line bg-sunken', className)}>
+      {/* The map container sits inside its own absolute wrapper because maplibre-gl.css forces it to position:relative. */}
+      <div className="absolute inset-0">
+        <div ref={box} role="region" aria-label="3D map of reported hazards" className="size-full" />
+      </div>
+      <button onClick={toggleTilt} aria-pressed={tilted}
+        className="absolute left-3 top-3 z-10 inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold shadow-pop hover:bg-sunken">
+        {tilted ? <Box className="size-4" aria-hidden="true" /> : <Square className="size-4" aria-hidden="true" />}
+        {tilted ? '3D view' : '2D view'}
+      </button>
+      {failed && !map && (
+        <div role="alert" className="absolute inset-0 grid place-items-center bg-sunken/90 p-6 text-center text-sm text-ink-2">
+          <p>The map could not load. Check your connection and reload.</p>
+        </div>
+      )}
     </div>
   )
 }

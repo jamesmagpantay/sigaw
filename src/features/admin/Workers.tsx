@@ -4,7 +4,7 @@ import { api, useQuery } from '@/api/hooks'
 import { PageHeader } from '@/components/PageHeader'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states'
 import { byPeriodDesc } from '@/lib/payPeriod'
-import { peso } from '@/features/worker/Payroll'
+import { peso } from '@/lib/money'
 
 export default function AdminWorkers() {
   const workers = useQuery(() => api.listWorkers())

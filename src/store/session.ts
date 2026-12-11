@@ -2,15 +2,22 @@ import { create } from 'zustand'
 import { supabase } from '@/lib/supabase'
 import { DEMO_ACCOUNTS } from '@/data/accounts'
 import { isNetworkError, useConnection } from '@/store/connection'
-import type { AppUser } from '@/types'
+import type { AppUser, Role } from '@/types'
 
 const MOCK_KEY = 'sigaw.session.v1'
+
+/** The credentials are right, but for another role than the one chosen on the sign-in page. Nobody is signed in. */
+export class WrongRoleError extends Error {
+  readonly role: Role
+  constructor(role: Role) { super(`This is a ${role} account.`); this.role = role }
+}
 
 interface SessionState {
   user: AppUser | null
   ready: boolean
   init: () => Promise<void>
-  signIn: (email: string, password: string) => Promise<AppUser>
+  /** With `expected`, an account of another role is refused with a WrongRoleError. */
+  signIn: (email: string, password: string, expected?: Role | null) => Promise<AppUser>
   signOut: () => Promise<void>
 }
 
@@ -47,7 +54,7 @@ export const useSession = create<SessionState>((set) => ({
     set({ user: match ? strip(match) : null, ready: true })
   },
 
-  async signIn(email, password) {
+  async signIn(email, password, expected) {
     const clean = email.trim().toLowerCase()
     if (supabase && useConnection.getState().mode === 'live') {
       try {
@@ -58,6 +65,10 @@ export const useSession = create<SessionState>((set) => ({
         }
         const user = await loadProfile(data.user.id)
         if (!user) throw new Error('This account has no SIGAW profile yet. Run the seed script first.')
+        if (expected && user.role !== expected) {
+          await supabase.auth.signOut({ scope: 'local' }) // only this browser; other devices stay signed in
+          throw new WrongRoleError(user.role)
+        }
         set({ user })
         return user
       } catch (e) {
@@ -67,6 +78,7 @@ export const useSession = create<SessionState>((set) => ({
     }
     const match = DEMO_ACCOUNTS.find((a) => a.email === clean && a.password === password)
     if (!match) throw new Error('Wrong email or password. Check the demo credentials and try again.')
+    if (expected && match.role !== expected) throw new WrongRoleError(match.role)
     localStorage.setItem(MOCK_KEY, match.user_id)
     const user = strip(match)
     set({ user })

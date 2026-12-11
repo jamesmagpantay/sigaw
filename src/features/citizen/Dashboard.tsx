@@ -1,72 +1,67 @@
-import { Link } from 'react-router-dom'
-import { formatDistanceToNow } from 'date-fns'
-import { FilePlus2 } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { X } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
-import { ReportRow } from '@/components/ReportRow'
-import { ButtonLink } from '@/components/ui'
-import { EmptyState, ErrorState, ListSkeleton } from '@/components/states'
+import { AwarenessMap, type LatLng } from '@/components/AwarenessMap'
+import type { ReportView } from '@/api'
+import { StatusBadge } from '@/components/StatusBadge'
+import { isReporter } from '@/lib/cluster'
 import { cn } from '@/lib/cn'
-import { ALERT_STYLE } from '@/lib/alerts'
+import { MapRail, ReportButton, TopBar } from './MapChrome'
+import type { ReportMapContext } from './reportContext'
 
+const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
+
+/**
+ * Citizen home: the 3D awareness map fills the page (AppShell gives this route a full-bleed main).
+ * Everything else floats over it: fading notifications (top-left), selected pin card, the reports
+ * panel (right on desktop, bottom sheet on mobile), and the report form, which the router renders
+ * through <Outlet /> as a top-center popup on /citizen/report/new.
+ */
 export default function CitizenDashboard() {
   const user = useSession((s) => s.user)!
-  const reports = useQuery(() => api.listReports({ user_id: user.user_id }), [user.user_id])
-  const alerts = useQuery(() => api.listAlerts(user.area_id), [user.area_id])
-  const areas = useQuery(() => api.listAreas())
-  const area = areas.data?.find((a) => a.area_id === user.area_id)
-  const open = reports.data?.filter((r) => r.status !== 'resolved').length ?? 0
-  const done = reports.data?.filter((r) => r.status === 'resolved').length ?? 0
+  const mine = useQuery(() => api.listReports({ user_id: user.user_id }), [user.user_id])
+  const [selected, setSelected] = useState<ReportView | null>(null)
+  const [pin, setPin] = useState<LatLng | null>(null) // the map center while the report form is open
+  const [picking, setPicking] = useState(false)
+  const [center, setCenter] = useState<LatLng | null>(null)
+  const [focus, setFocus] = useState<(LatLng & { key: number; zoom?: number }) | null>(null)
+  const focusOn = useCallback((p: LatLng, zoom?: number) => setFocus({ ...p, key: Date.now(), zoom }), [])
+  const reporting = useLocation().pathname.replace(/\/$/, '') === '/citizen/report/new'
+
+  const open = mine.data?.filter((r) => r.status !== 'resolved').length ?? 0
 
   return (
-    <>
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[1.75rem] md:text-[2rem]">Hello, {user.full_name.split(' ')[0]}</h1>
-          <p className="mt-1.5 text-ink-2">
-            {reports.data
-              ? <>You have <strong className="tnum text-ink">{open}</strong> open and <strong className="tnum text-ink">{done}</strong> resolved reports{area && <> in {area.area_name}</>}.</>
-              : 'Loading your reports'}
-          </p>
-        </div>
-        <ButtonLink to="/citizen/report/new" variant="signal" className="h-11 px-5"><FilePlus2 className="size-4" aria-hidden="true" />Report a hazard</ButtonLink>
-      </header>
+    <div className={cn('awareness-map absolute inset-0 [--map-inset-bottom:4.5rem] md:[--map-inset-bottom:4.5rem]', reporting && '[--map-inset-bottom:17rem] md:[--map-inset-bottom:16rem]')}>
+      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} onPin={setPin} onView={setCenter} focus={focus} recenterArea={user.area_id} viewerId={user.user_id} className="absolute inset-0 rounded-none border-0" />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section aria-labelledby="mine">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 id="mine" className="text-lg">Your recent reports</h2>
-            <Link to="/citizen/reports" className="touch-link text-sm font-medium text-brand-700 underline-offset-2 hover:underline">View all</Link>
+      {!reporting && (
+        <>
+          <MapRail openCount={open} />
+          <TopBar reports={mine.data ?? []} latest={mine.data?.[0]} center={center} onFocus={focusOn} onSelect={setSelected} />
+          <ReportButton />
+        </>
+      )}
+
+      {/* Selected pin */}
+      {selected && !reporting && (
+        <div className={cn(card, 'transition-[opacity,translate] duration-250 ease-smooth starting:translate-y-3 starting:opacity-0 absolute inset-x-3 bottom-[4.75rem] z-10 flex gap-3 p-3 md:inset-x-auto md:bottom-20 md:right-4 md:w-80')}>
+          <img src={selected.photos[0]?.image_url} alt="" width={64} height={64} decoding="async" className="size-16 shrink-0 rounded-md bg-sunken object-cover" />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold">{selected.category.name}</p>
+              <button onClick={() => setSelected(null)} aria-label="Close report card" className="-m-1 grid size-8 place-items-center rounded-md text-ink-2 hover:bg-sunken"><X className="size-4" aria-hidden="true" /></button>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"><StatusBadge status={selected.status} /><span className="text-sm text-ink-2">{isReporter(selected, user.user_id) ? 'Your report' : 'Reported by someone else'}</span></div>
+            <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{selected.description}</p>
+            {isReporter(selected, user.user_id) && <Link to={`/citizen/reports/${selected.report_id}`} className="mt-1.5 inline-block text-sm font-medium text-brand-700 underline-offset-2 hover:underline">Open your report</Link>}
           </div>
-          {reports.error ? <ErrorState message={reports.error} onRetry={reports.reload} />
-            : !reports.data ? <ListSkeleton />
-            : reports.data.length === 0 ? <EmptyState title="No reports yet" body="See a clogged drain or an overgrown lot? A photo and a pin is all it takes." action={<ButtonLink to="/citizen/report/new">Report a hazard</ButtonLink>} />
-            : <div className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-                {reports.data.slice(0, 5).map((r) => <ReportRow key={r.report_id} report={r} to={`/citizen/reports/${r.report_id}`} />)}
-              </div>}
-        </section>
+        </div>
+      )}
 
-        <section aria-labelledby="alerts">
-          <h2 id="alerts" className="mb-3 text-lg">Alerts{area && <span className="font-body text-sm font-normal text-ink-3"> for {area.area_name}</span>}</h2>
-          {alerts.error ? <ErrorState message={alerts.error} onRetry={alerts.reload} />
-            : !alerts.data ? <ListSkeleton rows={2} />
-            : alerts.data.length === 0 ? <EmptyState title="All quiet" body="No alerts for your area right now." />
-            : <ul className="space-y-3">
-                {alerts.data.slice(0, 4).map((a) => {
-                  const s = ALERT_STYLE[a.alert_type]
-                  return (
-                    <li key={a.alert_id} className="rounded-lg border border-line bg-surface p-4">
-                      <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold', s.cls)}>
-                        <s.icon className="size-3.5" aria-hidden="true" />{s.label}
-                      </span>
-                      <p className="mt-2 text-sm">{a.message}</p>
-                      <p className="mt-1.5 text-xs text-ink-3">{formatDistanceToNow(new Date(a.created_at), { addSuffix: true })}</p>
-                    </li>
-                  )
-                })}
-              </ul>}
-        </section>
-      </div>
-    </>
+      {/* Report form (child route): top bar and bottom bar floating over the map */}
+      {reporting && <Outlet context={{ pin, setPicking, focusOn } satisfies ReportMapContext} />}
+    </div>
   )
 }

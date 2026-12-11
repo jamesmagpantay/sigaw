@@ -1,6 +1,6 @@
 import {
-  LayoutDashboard, FilePlus2, Map, ClipboardList, Bell, ListChecks, History, Wallet,
-  Users, Megaphone, HardHat, Settings2, type LucideIcon,
+  LayoutDashboard, Map, ClipboardList, Bell, Wallet,
+  Users, Megaphone, HardHat, Settings2, History, type LucideIcon,
 } from 'lucide-react'
 import type { Role } from '@/types'
 
@@ -8,16 +8,14 @@ export interface NavItem { to: string; label: string; icon: LucideIcon; end?: bo
 
 export const NAV: Record<Role, NavItem[]> = {
   citizen: [
-    { to: '/citizen', label: 'Overview', icon: LayoutDashboard, end: true },
-    { to: '/citizen/report/new', label: 'Report a hazard', icon: FilePlus2 },
-    { to: '/citizen/map', label: 'Hazard map', icon: Map },
+    { to: '/citizen', label: 'Overview', icon: Map, end: true },
     { to: '/citizen/reports', label: 'My reports', icon: ClipboardList },
     { to: '/citizen/notifications', label: 'Notifications', icon: Bell },
   ],
   worker: [
-    { to: '/worker', label: 'My queue', icon: ListChecks, end: true },
-    { to: '/worker/history', label: 'Work history', icon: History },
-    { to: '/worker/payroll', label: 'Payroll', icon: Wallet },
+    { to: '/worker', label: 'Jobs map', icon: Map, end: true },
+    { to: '/worker/history', label: 'History', icon: History },
+    { to: '/worker/pay', label: 'Pay', icon: Wallet },
     { to: '/worker/notifications', label: 'Notifications', icon: Bell },
   ],
   admin: [
