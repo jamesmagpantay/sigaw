@@ -15,8 +15,8 @@ export function Gap() {
   return (
     <section>
       <div className="relative h-[78svh] max-h-[52rem] min-h-[30rem] overflow-hidden bg-brand-800">
-        <img src="/landing/gap-loop-poster.jpg" alt="Aerial view of dense Manila neighbourhoods along the Pasig River, with towers behind" width="1280" height="720" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
-        <LoopVideo sources={[{ src: '/landing/gap-loop.webm', type: 'video/webm' }, { src: '/landing/gap-loop.mp4', type: 'video/mp4' }]} className="absolute inset-0 size-full object-cover" />
+        <img src="/landing/gap-loop-poster.jpg" alt="Aerial view of dense Manila neighbourhoods along the Pasig River, with towers behind" width="1600" height="900" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        <LoopVideo sources={[{ src: '/landing/gap-loop.mp4', type: 'video/mp4' }, { src: '/landing/gap-loop.webm', type: 'video/webm' }]} className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-x-0 bottom-0">
           <div className="mx-auto max-w-6xl px-5">
             <div className="max-w-[40rem] bg-brand-800 p-7 text-white md:p-10">
