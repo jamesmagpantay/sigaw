@@ -10,18 +10,18 @@ const rings = Array.from({ length: 11 }, (_, i) => {
   return pts.map(([x, y], k) => `${k === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') + 'Z'
 })
 
-const pins: ReadonlyArray<readonly [number, number, string]> = [
+const PINS: ReadonlyArray<readonly [number, number, string]> = [
   [450, 110, 'var(--color-signal)'], [170, 120, 'var(--color-brand-100)'],
   [420, 480, 'var(--color-brand-100)'], [215, 520, 'var(--color-signal)'],
 ]
 
-export function ContourArt({ className }: { className?: string }) {
+export function ContourArt({ className, pins = true }: { className?: string; pins?: boolean }) {
   return (
     <svg viewBox="0 0 600 600" className={className} aria-hidden="true" preserveAspectRatio="xMidYMid slice">
       <g fill="none" stroke="currentColor" strokeWidth="1.2">
         {rings.map((d, i) => <path key={i} d={d} opacity={0.14 + (i % 3) * 0.06} />)}
       </g>
-      {pins.map(([x, y, fill], i) => (
+      {pins && PINS.map(([x, y, fill], i) => (
         <g key={i} transform={`translate(${x} ${y})`}>
           <ellipse cx="0" cy="22" rx="9" ry="3" fill="currentColor" opacity="0.18" />
           <path d="M0 20c-9-12-14-18-14-26a14 14 0 0 1 28 0c0 8-5 14-14 26Z" fill={fill} />
