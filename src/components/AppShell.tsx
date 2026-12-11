@@ -66,8 +66,8 @@ export function AppShell() {
     <div className={cn('app-shell min-h-dvh md:grid md:transition-[grid-template-columns] md:duration-300 md:ease-smooth', bleed ? 'md:grid-cols-[0rem_1fr]' : 'md:grid-cols-[15.5rem_1fr]')}>
       <a href="#main" className="skip-link">Skip to main content</a>
       {/* Always mounted, so on the map the column closes up and the sidebar slides away instead of vanishing. */}
-      <aside inert={bleed} aria-hidden={bleed || undefined} className="hidden min-w-0 overflow-hidden bg-brand-800 text-brand-50 md:block">
-      <div className={cn('flex h-full w-[15.5rem] flex-col transition-[opacity,translate] duration-300 ease-smooth', bleed && '-translate-x-6 opacity-0')}>
+      <aside inert={bleed} aria-hidden={bleed || undefined} className="hidden min-w-0 overflow-hidden bg-brand-800 text-brand-50 md:sticky md:top-0 md:block md:h-dvh md:self-start">
+      <div className={cn('flex h-full w-[15.5rem] flex-col overflow-y-auto transition-[opacity,translate] duration-300 ease-smooth', bleed && '-translate-x-6 opacity-0')}>
         <div className="flex items-center justify-between gap-2 pb-6 pl-5 pr-3 pt-5"><Logo tone="light" /><ReloadButton onDark /></div>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 px-3">
           {items.map(({ to, label, icon: Icon, end }) => (
