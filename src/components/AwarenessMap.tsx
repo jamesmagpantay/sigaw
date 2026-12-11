@@ -162,10 +162,10 @@ export function AwarenessMap({ pinned, only, home, padding, selectedId, highligh
         <div className="absolute bottom-4 left-4 z-10 hidden w-60 flex-col gap-3 lg:flex">
           <div className={cn(card, 'p-3.5 text-xs')}>
             <button type="button" onClick={() => setLegendOpen((o) => !o)} aria-expanded={legendOpen} className="flex w-full items-center justify-between text-sm font-semibold">
-              Report status<ChevronUp className={cn('size-4 text-ink-3 transition-transform', !legendOpen && 'rotate-180')} aria-hidden="true" />
+              Report status<ChevronUp className={cn('size-4 text-ink-3 transition-transform duration-250 ease-smooth', !legendOpen && 'rotate-180')} aria-hidden="true" />
             </button>
-            {legendOpen && (
-              <>
+            <div inert={!legendOpen} className={cn('grid transition-[grid-template-rows,opacity] duration-250 ease-smooth', legendOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
+              <div className="overflow-hidden">
                 <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
                   {STATUS_ORDER.map((s) => {
                     const Icon = PIN_ICONS[s]
@@ -179,13 +179,13 @@ export function AwarenessMap({ pinned, only, home, padding, selectedId, highligh
                     </li>
                   ))}
                 </ul>
-              </>
-            )}
+              </div>
+            </div>
           </div>
           <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} className={cn(card, 'flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold hover:bg-surface')}>
             <span className="flex items-center gap-3"><Box className="size-[18px] text-ink-2" aria-hidden="true" />3D View</span>
             <span aria-hidden="true" className={cn('relative h-6 w-11 rounded-full transition-colors', tilted ? 'bg-brand-600' : 'bg-line-strong')}>
-              <span className={cn('absolute top-0.5 size-5 rounded-full bg-white shadow transition-all', tilted ? 'left-[22px]' : 'left-0.5')} />
+              <span className={cn('absolute top-0.5 size-5 left-0.5 rounded-full bg-white shadow transition-transform duration-200 ease-smooth', tilted && 'translate-x-5')} />
             </span>
           </button>
         </div>

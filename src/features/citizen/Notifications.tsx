@@ -21,7 +21,7 @@ export default function Notifications({ base = '/citizen' }: { base?: string }) 
       {error ? <ErrorState message={error} onRetry={reload} />
         : !data ? <ListSkeleton />
         : data.length === 0 ? <EmptyState title="Nothing yet" body={worker ? 'You will be notified when the LGU assigns you a job and when your area has an alert.' : 'You will be notified when a worker is assigned, when your report is resolved, and when your area has an alert.'} />
-        : <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+        : <ul className="scroll-reveal divide-y divide-line overflow-clip rounded-lg border border-line bg-surface">
             {data.map((n) => {
               const Icon = n.alert_id ? Megaphone : n.report_id ? ClipboardCheck : Bell
               const body = (

@@ -10,7 +10,7 @@ import { byPeriodDesc } from '@/lib/payPeriod'
 import { useSession } from '@/store/session'
 
 const took = (a: string, b: string) => formatDuration(intervalToDuration({ start: new Date(a), end: new Date(b) }), { format: ['days', 'hours'], zero: false }) || 'under an hour'
-const card = 'divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface'
+const card = 'scroll-reveal divide-y divide-line overflow-clip rounded-lg border border-line bg-surface'
 
 /** Everything the worker looks back on: pay slips and finished jobs. */
 export default function WorkAndPay() {

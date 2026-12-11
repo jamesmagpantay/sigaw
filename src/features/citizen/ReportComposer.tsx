@@ -122,13 +122,13 @@ export default function ReportComposer() {
 
   return (
     <>
-      <header className={cn(bar, 'left-3 top-3 flex items-center gap-4 px-4 py-2.5 md:left-4 md:top-4')}>
+      <header className={cn(bar, 'transition-[opacity,translate] duration-300 ease-smooth starting:-translate-y-3 starting:opacity-0 left-3 top-3 flex items-center gap-4 px-4 py-2.5 md:left-4 md:top-4')}>
         <Link to="/citizen" className="flex items-center gap-2 text-sm font-medium hover:underline" title="Cancel (Esc)"><ArrowLeft className="size-4" aria-hidden="true" />Cancel</Link>
         <span className="h-5 w-px bg-line" aria-hidden="true" />
         <h2 ref={titleRef} className="flex items-center gap-2 text-sm font-medium"><Crosshair className="size-4" aria-hidden="true" />Drag map to position pin</h2>
       </header>
 
-      <section aria-label="Report details" className={cn(bar, 'bottom-3 left-3 right-3 max-h-[46dvh] overflow-y-auto p-4 md:bottom-4 md:left-1/2 md:right-auto md:w-[min(60rem,calc(100%-2rem))] md:-translate-x-1/2')}>
+      <section aria-label="Report details" className={cn(bar, 'transition-[opacity,translate] duration-300 ease-smooth starting:translate-y-4 starting:opacity-0 bottom-3 left-3 right-3 max-h-[46dvh] overflow-y-auto p-4 md:bottom-4 md:left-1/2 md:right-auto md:w-[min(60rem,calc(100%-2rem))] md:-translate-x-1/2')}>
         <div aria-live="polite" className="mb-3 flex flex-wrap items-center gap-2">
           <button type="button" onClick={locate} disabled={locating} aria-label={`Use my location. The pin is at ${where}`}
             className={cn('inline-flex h-10 items-center gap-2 rounded-md border bg-surface px-3 text-sm font-medium hover:bg-sunken disabled:opacity-60', area ? 'border-line-strong' : 'border-signal-ink/40 text-signal-ink')}>

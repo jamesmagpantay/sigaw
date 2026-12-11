@@ -45,7 +45,7 @@ export default function CitizenDashboard() {
 
       {/* Selected pin */}
       {selected && !reporting && (
-        <div className={cn(card, 'absolute inset-x-3 bottom-[4.75rem] z-10 flex gap-3 p-3 md:inset-x-auto md:bottom-20 md:right-4 md:w-80')}>
+        <div className={cn(card, 'transition-[opacity,translate] duration-250 ease-smooth starting:translate-y-3 starting:opacity-0 absolute inset-x-3 bottom-[4.75rem] z-10 flex gap-3 p-3 md:inset-x-auto md:bottom-20 md:right-4 md:w-80')}>
           <img src={selected.photos[0]?.image_url} alt="" width={64} height={64} decoding="async" className="size-16 shrink-0 rounded-md bg-sunken object-cover" />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">

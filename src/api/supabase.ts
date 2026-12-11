@@ -216,14 +216,28 @@ export const supabaseApi: Api = {
   async resetDemo() { throw new Error('With Supabase, reset the demo data by running "npm run seed".') },
 }
 
-/** Push realtime changes into the same refetch signal the mock adapter uses. */
+/** Areas, categories and users are cached for the session; this makes the next read fetch them again. */
+export const forgetReferenceData = () => { refs = null }
+
+/** A tiny read to see if the server answers, so a background refresh never trips the offline switch. */
+export async function pingBackend(): Promise<boolean> {
+  if (!supabase || !navigator.onLine) return false
+  try {
+    const { error } = await supabase.from('area').select('area_id').limit(1).retry(false).abortSignal(AbortSignal.timeout(6000))
+    return !error
+  } catch { return false }
+}
+
+/**
+ * Push realtime changes into the same refetch signal the mock adapter uses. One channel per table: Supabase rejects a
+ * whole channel when one of its tables is not published, which would silence the others too.
+ */
 export function startRealtime() {
-  if (!supabase) return
+  const client = supabase
+  if (!client) return
   let t: ReturnType<typeof setTimeout> | undefined
   const poke = () => { clearTimeout(t); t = setTimeout(bump, 150) }
-  supabase.channel('sigaw-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'report' }, poke)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'assignment' }, poke)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'notification' }, poke)
-    .subscribe()
+  for (const table of ['report', 'report_entry', 'assignment', 'notification']) {
+    client.channel(`sigaw-${table}`).on('postgres_changes', { event: '*', schema: 'public', table }, poke).subscribe()
+  }
 }

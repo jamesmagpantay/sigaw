@@ -394,7 +394,7 @@ create policy photos_public_read on storage.objects for select using (bucket_id 
 create policy photos_auth_write  on storage.objects for insert to authenticated with check (bucket_id = 'report-photos');
 
 -- Realtime for the live admin map and notifications
-alter publication supabase_realtime add table report, report_entry, notification;
+alter publication supabase_realtime add table report, report_entry, assignment, notification;
 
 -- ---------------------------------------------------------------- viewport loading (migration 002)
 -- Reports inside a map viewport, so the map loads only what it shows.

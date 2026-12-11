@@ -38,7 +38,7 @@ export function JobList({ jobs, open, here, hasArea, onOpen }: { jobs: ReportVie
           <h3 className="px-2 pb-1 font-sans text-sm font-semibold tracking-normal text-ink-2">{g.title} <span className="tnum font-normal text-ink-3">({g.rows.length})</span></h3>
           {g.rows.length === 0
             ? <p className="px-2 py-2 text-sm text-ink-2">{g.empty}</p>
-            : <ul>{g.rows.map((r) => <Row key={r.report_id} report={r} here={here} showStatus={g.mine} onOpen={() => onOpen(r)} />)}</ul>}
+            : <ul className="scroll-reveal">{g.rows.map((r) => <Row key={r.report_id} report={r} here={here} showStatus={g.mine} onOpen={() => onOpen(r)} />)}</ul>}
         </section>
       ))}
     </div>

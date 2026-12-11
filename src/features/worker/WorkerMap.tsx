@@ -61,7 +61,7 @@ export default function WorkerMap() {
       <section aria-label="Jobs" data-collapsed={collapsed} onKeyDown={(e) => { if (e.key === 'Escape') select(null) }}
         className="job-panel absolute inset-x-0 bottom-0 z-10 flex max-h-[70%] flex-col rounded-t-2xl border-t border-line bg-surface shadow-pop lg:inset-x-auto lg:bottom-auto lg:right-4 lg:top-4 lg:max-h-[calc(100%-2rem)] lg:w-96 lg:rounded-lg lg:border">
         {id ? (
-          <div key={id} className="flex min-h-0 flex-col transition-[opacity,translate] duration-200 ease-out-expo starting:translate-y-2 starting:opacity-0">
+          <div key={id} className="flex min-h-0 flex-col transition-[opacity,translate] duration-200 ease-smooth starting:translate-y-2 starting:opacity-0">
             {selected ? (
               <JobDetail report={selected} standing={standingOf(selected, user)} meters={here && metersBetween(here, selected)}
                 draft={drafts[id] ?? EMPTY_DRAFT} onDraft={(d) => setDrafts((prev) => ({ ...prev, [id]: d }))} onClose={() => select(null)} />
@@ -81,7 +81,7 @@ export default function WorkerMap() {
               : (
                 <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} aria-controls="job-list" className="flex h-[4.5rem] w-full shrink-0 items-center justify-between gap-3 px-4 text-left">
                   <span><span className="block font-display text-lg font-semibold leading-tight">Jobs</span><span className="block text-sm text-ink-2">{loaded ? summary : 'Loading'}</span></span>
-                  <ChevronUp className={cn('size-5 text-ink-2 transition-transform duration-300 ease-out-expo', expanded && 'rotate-180')} aria-hidden="true" />
+                  <ChevronUp className={cn('size-5 text-ink-2 transition-transform duration-300 ease-smooth', expanded && 'rotate-180')} aria-hidden="true" />
                 </button>
               )}
             <div id="job-list" inert={collapsed} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">

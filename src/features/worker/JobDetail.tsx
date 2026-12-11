@@ -25,7 +25,7 @@ function Steps({ status }: { status: ReportView['status'] }) {
       {STEPS.map((label, i) => (
         <li key={label} aria-current={i === at ? 'step' : undefined} className={cn('text-xs font-semibold', i <= at ? 'text-brand-700' : 'text-ink-3')}>
           <span className="mb-1.5 block h-1 overflow-hidden rounded-full bg-sunken" aria-hidden="true">
-            <span className={cn('block h-full origin-left rounded-full bg-brand-600 transition-transform duration-300 ease-out-expo', i <= at ? 'scale-x-100' : 'scale-x-0')} />
+            <span className={cn('block h-full origin-left rounded-full bg-brand-600 transition-transform duration-300 ease-smooth', i <= at ? 'scale-x-100' : 'scale-x-0')} />
           </span>
           {label}{i < at && <span className="sr-only"> (complete)</span>}
         </li>
@@ -51,6 +51,9 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
   const [said, setSaid] = useState('')
   const title = useRef<HTMLHeadingElement>(null)
   useEffect(() => { title.current?.focus({ preventScroll: true }) }, [])
+  // Each new step starts at the top of the panel (the CSS makes it glide).
+  const body = useRef<HTMLDivElement>(null)
+  useEffect(() => { body.current?.scrollTo({ top: 0 }) }, [r.status])
 
   const mine = standing === 'mine'
   const finishing = mine && r.status === 'in_progress'
@@ -110,11 +113,11 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">
+      <div ref={body} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">
         {mine ? <Steps status={r.status} /> : <StatusBadge status={r.status} />}
 
         {finishing && (
-          <form id="proof-form" onSubmit={go} className="space-y-4 transition-[opacity,translate] duration-200 ease-out-expo starting:translate-y-1.5 starting:opacity-0">
+          <form id="proof-form" onSubmit={go} className="space-y-4 transition-[opacity,translate] duration-200 ease-smooth starting:translate-y-1.5 starting:opacity-0">
             <div>
               <label htmlFor="action" className="mb-1.5 block text-sm font-medium">What did you do?</label>
               <textarea autoComplete="off" id="action" rows={2} value={draft.action} onChange={(e) => onDraft({ ...draft, action: e.target.value })} maxLength={400} required
@@ -128,7 +131,7 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
         )}
 
         {mine && r.status === 'resolved' && r.assignment?.resolved_at && (
-          <section className="rounded-lg bg-st-resolved-bg/50 p-3 transition-[opacity,translate] duration-200 ease-out-expo starting:translate-y-1.5 starting:opacity-0">
+          <section className="rounded-lg bg-st-resolved-bg/50 p-3 transition-[opacity,translate] duration-200 ease-smooth starting:translate-y-1.5 starting:opacity-0">
             <h3 className="flex items-center gap-2 font-sans text-sm font-semibold tracking-normal text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />Resolved {format(new Date(r.assignment.resolved_at), 'MMM d, h:mm a')}</h3>
             {r.assignment.action_taken && <p className="mt-1.5 text-sm">{r.assignment.action_taken}</p>}
             {r.assignment.proof_photo_url && <img src={r.assignment.proof_photo_url} alt="Your proof photo" className="mt-3 aspect-[3/2] w-full rounded-md object-cover" />}

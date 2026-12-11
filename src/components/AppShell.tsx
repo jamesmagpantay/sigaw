@@ -1,7 +1,8 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { useLayoutEffect, useState } from 'react'
 import { Ellipsis, LogOut, Repeat, WifiOff } from 'lucide-react'
 import { Logo } from '@/components/Logo'
+import { ReloadButton } from '@/components/ReloadButton'
 import { NAV } from '@/lib/nav'
 import { cn } from '@/lib/cn'
 import { useSession } from '@/store/session'
@@ -39,6 +40,9 @@ export function AppShell() {
   const navigate = useNavigate()
   const offline = useConnection((c) => c.mode === 'offline')
   const { pathname } = useLocation()
+  // A new page starts at its top. Going back keeps the place the browser remembers.
+  const how = useNavigationType()
+  useLayoutEffect(() => { if (how !== 'POP') window.scrollTo(0, 0) }, [pathname, how])
   // The menu belongs to the page it was opened on, so navigating closes it without an effect.
   const [moreAt, setMoreAt] = useState<string | null>(null)
   const more = moreAt === pathname
@@ -59,11 +63,11 @@ export function AppShell() {
   }
 
   return (
-    <div className={cn('min-h-dvh', !bleed && 'md:grid md:grid-cols-[15.5rem_1fr]')}>
+    <div className={cn('app-shell min-h-dvh', !bleed && 'md:grid md:grid-cols-[15.5rem_1fr]')}>
       <a href="#main" className="skip-link">Skip to main content</a>
       {!bleed && (
       <aside className="hidden flex-col border-r border-line bg-surface md:flex">
-        <div className="px-5 pb-4 pt-5"><Logo /></div>
+        <div className="flex items-center justify-between gap-2 pb-4 pl-5 pr-3 pt-5"><Logo /><ReloadButton /></div>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 px-3">
           {items.map(({ to, label, icon: Icon, end }) => (
             <NavLink
@@ -126,20 +130,21 @@ export function AppShell() {
           <Logo />
           <div className="flex min-w-0 items-center gap-1">
             <p className="min-w-0 truncate text-sm text-ink-2">{user.full_name}</p>
+            <ReloadButton compact />
             <button onClick={async () => { await signOut(); navigate('/login') }} aria-label="Sign out" className="grid size-11 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-sunken">
               <LogOut className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </header>
         <main id="main" tabIndex={-1} className={cn('w-full flex-1', mapPage ? 'relative min-h-[32rem]' : 'mx-auto max-w-[1280px] px-5 py-6 md:px-8 md:py-8')}>
-          <Outlet />
+          {mapPage ? <Outlet /> : <div key={pathname} className="transition-[opacity,translate] duration-300 ease-smooth starting:translate-y-2 starting:opacity-0"><Outlet /></div>}
         </main>
       </div>
 
       {more && <div className="fixed inset-0 z-30 md:hidden" onClick={() => setMore(false)} aria-hidden="true" />}
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
         {more && (
-          <ul id="more-nav" className="absolute inset-x-3 bottom-[calc(100%+0.5rem)] rounded-lg border border-line bg-surface p-1.5 shadow-pop">
+          <ul id="more-nav" className="absolute inset-x-3 bottom-[calc(100%+0.5rem)] rounded-lg border border-line bg-surface p-1.5 shadow-pop transition-[opacity,scale] duration-200 ease-smooth origin-bottom-right starting:scale-95 starting:opacity-0">
             {items.slice(4).map(({ to, label, icon: Icon, end }) => (
               <li key={to}>
                 <NavLink to={to} end={end} className={({ isActive }) => cn('flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-ink-2 hover:bg-sunken', isActive && 'bg-brand-100 font-semibold text-brand-800')}>

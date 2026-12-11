@@ -4,6 +4,7 @@ import { ArrowUpRight, LogOut, MapPin, Plus, Repeat, Search, UserRound } from 'l
 import { api, useQuery } from '@/api/hooks'
 import type { ReportView } from '@/api'
 import { Logo } from '@/components/Logo'
+import { ReloadButton } from '@/components/ReloadButton'
 import { AREAS } from '@/data/areas'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { cn } from '@/lib/cn'
@@ -40,7 +41,7 @@ function AccountMenu({ className, side }: { className?: string; side: 'right' | 
         <UserRound className="size-[22px]" strokeWidth={1.75} aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" className={cn(card, 'absolute z-30 w-64 p-2', side === 'right' ? 'bottom-0 left-[calc(100%+0.75rem)]' : 'right-0 top-[calc(100%+0.5rem)]')}>
+        <div role="menu" className={cn(card, 'absolute z-30 w-64 p-2 transition-[opacity,scale] duration-200 ease-smooth starting:scale-95 starting:opacity-0', side === 'right' ? 'origin-bottom-left bottom-0 left-[calc(100%+0.75rem)]' : 'origin-top-right right-0 top-[calc(100%+0.5rem)]')}>
           <div className="px-3 pb-2 pt-1">
             <p className="truncate text-sm font-semibold">{user.full_name}</p>
             <p className="text-xs text-ink-3">{ROLE_LABEL[user.role]} · {!isLiveBackend ? 'Offline demo data' : offline ? 'Offline: demo data on this device' : 'Connected to Supabase'}</p>
@@ -195,7 +196,7 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
           }}
           className="h-10 w-full rounded-md border border-line-strong bg-surface pl-9 pr-3 text-sm placeholder:text-ink-3" />
         {open && q.trim().length >= 2 && (
-          <ul id="map-search-list" role="listbox" className={cn(card, 'absolute left-0 right-0 top-[calc(100%+0.5rem)] max-h-72 overflow-y-auto p-1.5')}>
+          <ul id="map-search-list" role="listbox" className={cn(card, 'absolute left-0 right-0 top-[calc(100%+0.5rem)] max-h-72 overflow-y-auto p-1.5 transition-opacity duration-150 ease-smooth starting:opacity-0')}>
             {hits.length === 0 ? <li className="px-3 py-2 text-sm text-ink-3" role="presentation">No areas or hazards match “{q.trim()}”.</li> : hits.map((h, i) => (
               <li key={`${h.kind}-${h.id}`} role="option" aria-selected={i === active}>
                 <button type="button" onMouseEnter={() => setActive(i)} onClick={() => pick(h)}
@@ -212,6 +213,7 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
         <MapPin className="size-3.5 text-brand-600" aria-hidden="true" />
         <span className="max-w-[16rem] truncate">{here ? `${here.area_name}, ${here.city_muni}` : 'Metro Manila'}</span>
       </p>
+      <ReloadButton compact className="-mx-2 md:mx-0 md:size-10" />
       <RecentChip report={latest} />
       <AccountMenu side="below" className="md:hidden" />
     </header>
