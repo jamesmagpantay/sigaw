@@ -49,8 +49,10 @@ export function AppShell() {
   const setMore = (v: boolean | ((m: boolean) => boolean)) => setMoreAt((typeof v === 'function' ? v(more) : v) ? pathname : null)
   if (!user) return null
   const items = NAV[user.role]
-  // The citizen and worker maps keep the sidebar and fill the rest of the page: no padding or max width.
-  const mapPage = (user.role === 'citizen' && ['/citizen', '/citizen/report/new'].includes(pathname.replace(/\/$/, ''))) || (user.role === 'worker' && /^\/worker(\/reports\/[^/]+)?\/?$/.test(pathname))
+  // The citizen home is a full-bleed map: no page padding or max width.
+  const bleed = user.role === 'citizen' && ['/citizen', '/citizen/report/new'].includes(pathname.replace(/\/$/, ''))
+  // The worker map keeps the sidebar and fills the rest of the page.
+  const mapPage = bleed || (user.role === 'worker' && /^\/worker(\/reports\/[^/]+)?\/?$/.test(pathname))
 
   // A job opened on the worker map is still the map, though its address differs.
   const onMap = (to: string) => mapPage && to === `/${user.role}`
@@ -61,9 +63,11 @@ export function AppShell() {
   }
 
   return (
-    <div className="app-shell min-h-dvh md:grid md:grid-cols-[15.5rem_1fr]">
+    <div className={cn('app-shell min-h-dvh md:grid md:transition-[grid-template-columns] md:duration-300 md:ease-smooth', bleed ? 'md:grid-cols-[0rem_1fr]' : 'md:grid-cols-[15.5rem_1fr]')}>
       <a href="#main" className="skip-link">Skip to main content</a>
-      <aside className="hidden flex-col bg-brand-800 text-brand-50 md:flex">
+      {/* Always mounted, so on the map the column closes up and the sidebar slides away instead of vanishing. */}
+      <aside inert={bleed} aria-hidden={bleed || undefined} className="hidden min-w-0 overflow-hidden bg-brand-800 text-brand-50 md:block">
+      <div className={cn('flex h-full w-[15.5rem] flex-col transition-[opacity,translate] duration-300 ease-smooth', bleed && '-translate-x-6 opacity-0')}>
         <div className="flex items-center justify-between gap-2 pb-6 pl-5 pr-3 pt-5"><Logo tone="light" /><ReloadButton onDark /></div>
         <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 px-3">
           {items.map(({ to, label, icon: Icon, end }) => (
@@ -118,11 +122,12 @@ export function AppShell() {
             {!isLiveBackend ? 'Offline demo data' : offline ? 'Offline: demo data on this device' : 'Connected to Supabase'}
           </p>
         </div>
+      </div>
       </aside>
 
-      <div className={cn('flex min-h-dvh min-w-0 flex-col pb-16 md:min-h-0 md:pb-0', mapPage && 'pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))]')}>
+      <div className={cn('flex min-h-dvh min-w-0 flex-col pb-16 md:pb-0', !bleed && 'md:min-h-0', mapPage && !bleed && 'pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))]')}>
         {(offline || !isLiveBackend) && <OfflineBanner admin={user.role === 'admin'} lost={isLiveBackend} />}
-        <header className={cn('sticky top-0 z-20 flex items-center justify-between gap-3 bg-brand-800 px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden')}>
+        <header className={cn('sticky top-0 z-20 flex items-center justify-between gap-3 bg-brand-800 px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden', bleed && 'hidden')}>
           <Logo tone="light" />
           <div className="flex min-w-0 items-center gap-1">
             <p className="min-w-0 truncate text-sm text-brand-100">{user.full_name}</p>

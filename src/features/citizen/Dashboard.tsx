@@ -8,7 +8,7 @@ import type { ReportView } from '@/api'
 import { StatusBadge } from '@/components/StatusBadge'
 import { isReporter } from '@/lib/cluster'
 import { cn } from '@/lib/cn'
-import { ReportButton, TopBar } from './MapChrome'
+import { MapRail, ReportButton, TopBar } from './MapChrome'
 import type { ReportMapContext } from './reportContext'
 
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
@@ -30,12 +30,15 @@ export default function CitizenDashboard() {
   const focusOn = useCallback((p: LatLng, zoom?: number) => setFocus({ ...p, key: Date.now(), zoom }), [])
   const reporting = useLocation().pathname.replace(/\/$/, '') === '/citizen/report/new'
 
+  const open = mine.data?.filter((r) => r.status !== 'resolved').length ?? 0
+
   return (
     <div className={cn('awareness-map absolute inset-0 [--map-inset-bottom:4.5rem] md:[--map-inset-bottom:4.5rem]', reporting && '[--map-inset-bottom:17rem] md:[--map-inset-bottom:16rem]')}>
       <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} onPin={setPin} onView={setCenter} focus={focus} recenterArea={user.area_id} viewerId={user.user_id} className="absolute inset-0 rounded-none border-0" />
 
       {!reporting && (
         <>
+          <MapRail openCount={open} />
           <TopBar reports={mine.data ?? []} latest={mine.data?.[0]} center={center} onFocus={focusOn} onSelect={setSelected} />
           <ReportButton />
         </>

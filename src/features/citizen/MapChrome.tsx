@@ -1,15 +1,89 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowUpRight, MapPin, Plus, Search } from 'lucide-react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { ArrowUpRight, LogOut, MapPin, Plus, Repeat, Search, UserRound } from 'lucide-react'
+import { api, useQuery } from '@/api/hooks'
 import type { ReportView } from '@/api'
+import { Logo } from '@/components/Logo'
+import { ReloadButton } from '@/components/ReloadButton'
 import { AREAS } from '@/data/areas'
+import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { cn } from '@/lib/cn'
+import { isLiveBackend } from '@/lib/supabase'
+import { NAV } from '@/lib/nav'
 import { STATUS_META } from '@/lib/status'
 import { hazardLook } from '@/lib/hazardZone'
 import { patternUrl } from '@/lib/hazardPatterns'
+import { useConnection } from '@/store/connection'
+import { useSession } from '@/store/session'
 import type { LatLng } from './reportContext'
 
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
+
+/** Account popover: who is signed in, demo account switch, sign out. Opens from the rail or, on phones, the top bar. */
+function AccountMenu({ className, side }: { className?: string; side: 'right' | 'below' }) {
+  const { user, signIn, signOut } = useSession()
+  const offline = useConnection((c) => c.mode === 'offline')
+  const nav = useNavigate()
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const off = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', off); document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', key) }
+  }, [open])
+  if (!user) return null
+  return (
+    <div ref={box} className={cn('relative', className)}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" aria-label="Account" title="Account"
+        className={cn('grid size-11 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-sunken', open && 'bg-sunken text-ink')}>
+        <UserRound className="size-[22px]" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      {open && (
+        <div role="menu" className={cn(card, 'absolute z-30 w-64 p-2 transition-[opacity,scale] duration-200 ease-smooth starting:scale-95 starting:opacity-0', side === 'right' ? 'origin-bottom-left bottom-0 lg:origin-top-left lg:bottom-auto lg:top-0 left-[calc(100%+0.75rem)]' : 'origin-top-right right-0 top-[calc(100%+0.5rem)]')}>
+          <div className="px-3 pb-2 pt-1">
+            <p className="truncate text-sm font-semibold">{user.full_name}</p>
+            <p className="text-xs text-ink-3">{ROLE_LABEL[user.role]} · {!isLiveBackend ? 'Offline demo data' : offline ? 'Offline: demo data on this device' : 'Connected to Supabase'}</p>
+          </div>
+          <p className="border-t border-line px-3 pb-1 pt-2 text-xs font-medium text-ink-3"><Repeat className="mr-1 inline size-3.5 align-[-2px]" aria-hidden="true" />Switch demo account</p>
+          {DEMO_ACCOUNTS.filter((a) => a.role !== user.role).map((a) => (
+            <button key={a.role} role="menuitem" onClick={async () => { await signIn(a.email, a.password); nav(ROLE_HOME[a.role]) }}
+              className="block w-full rounded-md px-3 py-2 text-left text-sm text-ink-2 hover:bg-sunken">{ROLE_LABEL[a.role]}</button>
+          ))}
+          <button role="menuitem" onClick={async () => { await signOut(); nav('/login') }}
+            className="mt-1 flex w-full items-center gap-2 border-t border-line px-3 py-2 pt-2.5 text-left text-sm font-medium text-ink-2 hover:bg-sunken">
+            <LogOut className="size-4" aria-hidden="true" />Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The slim floating icon rail on the left of the map (desktop). */
+export function MapRail({ openCount }: { openCount: number }) {
+  const user = useSession((s) => s.user)!
+  const notes = useQuery(() => api.listNotifications(user.user_id), [user.user_id])
+  const unread = notes.data?.some((n) => !n.is_read) ?? false
+  const badge: Record<string, number | boolean> = { '/citizen/reports': openCount, '/citizen/notifications': unread }
+  return (
+    <nav aria-label="Main" className={cn(card, 'absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-1 p-1.5 md:flex lg:top-[6.5rem] lg:translate-y-0')}>
+      {NAV.citizen.map(({ to, label, icon: Icon, end }) => {
+        const b = badge[to]
+        return (
+          <NavLink key={to} to={to} end={end} aria-label={label} title={label}
+            className={({ isActive }) => cn('relative grid size-11 place-items-center rounded-lg text-ink-2 transition-colors hover:bg-sunken', isActive && 'bg-brand-100 text-brand-800 hover:bg-brand-100')}>
+            <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden="true" />
+            {typeof b === 'number' && b > 0 && <span className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full bg-brand-600 px-1 text-[11px] font-bold leading-5 text-white"><span className="sr-only">{b} open</span><span aria-hidden="true">{b}</span></span>}
+            {b === true && <span className="absolute right-2 top-2 size-2.5 rounded-full bg-brand-600 ring-2 ring-surface"><span className="sr-only">Unread</span></span>}
+          </NavLink>
+        )
+      })}
+      <AccountMenu side="right" />
+    </nav>
+  )
+}
 
 type Hit = { kind: 'area'; id: string; label: string; sub: string; at: LatLng } | { kind: 'report'; id: string; label: string; sub: string; report: ReportView }
 
@@ -107,6 +181,8 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
 
   return (
     <header className={cn(card, 'absolute left-3 right-3 top-3 z-20 flex items-center gap-3 px-3 py-2.5 md:left-4 md:right-4 md:px-4 md:py-3 lg:right-auto lg:w-fit lg:max-w-[calc(100%-2rem)]')}>
+      <Link to="/citizen" aria-label="SIGAW home" className="shrink-0"><Logo className="h-8" /></Link>
+      <span className="hidden h-8 w-px bg-line md:block" aria-hidden="true" />
       <div ref={box} className="relative min-w-0 flex-1 md:w-72 md:flex-none xl:w-96">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
         <input type="search" role="combobox" aria-expanded={open && hits.length > 0} aria-controls="map-search-list" aria-autocomplete="list" autoComplete="off"
@@ -137,7 +213,9 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
         <MapPin className="size-3.5 text-brand-600" aria-hidden="true" />
         <span className="max-w-[16rem] truncate">{here ? `${here.area_name}, ${here.city_muni}` : 'Metro Manila'}</span>
       </p>
+      <ReloadButton compact className="-mx-2 md:mx-0 md:size-10" />
       <RecentChip report={latest} />
+      <AccountMenu side="below" className="md:hidden" />
     </header>
   )
 }
