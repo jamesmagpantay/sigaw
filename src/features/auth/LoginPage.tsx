@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Loader2 } from 'lucide-react'
+import { Check, Info, Loader2 } from 'lucide-react'
 import { Logo } from '@/components/Logo'
+import { Button } from '@/components/ui'
 import { ContourArt } from '@/components/ContourArt'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
-import { useSession } from '@/store/session'
+import { useSession, WrongRoleError } from '@/store/session'
 import { cn } from '@/lib/cn'
 import type { Role } from '@/types'
 import { RoleScene } from './RoleScene'
@@ -41,24 +42,28 @@ export default function LoginPage() {
   const next = params.get('next')
   // Only follow a same-role in-app path, so the link cannot send people elsewhere.
   const dest = (role: keyof typeof ROLE_HOME) => (next && (next === ROLE_HOME[role] || next.startsWith(ROLE_HOME[role] + '/')) ? next : ROLE_HOME[role])
-  // The role card last tapped. Typing other credentials keeps it; the account itself decides where sign-in leads.
+  // The role card last tapped. Typing other credentials keeps it, and an account of another role is pointed out.
   const [picked, setPicked] = useState<Role | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [actual, setActual] = useState<Role | null>(null) // the account's role, when it is not the one picked
 
   if (user) return <Navigate to={dest(user.role)} replace />
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault()
+  const clear = () => { setError(null); setActual(null) }
+
+  async function enter(role: Role | null) {
+    if (busy) return
     setBusy(true)
-    setError(null)
+    clear()
     try {
-      const u = await signIn(email, password)
+      const u = await signIn(email, password, role)
       navigate(dest(u.role), { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign in. Try again.')
+      if (err instanceof WrongRoleError) setActual(err.role)
+      else setError(err instanceof Error ? err.message : 'Could not sign in. Try again.')
       setBusy(false)
     }
   }
@@ -89,16 +94,16 @@ export default function LoginPage() {
           <div role="radiogroup" aria-label="Demo accounts" className="mt-6 space-y-2.5">
             {DEMO_ACCOUNTS.map((a) => {
               const on = picked === a.role
-              return <RoleCard key={a.role} account={a} on={on} onPick={() => { setPicked(a.role); setEmail(a.email); setPassword(a.password); setError(null) }} />
+              return <RoleCard key={a.role} account={a} on={on} onPick={() => { setPicked(a.role); setEmail(a.email); setPassword(a.password); clear() }} />
             })}
           </div>
 
-          <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+          <form onSubmit={(e: FormEvent) => { e.preventDefault(); void enter(picked) }} className="mt-6 space-y-4" noValidate>
             <div>
               <label htmlFor="email" className="mb-1.5 block text-sm font-medium">Email</label>
               <input
                 id="email" name="email" type="email" autoComplete="username" required spellCheck={false}
-                value={email} onChange={(e) => setEmail(e.target.value)}
+                value={email} onChange={(e) => { setEmail(e.target.value); clear() }}
                 className="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base outline-none transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               />
             </div>
@@ -106,12 +111,19 @@ export default function LoginPage() {
               <label htmlFor="password" className="mb-1.5 block text-sm font-medium">Password</label>
               <input
                 id="password" name="password" type="password" autoComplete="current-password" required
-                value={password} onChange={(e) => setPassword(e.target.value)}
+                value={password} onChange={(e) => { setPassword(e.target.value); clear() }}
                 className="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base outline-none transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               />
             </div>
             {error && (
               <p role="alert" className="rounded-md bg-danger-bg px-3 py-2 text-sm text-danger">{error}</p>
+            )}
+            {actual && picked && (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-line bg-surface py-2 pl-3 pr-2 text-sm transition-[opacity,translate] duration-200 ease-smooth starting:-translate-y-1 starting:opacity-0">
+                <span className="flex items-center gap-2"><Info className="size-4 shrink-0 text-ink-2" aria-hidden="true" /><span>This is {actual === 'admin' ? 'an' : 'a'} <strong>{ROLE_LABEL[actual]}</strong> account, not {picked === 'admin' ? 'an' : 'a'} {ROLE_LABEL[picked]} one.</span></span>
+                {/* Keeps what was typed, unlike tapping the card, which fills in that role's demo account. */}
+                <Button variant="quiet" onClick={() => { setPicked(actual); void enter(actual) }} type="button">Continue as {ROLE_LABEL[actual]}</Button>
+              </div>
             )}
             <button
               type="submit" disabled={busy || !email || !password}
