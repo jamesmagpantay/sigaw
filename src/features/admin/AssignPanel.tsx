@@ -9,6 +9,8 @@ import { StatusTimeline } from '@/components/StatusTimeline'
 import { Button } from '@/components/ui'
 import { ErrorState, Skeleton } from '@/components/states'
 import { cn } from '@/lib/cn'
+import { jobMessage } from '@/lib/jobError'
+import { cityOfArea, cityOfReport } from '@/lib/nearby'
 
 export function AssignPanel({ report, onAssigned }: { report: ReportView; onAssigned: (workerName: string) => void }) {
   const workers = useQuery(() => api.listWorkers())
@@ -17,16 +19,19 @@ export function AssignPanel({ report, onAssigned }: { report: ReportView; onAssi
   const [error, setError] = useState<string | null>(null)
   const resolved = report.status === 'resolved'
   const current = report.assignment?.worker_id
+  const city = cityOfReport(report)
 
-  const list = [...(workers.data ?? [])].sort((a, b) =>
+  // Every city has its own workers, so only this city's are offered.
+  const list = (workers.data ?? []).filter((w) => cityOfArea(w.area_id) === city).sort((a, b) =>
     Number(b.area_id === report.area_id) - Number(a.area_id === report.area_id) || a.open - b.open)
 
   async function assign() {
     const w = list.find((x) => x.user_id === picked)
     if (!w) return
     setBusy(true); setError(null)
-    try { await api.assignWorker(report.report_id, w.user_id); onAssigned(w.full_name) }
-    catch { setError('The assignment did not go through. Try again.'); setBusy(false) }
+    try { await api.assignWorker(report.report_id, w.user_id, current ?? null); onAssigned(w.full_name) }
+    catch (e) { setError(jobMessage(e)) }
+    finally { setPicked(null); setBusy(false) }
   }
 
   return (
@@ -51,9 +56,10 @@ export function AssignPanel({ report, onAssigned }: { report: ReportView; onAssi
       ) : (
         <section aria-labelledby="assign-h">
           <h3 id="assign-h" className="mb-1 text-base">{current ? 'Reassign worker' : 'Assign a worker'}</h3>
-          <p className="mb-3 text-sm text-ink-2">Workers in the same zone are listed first, then by fewest open jobs.</p>
+          <p className="mb-3 text-sm text-ink-2">{current ? `${report.assignment?.worker.full_name} will be taken off this job. ` : ''}Only {city ?? 'this city'} workers are listed, same zone first, then fewest open jobs.</p>
           {workers.error ? <ErrorState message={workers.error} onRetry={workers.reload} />
             : !workers.data ? <div className="space-y-2"><Skeleton className="h-14" /><Skeleton className="h-14" /></div>
+            : list.length === 0 ? <p className="rounded-lg border border-line px-4 py-3 text-sm text-ink-2">No workers are registered in {city ?? 'this city'} yet.</p>
             : <div role="radiogroup" aria-labelledby="assign-h" className="divide-y divide-line overflow-hidden rounded-lg border border-line">
                 {list.map((w) => {
                   const on = picked === w.user_id

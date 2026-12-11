@@ -1,7 +1,7 @@
 import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto } from '@/types'
 import type { Api, ReportView } from '@/api/types'
 import { supabase } from '@/lib/supabase'
-import { isNetworkError } from '@/store/connection'
+import { JobError } from '@/lib/jobError'
 import { useDataVersion } from '@/store/dataVersion'
 import { periodStart } from '@/lib/payPeriod'
 import { mainPhotosFirst } from '@/lib/cluster'
@@ -26,7 +26,7 @@ async function toView(rows: Row[]): Promise<ReportView[]> {
   const { areas, categories, users } = await loadRefs()
   return rows.map(({ report_photo, assignment, report_entry, ...r }) => {
     const photos = [...report_photo].sort(mainPhotosFirst)
-    const latest = [...assignment].sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
+    const latest = assignment.filter((a) => !a.replaced_at).sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
     return {
       ...r,
       category: categories.find((c) => c.category_id === r.category_id)!,
@@ -48,10 +48,29 @@ async function upload(dataUrl: string, path: string): Promise<string> {
   return sb().storage.from('report-photos').getPublicUrl(full).data.publicUrl
 }
 
-async function latestAssignmentId(report_id: string): Promise<string> {
-  const rows = ok(await sb().from('assignment').select('assignment_id').eq('report_id', report_id).order('assigned_at', { ascending: false }).limit(1))
-  if (!rows?.length) throw new Error('This report has no assignment yet.')
+const NOT_YOURS = 'This job is no longer assigned to you.'
+
+/** The signed-in worker's assignment on this report, if it is still theirs. */
+async function currentAssignmentId(report_id: string): Promise<string> {
+  const { data } = await sb().auth.getSession()
+  const rows = ok(await sb().from('assignment').select('assignment_id').eq('report_id', report_id)
+    .eq('worker_id', data.session?.user.id ?? '').is('replaced_at', null).limit(1))
+  if (!rows?.length) { bump(); throw new JobError(NOT_YOURS) }
   return rows[0].assignment_id
+}
+
+/**
+ * accept_report() and assign_report() lock the report, so two people cannot give out the same job at once.
+ * Their refusals (P0001) are written for the user; a unique index (23505) is the last line of defense.
+ */
+async function jobCall(fn: 'accept_report' | 'assign_report', args: Record<string, string | null>): Promise<void> {
+  const { error } = await sb().rpc(fn, args)
+  bump() // also after a refusal, so the screen shows who has the job now
+  if (!error) return
+  if (error.code === 'P0001') throw new JobError(error.message)
+  if (error.code === '23505') throw new JobError('Another worker already has this job.')
+  if (error.code === 'PGRST202') throw new JobError('Job assignment is not set up on the server yet (database migration 004).')
+  throw new Error(error.message)
 }
 
 export const supabaseApi: Api = {
@@ -118,31 +137,21 @@ export const supabaseApi: Api = {
     return { report: report!, merged: row.out_merged }
   },
 
-  async assignWorker(report_id, worker_id) {
-    ok(await sb().from('assignment').insert({ report_id, worker_id }))
-    bump()
-  },
-  async acceptReport(report_id) {
-    // accept_report() locks the row, so two workers cannot take the same job.
-    const { error } = await sb().rpc('accept_report', { p_report: report_id })
-    if (error) {
-      if (error.code === 'PGRST202') throw new Error('Accepting jobs is not set up on the server yet (database migration 004).')
-      const failure = new Error(error.message)
-      if (isNetworkError(failure)) throw failure
-      bump() // someone else may have changed the report: show its current state
-      throw new Error(error.code === 'P0001' ? error.message : 'That did not save. Check your connection and try again.')
-    }
-    bump()
-  },
+  assignWorker: (report_id, worker_id, current) => jobCall('assign_report', { p_report: report_id, p_worker: worker_id, p_current: current }),
+  acceptReport: (report_id) => jobCall('accept_report', { p_report: report_id }),
   async startWork(report_id) {
-    ok(await sb().from('report').update({ status: 'in_progress' }).eq('report_id', report_id))
+    await currentAssignmentId(report_id)
+    ok(await sb().from('report').update({ status: 'in_progress' }).eq('report_id', report_id).eq('status', 'assigned'))
     bump()
   },
   async resolveReport(report_id, action_taken, proof) {
+    const id = await currentAssignmentId(report_id)
     const proof_photo_url = proof.startsWith('data:') ? await upload(proof, `${report_id}/proof`) : proof
-    const id = await latestAssignmentId(report_id)
-    ok(await sb().from('assignment').update({ action_taken, proof_photo_url, resolved_at: new Date().toISOString() }).eq('assignment_id', id))
+    // No row comes back when the job was given to someone else while the photo uploaded.
+    const rows = ok(await sb().from('assignment').update({ action_taken, proof_photo_url, resolved_at: new Date().toISOString() })
+      .eq('assignment_id', id).is('replaced_at', null).select('assignment_id'))
     bump()
+    if (!rows?.length) throw new JobError(NOT_YOURS)
   },
 
   async listNotifications(user_id) {
@@ -166,9 +175,9 @@ export const supabaseApi: Api = {
 
   async listWorkers() {
     const { areas, users } = await loadRefs()
-    const rows = ok(await sb().from('assignment').select('worker_id, report!inner(status)')) as unknown as { worker_id: string; report: { status: string } }[]
+    const rows = ok(await sb().from('assignment').select('*, report!inner(status)')) as unknown as { worker_id: string; replaced_at: string | null; report: { status: string } }[]
     return users.filter((u) => u.role === 'worker').map((w) => {
-      const mine = rows.filter((r) => r.worker_id === w.user_id)
+      const mine = rows.filter((r) => r.worker_id === w.user_id && !r.replaced_at)
       const resolved = mine.filter((r) => r.report.status === 'resolved').length
       return { ...w, area: areas.find((a) => a.area_id === w.area_id) ?? null, open: mine.length - resolved, resolved }
     })

@@ -4,22 +4,23 @@ import type { ReportView } from '@/api'
 import type { LatLng } from '@/components/AwarenessMap'
 import { haversineMeters } from '@/lib/cluster'
 import { inNcr } from '@/lib/mapConfig'
-import { metersFromArea, NEARBY_M, nearbyBox } from '@/lib/nearby'
+import { cityOfArea, cityOfReport, metersFromArea, NEARBY_M, nearbyBox } from '@/lib/nearby'
 import type { AppUser } from '@/types'
 
-/** What a report is to this worker: their job, free to accept, someone else's (or finished), or too far away. */
-export type Standing = 'mine' | 'open' | 'taken' | 'far'
+/** What a report is to this worker: their job, free to accept, someone else's (or finished), too far away, or in another city. */
+export type Standing = 'mine' | 'open' | 'taken' | 'far' | 'other-city'
 
 export function standingOf(r: ReportView, worker: AppUser): Standing {
   if (r.assignment?.worker_id === worker.user_id) return 'mine'
   // Workers cannot read other workers' assignments, so anything past pending that is not theirs is taken.
   if (r.status !== 'pending') return 'taken'
+  if (cityOfReport(r) !== cityOfArea(worker.area_id)) return 'other-city'
   return metersFromArea(worker.area_id, r.latitude, r.longitude) <= NEARBY_M ? 'open' : 'far'
 }
 
 export const metersBetween = (from: LatLng, r: ReportView) => haversineMeters(from.lat, from.lng, r.latitude, r.longitude)
 
-/** The worker's unfinished jobs, plus every unfinished report in or near their area. */
+/** The worker's unfinished jobs, plus every unfinished report in or near their area, in the same city. */
 export function useWorkerReports(worker: AppUser, here: LatLng | null) {
   const { data, error, reload } = useQuery(async () => {
     const bbox = nearbyBox(worker.area_id)
@@ -29,7 +30,7 @@ export function useWorkerReports(worker: AppUser, here: LatLng | null) {
     ])
     const jobs = own.filter((r) => r.status !== 'resolved' && standingOf(r, worker) === 'mine')
     const ids = new Set(jobs.map((r) => r.report_id))
-    const near = around.filter((r) => !ids.has(r.report_id) && metersFromArea(worker.area_id, r.latitude, r.longitude) <= NEARBY_M)
+    const near = around.filter((r) => !ids.has(r.report_id) && cityOfReport(r) === cityOfArea(worker.area_id) && metersFromArea(worker.area_id, r.latitude, r.longitude) <= NEARBY_M)
     return { jobs, near }
   }, [worker.user_id, worker.area_id])
 

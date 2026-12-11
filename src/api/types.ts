@@ -14,7 +14,7 @@ export interface ReportView extends Report {
   photos: ReportPhoto[]
   /** Follow-up reports merged into this thread, oldest first. */
   entries: ThreadEntry[]
-  /** Latest assignment, if any. */
+  /** The current assignment, if any (never one that was replaced). */
   assignment: (Assignment & { worker: AppUser }) | null
 }
 
@@ -61,8 +61,12 @@ export interface Api {
   getReport(id: string): Promise<ReportView | null>
   /** Merges into an open report of the same category within 50 m, otherwise creates a new one. */
   createReport(input: NewReport): Promise<SubmitResult>
-  assignWorker(report_id: string, worker_id: string): Promise<void>
-  /** The signed-in worker takes a pending report in or near their area. Rejects with a readable message if they cannot. */
+  /**
+   * The admin gives a report to a worker of the same city. `current` is the worker the admin saw on it (null for none):
+   * if that changed meanwhile the call rejects with a JobError and changes nothing.
+   */
+  assignWorker(report_id: string, worker_id: string, current: string | null): Promise<void>
+  /** The signed-in worker takes a pending report in or near their area, in the same city. Rejects with a JobError if they cannot. */
   acceptReport(report_id: string): Promise<void>
   startWork(report_id: string): Promise<void>
   resolveReport(report_id: string, action_taken: string, proof_photo_url: string): Promise<void>

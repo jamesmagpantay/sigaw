@@ -107,7 +107,7 @@ export default function AdminReports() {
         )}
 
       <Drawer open={!!open} onClose={() => { setOpenId(null); if (sp.has('report')) setSp({}, { replace: true }) }} title="Report details">
-        {open && <AssignPanel key={open.report_id + (open.assignment?.assignment_id ?? '')} report={open}
+        {open && <AssignPanel key={open.report_id} report={open}
           onAssigned={(name) => { setOpenId(null); setNotice(`Assigned to ${name}. They and the reporter have been notified.`) }} />}
       </Drawer>
     </>

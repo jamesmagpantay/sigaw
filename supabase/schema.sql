@@ -84,10 +84,13 @@ create table assignment (
   assigned_at     timestamptz not null default now(),
   action_taken    text,
   proof_photo_url text,
-  resolved_at     timestamptz
+  resolved_at     timestamptz,
+  replaced_at     timestamptz -- set when the LGU gives the job to another worker
 );
 create index on assignment (worker_id);
 create index on assignment (report_id);
+-- At most one worker on a job at a time, whatever path the assignment came from.
+create unique index if not exists assignment_one_active on assignment (report_id) where replaced_at is null and resolved_at is null;
 
 create table alert (
   alert_id   uuid primary key default gen_random_uuid(),
@@ -216,7 +219,33 @@ end $$;
 create trigger trg_assignment_insert after insert on assignment
   for each row execute function on_assignment_insert();
 
--- A worker takes a pending report themselves. Allowed inside their own area and up to 1 km outside it
+-- The city a report belongs to: its zone's city, or the nearest zone's when it falls between zones.
+create or replace function report_city(p_report uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce(own.city_muni, (
+    select a.city_muni from area a where a.boundary is not null
+    order by st_distance(a.boundary::geography, st_setsrid(st_makepoint(r.longitude, r.latitude), 4326)::geography) limit 1))
+  from report r left join area own on own.area_id = r.area_id
+  where r.report_id = p_report
+$$;
+
+-- Every city has its own workers: no assignment may cross a city border, whoever makes it.
+create or replace function guard_assignment_city() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare worker_city text;
+begin
+  select a.city_muni into worker_city from app_user u join area a on a.area_id = u.area_id where u.user_id = new.worker_id;
+  if worker_city is null then raise exception 'This worker has no assigned area yet.'; end if;
+  if worker_city is distinct from report_city(new.report_id) then
+    raise exception 'This job is in another city. Only workers of that city can take it.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_assignment_city on assignment;
+create trigger trg_assignment_city before insert on assignment
+  for each row execute function guard_assignment_city();
+
+-- A worker takes a pending report themselves: inside their own area or up to 1 km outside it, in the same city
 -- (keep in step with NEARBY_M in src/lib/nearby.ts). The row lock means two workers cannot take the same job.
 create or replace function accept_report(p_report uuid) returns void
 language plpgsql security definer set search_path = public as $$
@@ -225,20 +254,59 @@ declare
   near boolean;
 begin
   if app_role() is distinct from 'worker' then raise exception 'Only workers can accept jobs.'; end if;
+  if app_area() is null then raise exception 'You have no assigned area yet.'; end if;
 
   select * into rep from report where report_id = p_report for update;
   if not found then raise exception 'This report no longer exists.'; end if;
-  if rep.status <> 'pending' then raise exception 'Another worker already accepted this job.'; end if;
+  if rep.status <> 'pending' or exists (select 1 from assignment where report_id = p_report and replaced_at is null) then
+    raise exception 'Another worker already accepted this job.';
+  end if;
 
   select st_dwithin(a.boundary::geography, st_setsrid(st_makepoint(rep.longitude, rep.latitude), 4326)::geography, 1000)
     into near from area a where a.area_id = app_area();
   if near is not true then raise exception 'This report is too far from your assigned area.'; end if;
 
-  -- The assignment trigger sets the status to assigned and notifies the reporter.
+  -- The assignment triggers check the city, set the status to assigned and notify the reporter.
   insert into assignment (report_id, worker_id) values (p_report, auth.uid());
 end $$;
 revoke execute on function accept_report(uuid) from public, anon;
 grant execute on function accept_report(uuid) to authenticated;
+
+-- The admin gives a report to a worker, taking it off the previous one. p_current is the worker the admin saw on it
+-- (null for none): if someone accepted or reassigned it meanwhile, nothing changes and the admin is told.
+create or replace function assign_report(p_report uuid, p_worker uuid, p_current uuid default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  rep      report;
+  holder   uuid;
+  who      text;
+begin
+  if app_role() is distinct from 'admin' then raise exception 'Only the LGU admin can assign workers.'; end if;
+
+  select * into rep from report where report_id = p_report for update;
+  if not found then raise exception 'This report no longer exists.'; end if;
+  if rep.status = 'resolved' then raise exception 'This report has already been resolved.'; end if;
+  if not exists (select 1 from app_user where user_id = p_worker and role = 'worker') then raise exception 'This worker no longer exists.'; end if;
+
+  select a.worker_id, u.full_name into holder, who
+    from assignment a join app_user u on u.user_id = a.worker_id
+    where a.report_id = p_report and a.replaced_at is null and a.resolved_at is null;
+  if holder is distinct from p_current then
+    if holder is null then raise exception 'The worker on this job changed. Check it and try again.'; end if;
+    raise exception '% is now on this job. Nothing was changed.', who;
+  end if;
+  if holder = p_worker then raise exception 'This worker is already on this job.'; end if;
+
+  if holder is not null then
+    update assignment set replaced_at = now() where report_id = p_report and replaced_at is null and resolved_at is null;
+    insert into notification (user_id, report_id, message) values (holder, p_report, 'One of your jobs was given to another worker.');
+  end if;
+  insert into assignment (report_id, worker_id) values (p_report, p_worker);
+  -- The new worker starts from the beginning, even if the previous one had already started.
+  update report set status = 'assigned' where report_id = p_report;
+end $$;
+revoke execute on function assign_report(uuid, uuid, uuid) from public, anon;
+grant execute on function assign_report(uuid, uuid, uuid) to authenticated;
 
 create or replace function on_assignment_resolved() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -294,7 +362,7 @@ create policy report_insert on report for insert to authenticated
   with check (user_id = auth.uid());
 create policy report_update on report for update to authenticated
   using (app_role() = 'admin'
-         or exists (select 1 from assignment a where a.report_id = report.report_id and a.worker_id = auth.uid()));
+         or exists (select 1 from assignment a where a.report_id = report.report_id and a.worker_id = auth.uid() and a.replaced_at is null));
 
 create policy entry_read    on report_entry for select to authenticated using (true);
 create policy photo_read    on report_photo for select to authenticated using (true);
@@ -305,7 +373,7 @@ create policy asg_read      on assignment for select to authenticated
          or exists (select 1 from report r where r.report_id = assignment.report_id and r.user_id = auth.uid()));
 create policy asg_admin     on assignment for insert to authenticated with check (app_role() = 'admin');
 create policy asg_update    on assignment for update to authenticated
-  using (worker_id = auth.uid() or app_role() = 'admin');
+  using ((worker_id = auth.uid() and replaced_at is null) or app_role() = 'admin');
 
 create policy alert_read    on alert for select to authenticated
   using (area_id = app_area() or app_role() = 'admin');

@@ -8,6 +8,7 @@ import { PhotoUploader } from '@/components/PhotoUploader'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button, fieldClass } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { jobMessage } from '@/lib/jobError'
 import { formatMeters } from '@/lib/nearby'
 import { placeholderPhoto } from '@/lib/placeholderPhoto'
 import type { Standing } from './useWorkerReports'
@@ -83,13 +84,16 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
       // The button becomes the next step in the same spot, so a double tap must not trigger that one too.
       await new Promise((ok) => setTimeout(ok, 400))
     } catch (err) {
-      setFail(standing === 'open' && err instanceof Error ? err.message : 'That did not save. Check your connection and try again.')
+      setFail(jobMessage(err))
     } finally { setBusy(false) }
   }
 
-  const note = standing === 'taken'
-    ? r.status === 'resolved' ? 'This report has already been resolved.' : 'Another worker is already on this job.'
-    : standing === 'far' ? 'This report is too far from your assigned area to accept.' : null
+  const note = {
+    mine: null, open: null,
+    taken: r.status === 'resolved' ? 'This report has already been resolved.' : 'Another worker is already on this job.',
+    far: 'This is too far from your area to accept yourself. The LGU admin can assign it to you.',
+    'other-city': 'This report is in another city, so that city’s workers handle it.',
+  }[standing]
   const Icon = step?.icon
 
   return (
@@ -146,7 +150,7 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
       </div>
 
       <p role="status" className="sr-only">{said}</p>
-      {(step || note) && (
+      {(step || note || fail) && (
         <footer className="border-t border-line p-4">
           {fail && <p role="alert" className="mb-3 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger">{fail}</p>}
           {note && <p className="flex items-center gap-2 text-sm font-medium text-ink-2"><Info className="size-4 shrink-0" aria-hidden="true" />{note}</p>}

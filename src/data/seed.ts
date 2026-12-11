@@ -153,7 +153,8 @@ export function buildSeed(now = Date.now()): Db {
     }
     if (status !== 'pending') {
       const local = workers.filter((x) => x.area_id === area.area_id)
-      const worker = i % 3 === 0 && area.area_id === demoWorker.area_id ? demoWorker : pick(local.length ? local : workers)
+      const sameCity = workers.filter((x) => AREAS.find((a) => a.area_id === x.area_id)?.city_muni === area.city_muni)
+      const worker = i % 3 === 0 && area.area_id === demoWorker.area_id ? demoWorker : pick(local.length ? local : sameCity)
       const assigned = created + (2 + rand() * 20) * 3_600_000
       const done = status === 'resolved'
       const resolved = assigned + (3 + rand() * 40) * 3_600_000
@@ -163,6 +164,7 @@ export function buildSeed(now = Date.now()): Db {
         action_taken: done ? pick(TEXT[cat.slug][1]) : status === 'in_progress' ? 'On site, clearing started.' : null,
         proof_photo_url: done ? placeholderPhoto(cat.category_id, i, 'proof') : null,
         resolved_at: done ? new Date(Math.min(resolved, now - 3_600_000)).toISOString() : null,
+        replaced_at: null,
       })
       if (done && citizen.user_id === demoCitizen.user_id) {
         notifications.push({
