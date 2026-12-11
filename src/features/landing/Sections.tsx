@@ -6,38 +6,38 @@ import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { fieldClass } from '@/components/ui'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
-import { Duotone, ProofArt, Rings } from './Parts'
+import { Duotone } from './Parts'
+import { MapBase, ZONES } from './HeroMap'
 
 /* ---------- The gap ---------- */
 
 export function Gap() {
   return (
-    <section className="relative overflow-hidden py-24 md:py-36">
-      <div className="relative mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[15ch] text-[clamp(2.6rem,7.2vw,6rem)] font-bold leading-[0.96] tracking-[-0.035em]">
-          Residents see the hazard first. The LGU finds out later.
-        </h2>
-        <div className="mt-14 grid gap-10 md:grid-cols-12 md:gap-12">
-          <Duotone
-            src="/hazards/drainage-1.jpg" alt="A drain packed with plastic and leaves"
-            stamp={{ coords: '14.5987° N, 121.0102° E', area: 'Old Sta. Mesa' }}
-            className="aspect-[4/3] rounded-xl shadow-pop md:col-span-7"
-          />
-          <div className="flex flex-col gap-6 md:col-span-5 md:pt-10">
-            <p className="max-w-[44ch] text-xl text-ink-2">
-              Everyone on the street can see a blocked drain. The LGU only learns about it when someone phones in or the street floods.
-            </p>
-            <p className="max-w-[44ch] text-ink-2">
-              Crews then clean up damage instead of answering reports. With SIGAW, each report arrives with a photo, a pin and the crew for that area already attached.
-            </p>
-            <Duotone
-              src="/hazards/flooding-1.jpg" alt="A flooded street"
-              stamp={{ coords: '14.6061° N, 121.0191° E', area: 'Aurora and Teresa' }}
-              className="mt-2 aspect-[16/10] rounded-xl shadow-pop md:-ml-16"
-            />
+    <section>
+      <div className="relative h-[78svh] max-h-[52rem] min-h-[30rem] overflow-hidden bg-brand-800">
+        <img src="/landing/gap-flood.jpg" alt="A Manila street under floodwater up to the school fence" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-x-0 bottom-0">
+          <div className="mx-auto max-w-6xl px-5">
+            <div className="max-w-[40rem] bg-brand-800 p-7 text-white md:p-10">
+              <h2 className="text-balance text-[clamp(2rem,4.2vw,3.5rem)] font-bold leading-[1.06] tracking-[-0.02em]">
+                Everyone on the street sees the blocked drain. The LGU hears when the street floods.
+              </h2>
+            </div>
           </div>
         </div>
-        <p className="mt-6 text-sm text-ink-3">Sample photos with sample geotags.</p>
+      </div>
+
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-12 md:gap-16 md:py-28">
+        <Duotone natural src="/landing/hazard-garbage.jpg" alt="Garbage heaped along a roadside rail and drain edge" className="aspect-[4/3] rounded-xl shadow-pop md:col-span-5" />
+        <div className="space-y-6 md:col-span-7">
+          <p className="max-w-[30ch] text-balance text-3xl font-semibold leading-tight tracking-[-0.01em] md:text-4xl">
+            Most LGUs learn about a hazard from a phone call or a flooded street, after the damage is done.
+          </p>
+          <p className="max-w-[52ch] text-lg leading-relaxed text-ink-2">
+            Crews end up cleaning up instead of responding. A SIGAW report arrives with a photo, a pin and the responsible crew already attached.
+          </p>
+          <p className="text-sm text-ink-3">Sample photos.</p>
+        </div>
       </div>
     </section>
   )
@@ -47,70 +47,69 @@ export function Gap() {
 
 const NOTES = [
   { tone: 'text-danger', type: 'Disaster alert', text: 'Flood warning: heavy rain expected tonight. Move valuables up and avoid low streets.' },
-  { tone: 'text-signal-ink', type: 'Hazard', text: 'Road partly closed on V. Mapa while crews clear a fallen tree.' },
-  { tone: 'text-st-assigned', type: 'Advisory', text: 'Drainage declogging along Pureza this week. Keep canals free of trash.' },
+  { tone: 'text-signal-ink', type: 'Hazard', text: 'Road partly closed while crews clear a fallen tree.' },
+  { tone: 'text-st-assigned', type: 'Advisory', text: 'Drainage declogging this week. Keep canals free of trash.' },
 ]
 
 export function Alerts() {
+  const [zone, setZone] = useState<(typeof ZONES)[number]>(ZONES[2])
   return (
-    <section id="alerts" className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
+    <section id="alerts" className="scroll-mt-16 bg-brand-50"><div className="mx-auto grid max-w-6xl scroll-mt-16 grid-cols-[minmax(0,1fr)] items-center gap-14 px-5 py-24 md:grid-cols-2 md:gap-20 md:py-36">
       <div>
-        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Alerts reach the zone that needs them</h2>
-        <div className="mt-7 max-w-[52ch] space-y-4 text-lg text-ink-2">
-          <p>An admin sends an alert to one area. Residents there see it in their notifications, labelled as a disaster alert, hazard, advisory or announcement.</p>
-          <p className="text-base text-ink-3">In this demo, SMS and email delivery are simulated. Alerts appear inside the app.</p>
+        <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">Send an alert to one zone, not the whole city</h2>
+        <div className="mt-8 max-w-[52ch] space-y-5 text-lg leading-relaxed text-ink-2">
+          <p>An admin picks an area and sends the alert. Only residents there see it.</p>
+          <p className="text-base text-ink-3">Demo: alerts appear in the app only.</p>
         </div>
-        <div className="mt-8 flex items-center gap-5">
-          <svg viewBox="0 0 120 120" className="size-28 shrink-0 overflow-visible rounded-lg border border-line bg-sunken" role="img" aria-label="An alert covering one of four zones">
-            <path d="M60 0V120M0 60H120" stroke="var(--color-brand-600)" strokeOpacity=".5" strokeDasharray="3 3" />
-            <rect x="0" y="60" width="60" height="60" fill="var(--color-brand-600)" fillOpacity=".14" />
-            <g fill="none" stroke="var(--color-brand-600)" strokeWidth="1.6">
-              {[0, 0.6, 1.2].map((d) => <circle key={d} className="pin-ripple" cx="30" cy="90" r="9" style={{ animationDelay: `${d}s` }} />)}
-            </g>
-            <circle cx="30" cy="90" r="4" fill="var(--color-brand-600)" />
-          </svg>
-          <p className="max-w-[30ch] text-sm text-ink-2">This alert goes to Old Sta. Mesa only.</p>
-        </div>
+        <figure className="mt-10 max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
+          <div className="relative">
+            <svg viewBox="0 0 640 520" className="block h-auto w-full" role="img" aria-label={`Map of four zones in Sta. Mesa. The alert covers ${zone.id} only.`}>
+              <MapBase active={zone.id} />
+              <g fill="var(--color-ground)" fillOpacity="0.62">
+                {ZONES.filter((z) => z.id !== zone.id).map((z) => <rect key={z.id} x={z.x} y={z.y} width="320" height="260" />)}
+              </g>
+              <g key={zone.id} transform={`translate(${zone.x} ${zone.y})`}>
+                <rect x="1.5" y="1.5" width="317" height="257" fill="none" stroke="var(--color-brand-600)" strokeWidth="3" />
+                <g fill="none" stroke="var(--color-brand-600)" strokeWidth="3">
+                  {[0, 0.6, 1.2].map((d) => <circle key={d} className="pin-ripple" cx="160" cy="130" r="24" style={{ animationDelay: `${d}s` }} />)}
+                </g>
+                <circle cx="160" cy="130" r="22" fill="var(--color-signal)" stroke="var(--color-brand-800)" strokeWidth="3" />
+                <path d="M160 118a8 8 0 0 0-8 8v6l-3 5h22l-3-5v-6a8 8 0 0 0-8-8Zm-3 22a3 3 0 0 0 6 0Z" fill="var(--color-brand-800)" />
+              </g>
+            </svg>
+            <div className="absolute inset-0 grid grid-cols-2 grid-rows-2">
+              {ZONES.map((z) => (
+                <button key={z.id} type="button" onClick={() => setZone(z)} aria-pressed={z.id === zone.id} aria-label={`Send the alert to ${z.id}`}
+                  className="cursor-pointer rounded-none outline-offset-[-4px] focus-visible:bg-brand-600/10" />
+              ))}
+            </div>
+          </div>
+          <figcaption className="border-t border-line px-4 py-3 text-lg font-semibold" aria-live="polite">Sent to {zone.id} only <span className="font-normal text-ink-3">· tap a zone</span></figcaption>
+        </figure>
       </div>
 
-      <div className="mx-auto w-full max-w-sm rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-24px_rgb(22_35_31/0.6)]">
-        <div className="relative isolate overflow-hidden rounded-[1.8rem] bg-brand-800 px-4 pb-8 pt-7 text-white">
-          <Rings className="absolute left-1/2 top-24 -z-10 size-[30rem] -translate-x-1/2 text-brand-100 opacity-20" pulse />
-          <p className="text-center text-sm text-brand-100">Tuesday</p>
-          <p className="tnum text-center font-display text-6xl font-semibold leading-none">9:41</p>
-          <ul className="mt-9 space-y-2.5">
-            {NOTES.map((n, i) => (
-              <li key={n.type} className="rounded-2xl bg-ground/95 p-3.5 text-ink motion-safe:animate-[row-in_0.7s_var(--ease-out-expo)_both]" style={{ animationDelay: `${0.3 + i * 0.5}s` }}>
-                <p className={cn('flex items-center gap-1.5 text-xs font-semibold', n.tone)}><BellRing className="size-3.5" aria-hidden="true" />{n.type}</p>
-                <p className="mt-1 text-sm leading-snug">{n.text}</p>
-              </li>
-            ))}
-          </ul>
+      <div className="relative mx-auto w-[18rem] shrink-0 rounded-[2.4rem] border-[7px] border-ink bg-ink shadow-[0_30px_50px_-20px_rgb(0_0_0/0.55)]">
+        <div className="relative h-[33rem] overflow-hidden rounded-[1.8rem] bg-ground text-ink">
+          <div className="mx-auto mt-2 h-4 w-20 rounded-full bg-ink" aria-hidden="true" />
+          <div className="px-4 pb-4 pt-3">
+            <p className="font-display text-base font-semibold">Notifications</p>
+            <p className="text-xs text-ink-3">{zone.id}</p>
+            <ul key={zone.id} className="mt-3 space-y-2.5">
+              {NOTES.map((n, i) => (
+                <li key={n.type} className="rounded-lg border border-line bg-surface p-3 motion-safe:animate-[row-in_0.7s_var(--ease-out-expo)_both]" style={{ animationDelay: `${0.3 + i * 0.5}s` }}>
+                  <p className={cn('flex items-center gap-1.5 text-xs font-semibold', n.tone)}><BellRing className="size-3.5" aria-hidden="true" />{n.type}</p>
+                  <p className="mt-1 text-sm leading-snug">{n.text}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
-    </section>
+    </div></section>
   )
 }
 
 /* ---------- Accountability ---------- */
-
-function ProofSlider() {
-  const [v, setV] = useState(38)
-  return (
-    <div className="relative isolate aspect-[4/3] select-none overflow-hidden rounded-xl bg-brand-800 shadow-pop focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600">
-      <ProofArt className="absolute inset-0 size-full" />
-      <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - v}% 0 0)` }}>
-        <img src="/hazards/drainage-1.jpg" alt="" width="640" height="480" className="size-full object-cover" />
-      </div>
-      <span className="absolute left-3 top-3 rounded-full bg-ink/80 px-2.5 py-1 text-xs font-semibold text-white">Reported</span>
-      <span className="absolute right-3 top-3 rounded-full bg-st-resolved px-2.5 py-1 text-xs font-semibold text-white">Proof</span>
-      <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-white" style={{ left: `${v}%` }}>
-        <span className="absolute left-1/2 top-1/2 grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-xs font-bold text-brand-700 shadow-pop">&harr;</span>
-      </span>
-      <input type="range" min={0} max={100} value={v} onChange={(e) => setV(+e.target.value)} aria-label="Compare the reported photo with the proof photo" className="absolute inset-0 size-full cursor-ew-resize opacity-0" />
-    </div>
-  )
-}
 
 const RECORD = [
   ['Reported', 'Maria Santos, with photo and pin'],
@@ -132,35 +131,35 @@ function Ledger() {
   }, [])
   const resolved = rows.byArea.reduce((s, r) => s + r.resolved, 0)
   return (
-    <div className="mt-16 overflow-x-auto rounded-xl border border-line bg-surface">
-      <table className="w-full min-w-[28rem] text-left">
-        <caption className="border-b border-line px-5 py-3 text-left text-sm text-ink-2">
-          What the demo database holds right now. Sample data{rows.avg !== null && `, resolved reports took about ${rows.avg} hours from report to proof`}.
+    <div className="mt-24 overflow-x-auto rounded-xl border-2 border-ink bg-surface shadow-pop">
+      <table className="w-full min-w-[32rem] text-left">
+        <caption className="border-b border-line px-6 py-4 text-left text-base text-ink-2">
+          What the demo database holds right now. Sample data{rows.avg !== null && <>, resolved reports took about <b className="text-ink">{rows.avg} hours</b> from report to proof</>}.
         </caption>
         <thead>
-          <tr className="text-sm text-ink-3">
-            <th scope="col" className="px-5 py-2.5 font-medium">Area</th>
-            <th scope="col" className="px-3 py-2.5 text-right font-medium">Reports</th>
-            <th scope="col" className="px-3 py-2.5 text-right font-medium">Resolved</th>
-            <th scope="col" className="px-5 py-2.5 text-right font-medium">Still open</th>
+          <tr className="bg-brand-800 text-base text-white">
+            <th scope="col" className="px-6 py-4 font-semibold">Area</th>
+            <th scope="col" className="px-4 py-4 text-right font-semibold">Reports</th>
+            <th scope="col" className="px-4 py-4 text-right font-semibold">Resolved</th>
+            <th scope="col" className="px-6 py-4 text-right font-semibold">Still open</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {rows.byArea.map((r) => (
             <tr key={r.name}>
-              <th scope="row" className="px-5 py-3 font-medium">{r.name}</th>
-              <td className="tnum px-3 py-3 text-right">{r.total}</td>
-              <td className="tnum px-3 py-3 text-right text-st-resolved">{r.resolved}</td>
-              <td className="tnum px-5 py-3 text-right">{r.total - r.resolved}</td>
+              <th scope="row" className="px-6 py-5 text-xl font-semibold">{r.name}</th>
+              <td className="tnum px-4 py-5 text-right text-2xl font-semibold">{r.total}</td>
+              <td className="tnum bg-brand-50 px-4 py-5 text-right text-2xl font-bold text-st-resolved">{r.resolved}</td>
+              <td className="tnum px-6 py-5 text-right text-2xl font-semibold">{r.total - r.resolved}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t border-line-strong bg-ground font-semibold">
-            <th scope="row" className="px-5 py-3">All areas</th>
-            <td className="tnum px-3 py-3 text-right">{rows.total}</td>
-            <td className="tnum px-3 py-3 text-right text-st-resolved">{resolved}</td>
-            <td className="tnum px-5 py-3 text-right">{rows.total - resolved}</td>
+          <tr className="bg-signal font-bold text-ink">
+            <th scope="row" className="px-6 py-5 text-xl">All areas</th>
+            <td className="tnum px-4 py-5 text-right text-3xl">{rows.total}</td>
+            <td className="tnum px-4 py-5 text-right text-3xl">{resolved}</td>
+            <td className="tnum px-6 py-5 text-right text-3xl">{rows.total - resolved}</td>
           </tr>
         </tfoot>
       </table>
@@ -172,22 +171,21 @@ export function Accountability() {
   return (
     <section className="bg-sunken/70 py-24 md:py-36">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-20">
-          <div className="order-2 md:order-1"><ProofSlider />
-            <p className="mt-3 text-sm text-ink-3">Drag to compare. These are two sample photos from different places. In the app, the proof is the worker&rsquo;s own photo of the same spot.</p>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-12 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-20">
+          <div>
+            <h2 className="text-balance text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.02] tracking-[-0.02em]">Each report keeps its own record</h2>
+            <p className="mt-6 max-w-[40ch] text-lg leading-relaxed text-ink-2">Workers are paid through SIGAW too, so nobody collects a salary in person.</p>
+            <Duotone natural src="/landing/crew-gutter.jpg" alt="A street worker in a reflective vest sweeping debris out of a roadside gutter" className="mt-10 aspect-[4/3] rounded-xl shadow-pop" />
+            <p className="mt-3 text-sm text-ink-3">Sample photo.</p>
           </div>
-          <div className="order-1 md:order-2">
-            <h2 className="text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">Each report keeps its own record</h2>
-            <ol className="mt-8 space-y-0">
-              {RECORD.map(([t, d]) => (
-                <li key={t} className="flex gap-4 border-t border-line-strong/70 py-3.5 first:border-t-0">
-                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-3" strokeWidth={3} aria-hidden="true" /></span>
-                  <span><span className="block font-semibold">{t}</span><span className="block text-ink-2">{d}</span></span>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-4 max-w-[50ch] text-ink-2">Workers are paid through the same system, so payroll no longer means collecting a salary in person.</p>
-          </div>
+          <ol>
+            {RECORD.map(([t, d]) => (
+              <li key={t} className="flex gap-5 border-t border-line-strong/70 py-7 first:border-t-0 first:pt-0">
+                <span className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-white"><Check className="size-4" strokeWidth={3} aria-hidden="true" /></span>
+                <span className="space-y-1.5"><span className="block text-xl font-semibold leading-snug">{t}</span><span className="block text-lg leading-snug text-ink-2">{d}</span></span>
+              </li>
+            ))}
+          </ol>
         </div>
         <Ledger />
       </div>
@@ -259,11 +257,12 @@ export function InterestForm() {
 export function ForLgus() {
   return (
     <section id="lgu" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-24 md:py-32">
-      <h2 className="max-w-[18ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em]">What the LGU gets</h2>
+      <h2 className="max-w-[18ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em]">What the LGU gets</h2>
       <p className="mt-6 max-w-[56ch] text-lg text-ink-2">
-        Each report goes to the crew responsible for that area, with the photo and the exact location. An admin assigns a worker, and the proof photo stays on file.
+        Every report reaches the right crew without anyone sorting an inbox.
       </p>
-      <ol className="mt-14 grid gap-0 md:grid-cols-4">
+      <Duotone natural src="/landing/crew-sweepers.jpg" alt="Four street crew members in reflective vests on a Manila sidewalk" className="mt-14 aspect-[21/9] rounded-xl shadow-pop [&_img]:object-[50%_30%]" />
+      <ol className="mt-16 grid gap-0 md:grid-cols-4">
         {FLOW.map(([t, d], i) => (
           <li key={t} className="relative border-t-2 border-brand-600 pb-8 pr-6 pt-5 md:pb-0">
             <span className="absolute -top-[7px] left-0 size-3 rounded-full bg-signal ring-2 ring-brand-600" aria-hidden="true" />
@@ -273,15 +272,18 @@ export function ForLgus() {
           </li>
         ))}
       </ol>
-      <ul className="mt-16 grid gap-10 md:grid-cols-3 md:gap-12">
-        {[
-          ['Reports sorted by area', 'The pin already says which crew is responsible, so nobody triages an inbox by hand.'],
-          ['Alerts for one zone', 'Send a flood warning or an advisory to the residents it affects.'],
-          ['Payroll in the same system', 'Worker pay is recorded in SIGAW instead of handed out in person.'],
-        ].map(([t, d]) => (
-          <li key={t}><p className="font-display text-xl font-semibold">{t}</p><p className="mt-1.5 text-ink-2">{d}</p></li>
-        ))}
-      </ul>
+      <div className="mt-24 grid items-start gap-14 md:grid-cols-2 md:gap-20">
+        <ul className="space-y-8">
+          {[
+            ['Reports sorted by area', 'The pin names the responsible crew. Nobody triages by hand.'],
+            ['Alerts for one zone', 'Send a flood warning or an advisory to the residents it affects.'],
+            ['Payroll in the same system', 'Worker pay is recorded in SIGAW, not handed out in person.'],
+          ].map(([t, d]) => (
+            <li key={t}><p className="font-display text-xl font-semibold">{t}</p><p className="mt-1.5 text-ink-2">{d}</p></li>
+          ))}
+        </ul>
+        <InterestForm />
+      </div>
     </section>
   )
 }
@@ -309,7 +311,7 @@ export function DemoStrip() {
   return (
     <section id="demo" className="relative isolate scroll-mt-16 overflow-hidden bg-brand-700 py-24 text-brand-50 md:py-32">
       <div className="mx-auto max-w-6xl px-5">
-        <h2 className="max-w-[16ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.03em] text-white">Try the demo as a citizen, worker or admin</h2>
+        <h2 className="max-w-[16ch] text-[clamp(2.2rem,5vw,4.25rem)] font-bold leading-[1] tracking-[-0.02em] text-white">Try the demo as a citizen, worker or admin</h2>
         <p className="mt-5 max-w-[54ch] text-lg text-brand-100">One click signs you in with a fake account. Everything inside is sample data for Sta.&nbsp;Mesa, Manila.</p>
         <ul className="mt-12 divide-y divide-white/20 border-y border-white/20">
           {DEMO_ACCOUNTS.map((a) => (
