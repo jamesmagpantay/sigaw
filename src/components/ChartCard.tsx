@@ -18,14 +18,14 @@ export function ChartCard({ title, description, legend, table, children, classNa
   const [asTable, setAsTable] = useState(false)
   const id = useId()
   return (
-    <figure className={`rounded-lg border border-line bg-surface p-5 ${className ?? ''}`} aria-labelledby={id}>
+    <figure className={`border-t border-line-strong pt-4 ${className ?? ''}`} aria-labelledby={id}>
       <figcaption className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 id={id} className="text-lg">{title}</h2>
+          <h2 id={id} className="text-base">{title}</h2>
           {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
         </div>
         <button onClick={() => setAsTable((v) => !v)} aria-pressed={asTable}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-ink-2 transition-colors hover:bg-sunken">
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-ink-3 transition-colors hover:bg-sunken hover:text-ink">
           {asTable ? <BarChart3 className="size-4" aria-hidden="true" /> : <Table2 className="size-4" aria-hidden="true" />}
           {asTable ? 'View chart' : 'View table'}
         </button>
