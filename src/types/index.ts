@@ -3,6 +3,7 @@ export type Role = 'citizen' | 'worker' | 'admin'
 export type ReportStatus = 'pending' | 'assigned' | 'in_progress' | 'resolved'
 export type AlertType = 'disaster' | 'hazard' | 'advisory' | 'announcement'
 export type PayrollStatus = 'pending' | 'paid'
+export type PayMethod = 'gcash' | 'bank' | 'cash'
 
 export interface Area { area_id: string; area_name: string; city_muni: string; lgu_name: string }
 export interface HazardCategory { category_id: string; name: string; description: string | null }
@@ -41,5 +42,11 @@ export interface Notification {
 }
 export interface Payroll {
   payroll_id: string; worker_id: string; admin_id: string
+  /** Net pay: days_worked x daily_rate - deductions. */
   amount: number; pay_period: string; status: PayrollStatus; paid_at: string | null
+  days_worked: number; daily_rate: number; deductions: number
+  /** Proof of payment, required before a row can be marked paid. */
+  pay_method: PayMethod | null; pay_ref: string | null
+  /** The worker's answer once paid: received_at when confirmed, dispute_note when disputed. */
+  received_at: string | null; dispute_note: string | null
 }

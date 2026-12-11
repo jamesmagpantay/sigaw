@@ -224,14 +224,21 @@ export function buildSeed(now = Date.now()): Db {
   // ----- payroll: three periods per worker; the latest period is still pending
   const payroll: Payroll[] = []
   const periods = ['Oct 16–31, 2026', 'Nov 1–15, 2026', 'Nov 16–30, 2026']
-  const wage = (i: number) => 7_800 + ((i * 3) % 5) * 350
+  const rate = (i: number) => 520 + ((i * 3) % 5) * 20
+  const methods = ['gcash', 'bank', 'cash'] as const
   workers.forEach((wk, wi) => {
     periods.forEach((pay_period, k) => {
       const paid = k < periods.length - 1
+      const days_worked = 15, daily_rate = rate(wi), deductions = wi % 4 === 0 ? 200 : 0
+      const paid_at = paid ? new Date(now - (periods.length - 1 - k) * 15 * day - 2 * day).toISOString() : null
       payroll.push({
         payroll_id: uid(1, payroll.length + 1), worker_id: wk.user_id, admin_id: admins[0].user_id,
-        amount: wage(wi), pay_period, status: paid ? 'paid' : 'pending',
-        paid_at: paid ? new Date(now - (periods.length - 1 - k) * 15 * day - 2 * day).toISOString() : null,
+        amount: days_worked * daily_rate - deductions, pay_period, status: paid ? 'paid' : 'pending', paid_at,
+        days_worked, daily_rate, deductions,
+        pay_method: paid ? methods[k % 3] : null, pay_ref: paid ? `${['GC', 'BK', 'CV'][k % 3]}-${20261000 + k * 15}-${String(wi + 1).padStart(3, '0')}` : null,
+        // Older periods are confirmed by the worker; the most recently paid one is still waiting on a few of them.
+        received_at: paid && (k === 0 || wi % 3 !== 0) ? new Date(Date.parse(paid_at!) + day).toISOString() : null,
+        dispute_note: null,
       })
     })
   })

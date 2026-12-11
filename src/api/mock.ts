@@ -301,17 +301,30 @@ export const mockApi: Api = {
       .map((p) => ({ ...p, worker: users.find((u) => u.user_id === p.worker_id)! })))
   },
 
-  processPayroll: async (admin_id, pay_period) => {
+  processPayroll: async (admin_id, pay_period, { method, ref }) => {
     const now = new Date().toISOString()
+    if (!ref.trim()) throw new Error('A reference number is required to mark payroll as paid.')
     let n = 0
     commit((d) => ({
       payroll: d.payroll.map<Payroll>((p) => {
         if (p.pay_period !== pay_period || p.status === 'paid') return p
         n++
-        return { ...p, admin_id, status: 'paid', paid_at: now }
+        return { ...p, admin_id, status: 'paid', paid_at: now, pay_method: method, pay_ref: ref.trim(), received_at: null, dispute_note: null }
       }),
     }))
     return delay(n, 900)
+  },
+
+  respondToPayment: async (payroll_id, answer) => {
+    commit((d) => ({
+      payroll: d.payroll.map<Payroll>((p) => {
+        if (p.payroll_id !== payroll_id || p.status !== 'paid') return p
+        return answer.received
+          ? { ...p, received_at: new Date().toISOString(), dispute_note: null }
+          : { ...p, received_at: null, dispute_note: answer.note.trim() }
+      }),
+    }))
+    return delay(undefined, 300)
   },
 
   openPayPeriod: async (admin_id, pay_period) => {
@@ -320,7 +333,9 @@ export const mockApi: Api = {
       const workers = d.users.filter((u) => u.role === 'worker')
       const rows = workers.filter((w) => !d.payroll.some((p) => p.worker_id === w.user_id && p.pay_period === pay_period)).map<Payroll>((w) => {
         const last = d.payroll.filter((p) => p.worker_id === w.user_id).sort((a, b) => periodStart(b.pay_period) - periodStart(a.pay_period))[0]
-        return { payroll_id: newId(), worker_id: w.user_id, admin_id, amount: last?.amount ?? 8000, pay_period, status: 'pending', paid_at: null }
+        const days_worked = 15, daily_rate = last?.daily_rate ?? 540
+        return { payroll_id: newId(), worker_id: w.user_id, admin_id, amount: days_worked * daily_rate, pay_period, status: 'pending', paid_at: null,
+          days_worked, daily_rate, deductions: 0, pay_method: null, pay_ref: null, received_at: null, dispute_note: null }
       })
       n = rows.length
       return { payroll: [...d.payroll, ...rows] }

@@ -1,5 +1,5 @@
 import type {
-  Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto, ReportStatus,
+  Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, PayMethod, Report, ReportEntry, ReportPhoto, ReportStatus,
 } from '@/types'
 
 /** A follow-up report in a thread, with its photos. */
@@ -89,7 +89,10 @@ export interface Api {
   listWorkers(): Promise<WorkerView[]>
   listUsers(): Promise<(AppUser & { area: Area | null })[]>
   listPayroll(filter?: { worker_id?: string }): Promise<PayrollView[]>
-  processPayroll(admin_id: string, pay_period: string): Promise<number>
+  /** Marks every pending row of the period paid. The method and reference number are the proof of payment. */
+  processPayroll(admin_id: string, pay_period: string, proof: { method: PayMethod; ref: string }): Promise<number>
+  /** The worker confirms a payment arrived, or disputes it with a note. */
+  respondToPayment(payroll_id: string, answer: { received: true } | { received: false; note: string }): Promise<void>
   /** Creates a pending payroll row per worker for a new period (amount copied from their latest period). */
   openPayPeriod(admin_id: string, pay_period: string): Promise<number>
   resetDemo(): Promise<void>

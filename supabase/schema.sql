@@ -12,12 +12,13 @@
 create extension if not exists postgis;
 
 drop table if exists payroll, notification, alert, assignment, report_photo, report_entry, report, app_user, hazard_category, area cascade;
-drop type if exists user_role, report_status, alert_type, payroll_status cascade;
+drop type if exists user_role, report_status, alert_type, payroll_status, pay_method cascade;
 
 create type user_role      as enum ('citizen', 'worker', 'admin');
 create type report_status  as enum ('pending', 'assigned', 'in_progress', 'resolved');
 create type alert_type     as enum ('disaster', 'hazard', 'advisory', 'announcement');
 create type payroll_status as enum ('pending', 'paid');
+create type pay_method as enum ('gcash', 'bank', 'cash');
 
 create table area (
   area_id    uuid primary key default gen_random_uuid(),
@@ -119,9 +120,19 @@ create table payroll (
   amount     numeric(10, 2) not null check (amount >= 0),
   pay_period text not null,
   status     payroll_status not null default 'pending',
-  paid_at    timestamptz
+  paid_at    timestamptz,
+  days_worked  numeric(5, 2)  not null check (days_worked >= 0),
+  daily_rate   numeric(10, 2) not null check (daily_rate >= 0),
+  deductions   numeric(10, 2) not null default 0 check (deductions >= 0),
+  pay_method   pay_method,
+  pay_ref      text,
+  received_at  timestamptz,
+  dispute_note text check (dispute_note is null or length(btrim(dispute_note)) > 0),
+  constraint payroll_breakdown_chk check (amount = round(days_worked * daily_rate - deductions, 2)),
+  constraint payroll_paid_proof_chk check (status = 'pending' or (pay_method is not null and length(btrim(pay_ref)) > 0 and paid_at is not null))
 );
 create index on payroll (worker_id);
+create unique index payroll_worker_period_uq on payroll (worker_id, pay_period);
 
 -- ---------------------------------------------------------------- helpers
 create or replace function app_role() returns user_role
@@ -462,6 +473,23 @@ create policy pay_read      on payroll for select to authenticated
   using (worker_id = auth.uid() or app_role() = 'admin');
 create policy pay_admin     on payroll for all to authenticated
   using (app_role() = 'admin') with check (app_role() = 'admin');
+
+-- The worker's answer on a payment marked paid: confirm receipt, or dispute it with a note.
+create or replace function respond_to_payment(p_payroll uuid, p_received boolean, p_note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare row payroll;
+begin
+  select * into row from payroll where payroll_id = p_payroll for update;
+  if not found or row.worker_id <> auth.uid() then raise exception 'This payment is not yours to confirm.'; end if;
+  if row.status <> 'paid' then raise exception 'This payment has not been paid yet.'; end if;
+  if p_received then
+    update payroll set received_at = now(), dispute_note = null where payroll_id = p_payroll;
+  else
+    if p_note is null or length(btrim(p_note)) = 0 then raise exception 'Say what is wrong with this payment.'; end if;
+    update payroll set received_at = null, dispute_note = btrim(p_note) where payroll_id = p_payroll;
+  end if;
+end $$;
+grant execute on function respond_to_payment(uuid, boolean, text) to authenticated;
 
 -- ---------------------------------------------------------------- storage
 insert into storage.buckets (id, name, public) values ('report-photos', 'report-photos', true)

@@ -227,11 +227,16 @@ export const supabaseApi: Api = {
     const rows = ok(await q) as Payroll[]
     return rows.map((p) => ({ ...p, worker: users.find((u) => u.user_id === p.worker_id)! }))
   },
-  async processPayroll(admin_id, pay_period) {
-    const rows = ok(await sb().from('payroll').update({ status: 'paid', admin_id, paid_at: new Date().toISOString() })
+  async processPayroll(admin_id, pay_period, { method, ref }) {
+    if (!ref.trim()) throw new Error('A reference number is required to mark payroll as paid.')
+    const rows = ok(await sb().from('payroll').update({ status: 'paid', admin_id, paid_at: new Date().toISOString(), pay_method: method, pay_ref: ref.trim(), received_at: null, dispute_note: null })
       .eq('pay_period', pay_period).eq('status', 'pending').select('payroll_id'))
     bump()
     return rows?.length ?? 0
+  },
+  async respondToPayment(payroll_id, answer) {
+    ok(await sb().rpc('respond_to_payment', { p_payroll: payroll_id, p_received: answer.received, p_note: answer.received ? null : answer.note }))
+    bump()
   },
 
   async openPayPeriod(admin_id, pay_period) {
@@ -239,7 +244,8 @@ export const supabaseApi: Api = {
     const all = ok(await sb().from('payroll').select('*')) as Payroll[]
     const rows = users.filter((u) => u.role === 'worker' && !all.some((p) => p.worker_id === u.user_id && p.pay_period === pay_period)).map((w) => {
       const last = all.filter((p) => p.worker_id === w.user_id).sort((a, b) => periodStart(b.pay_period) - periodStart(a.pay_period))[0]
-      return { worker_id: w.user_id, admin_id, amount: last?.amount ?? 8000, pay_period, status: 'pending' }
+      const days_worked = 15, daily_rate = last?.daily_rate ?? 540
+      return { worker_id: w.user_id, admin_id, amount: days_worked * daily_rate, days_worked, daily_rate, deductions: 0, pay_period, status: 'pending' }
     })
     if (rows.length) ok(await sb().from('payroll').insert(rows))
     bump()

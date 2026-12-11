@@ -24,7 +24,7 @@ export const useMockDb = create<MockDbState>()(
       reset: () => { set((s) => ({ ...buildSeed(), version: s.version + 1 })); useDataVersion.getState().bump() },
     }),
     {
-      name: 'sigaw.mockdb.v5',
+      name: 'sigaw.mockdb.v6',
       partialize: ({ areas, categories, users, reports, entries, photos, assignments, alerts, notifications, payroll }) =>
         ({ areas, categories, users, reports, entries, photos, assignments, alerts, notifications, payroll }),
     },
