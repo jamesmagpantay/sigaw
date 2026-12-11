@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { format } from 'date-fns'
-import { AlertTriangle, CheckCircle2, Clock, Plus, ReceiptText, Wallet } from 'lucide-react'
+import { AlertTriangle, Clock, Plus, ReceiptText, Wallet } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
 import { PageHeader } from '@/components/PageHeader'
@@ -59,7 +59,7 @@ export default function AdminPayroll() {
 
   return (
     <>
-      <PageHeader title="Payroll" description="Review each pay period and pay all workers in one step. Workers see the result in their own payroll page." />
+      <PageHeader title="Payroll" description="Pay everyone for a period in one step, then see who has confirmed receiving it." />
       {error ? <ErrorState message={error} onRetry={reload} /> : !data ? <Skeleton className="h-96" /> : periods.length === 0 ? (
         <EmptyState title="No pay periods yet" body="Open a pay period to create a pending payment for every worker." />
       ) : (
@@ -126,7 +126,7 @@ export default function AdminPayroll() {
               )}
             </section>
           ) : (
-            <p className="mb-6 flex items-center gap-2 text-st-resolved"><CheckCircle2 className="size-5" aria-hidden="true" />Everyone is paid for {period}.</p>
+            <p className="mb-6 text-ink-2">Everyone is paid for {period}.</p>
           )}
           {fail && <div className="mb-4 max-w-2xl"><ErrorState message={fail} /></div>}
 
@@ -134,27 +134,22 @@ export default function AdminPayroll() {
           {unconfirmed > 0 && <p className="mb-3 max-w-2xl text-sm text-ink-2">{unconfirmed} paid {unconfirmed === 1 ? 'worker has' : 'workers have'} not confirmed receipt yet.</p>}
           <div className="overflow-x-auto rounded-lg border border-line bg-surface">
             <table className="w-full min-w-[56rem] text-left text-sm">
-              <thead className="border-b border-line bg-sunken/60 text-xs font-semibold text-ink-2"><tr>{['Worker', 'Zone', 'How it was worked out', 'Net pay', 'Status', 'Worker confirmed'].map((h) => <th key={h} scope="col" className="px-4 py-2.5">{h}</th>)}</tr></thead>
+              <thead className="border-b border-line bg-sunken/60 text-xs font-semibold text-ink-2"><tr>{['Worker', 'Zone', 'Calculation', 'Net pay', 'Paid', 'Confirmed by worker'].map((h) => <th key={h} scope="col" className="px-4 py-2.5">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">
                 {rows.map((r) => (
                   <tr key={r.payroll_id}>
                     <td className="px-4 py-3 font-medium">{r.worker.full_name}</td>
                     <td className="px-4 py-3 text-ink-2">{zone(r.worker.area_id)}</td>
-                    <td className="px-4 py-3 text-ink-2">{breakdownText(r, peso)}</td>
+                    <td className="px-4 py-3 text-ink-2">{breakdownText(r, peso) || '–'}</td>
                     <td className="tnum px-4 py-3 font-semibold">{peso(r.amount)}</td>
                     <td className="px-4 py-3">{r.status === 'paid'
-                      ? <>
-                          <span className="inline-flex items-center gap-1.5 text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />Paid {r.paid_at ? format(new Date(r.paid_at), 'MMM d') : ''}</span>
-                          <span className="block text-xs text-ink-3">{r.pay_method ? METHOD_LABEL[r.pay_method] : ''} · <span className="tnum">{r.pay_ref}</span></span>
-                        </>
-                      : <span className="inline-flex items-center gap-1.5 text-st-pending"><Clock className="size-4" aria-hidden="true" />Pending</span>}</td>
-                    <td className="px-4 py-3">{r.status !== 'paid' ? <span className="text-ink-3">Not paid yet</span> : (() => {
+                      ? <>{r.paid_at ? format(new Date(r.paid_at), 'MMM d') : 'Paid'}<span className="block text-xs text-ink-3">{[r.pay_method && METHOD_LABEL[r.pay_method], r.pay_ref].filter(Boolean).join(' · ')}</span></>
+                      : <span className="text-ink-3">Pending</span>}</td>
+                    <td className="px-4 py-3">{r.status !== 'paid' ? <span className="text-ink-3">–</span> : (() => {
                       const a = payAnswer(r)
-                      return a === 'confirmed'
-                        ? <span className="inline-flex items-center gap-1.5 text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />Received {format(new Date(r.received_at!), 'MMM d')}</span>
-                        : a === 'disputed'
-                          ? <><span className="inline-flex items-center gap-1.5 font-semibold text-danger"><AlertTriangle className="size-4" aria-hidden="true" />Disputed</span><span className="block max-w-56 text-xs text-ink-2">“{r.dispute_note}”</span></>
-                          : <span className="inline-flex items-center gap-1.5 text-ink-3"><Clock className="size-4" aria-hidden="true" />Not yet</span>
+                      return a === 'confirmed' ? <span className="text-st-resolved">Received {format(new Date(r.received_at!), 'MMM d')}</span>
+                        : a === 'disputed' ? <><span className="inline-flex items-center gap-1.5 font-semibold text-danger"><AlertTriangle className="size-4" aria-hidden="true" />Disputed</span><span className="block max-w-56 text-xs text-ink-2">“{r.dispute_note}”</span></>
+                        : <span className="text-ink-3">Not yet</span>
                     })()}</td>
                   </tr>
                 ))}
@@ -167,7 +162,7 @@ export default function AdminPayroll() {
 
           <section className="mt-8 max-w-2xl" aria-labelledby="np">
             <h2 id="np" className="text-base">Open the next pay period</h2>
-            <p className="mt-0.5 text-sm text-ink-2">Creates a pending payment for every worker, using each worker’s latest amount.</p>
+            <p className="mt-0.5 text-sm text-ink-2">Adds a pending payment for every worker at their latest daily rate.</p>
             <div className="mt-3 flex flex-wrap items-end gap-3">
               <div><label htmlFor="np-in" className="mb-1 block text-sm font-medium">Period label</label>
                 <input autoComplete="off" id="np-in" value={nextLabel} onChange={(e) => setNext(e.target.value)} placeholder="e.g. Dec 1–15, 2026…" className={cn(fieldClass, 'h-10 w-56')} /></div>

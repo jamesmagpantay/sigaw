@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
-import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react'
+import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import type { PayrollView } from '@/api'
 import { PageHeader } from '@/components/PageHeader'
@@ -21,22 +21,19 @@ export default function Pay() {
   const received = slips.filter((p) => p.status === 'paid' && payAnswer(p) !== 'disputed').reduce((s, p) => s + p.amount, 0)
   const toConfirm = slips.filter((p) => p.status === 'paid' && payAnswer(p) === 'awaiting').length
 
+  const summary = [
+    received > 0 && `You have received ${peso(received)}.`,
+    pending && `Next payment ${peso(pending.amount)}, waiting for the LGU.`,
+    toConfirm > 0 && `Confirm ${toConfirm === 1 ? 'the payment' : `${toConfirm} payments`} below once the money is in your hands.`,
+  ].filter(Boolean).join(' ')
+
   return (
     <div className="max-w-2xl">
-      <PageHeader title="Pay" description="What you have been paid and what is coming." />
+      <PageHeader title="Pay" description={summary || undefined} />
       {pay.error ? <ErrorState message={pay.error} onRetry={pay.reload} />
         : !pay.data ? <ListSkeleton rows={3} />
         : slips.length === 0 ? <EmptyState title="No pay slips yet" body="Your pay periods appear here once the LGU creates them." />
-        : <>
-            <div className="mb-4 text-ink-2">
-              {pending && <p className="mb-1"><span className="tnum block font-display text-2xl font-semibold text-ink">{peso(pending.amount)}</span>Next payment, waiting for the admin.</p>}
-              <p>Received to date: <strong className="tnum text-ink">{peso(received)}</strong></p>
-              {toConfirm > 0 && <p role="status" className="mt-2 font-medium text-ink">Please confirm {toConfirm === 1 ? 'the payment' : `${toConfirm} payments`} below once you have the money.</p>}
-            </div>
-            <ul className="scroll-reveal divide-y divide-line overflow-clip rounded-lg border border-line bg-surface">
-              {slips.map((p) => <Slip key={p.payroll_id} slip={p} onChanged={pay.reload} />)}
-            </ul>
-          </>}
+        : <ul className="divide-y divide-line border-y border-line">{slips.map((p) => <Slip key={p.payroll_id} slip={p} onChanged={pay.reload} />)}</ul>}
     </div>
   )
 }
@@ -48,7 +45,6 @@ function Slip({ slip: p, onChanged }: { slip: PayrollView; onChanged: () => void
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [fail, setFail] = useState<string | null>(null)
-  const Icon = paid ? CheckCircle2 : Clock
 
   async function respond(a: Parameters<typeof api.respondToPayment>[1]) {
     setBusy(true); setFail(null)
@@ -58,19 +54,16 @@ function Slip({ slip: p, onChanged }: { slip: PayrollView; onChanged: () => void
   }
 
   return (
-    <li className="px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0">
-          <span className="block font-medium">{p.pay_period}</span>
-          <span className={cn('flex items-center gap-1.5 text-sm', paid ? 'text-st-resolved' : 'text-st-pending')}>
-            <Icon className="size-4" aria-hidden="true" />{paid ? `Paid${p.paid_at ? ` ${format(new Date(p.paid_at), 'MMM d, yyyy')}` : ''}` : 'Pending'}
-          </span>
-        </span>
+    <li className="py-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-semibold">{p.pay_period}</h2>
         <span className="tnum shrink-0 font-semibold">{peso(p.amount)}</span>
       </div>
-
-      <p className="mt-1.5 text-sm text-ink-2">{breakdownText(p, peso)}</p>
-      {paid && p.pay_method && <p className="text-sm text-ink-2">{METHOD_LABEL[p.pay_method]} · reference <span className="tnum font-medium text-ink">{p.pay_ref}</span></p>}
+      <p className="mt-0.5 text-sm text-ink-2">
+        {paid ? `Paid ${p.paid_at ? format(new Date(p.paid_at), 'MMM d') : ''}${p.pay_method ? ` by ${METHOD_LABEL[p.pay_method]}, ref ` : ''}` : 'Waiting for payment'}
+        {paid && p.pay_ref && <span className="tnum font-medium text-ink">{p.pay_ref}</span>}
+      </p>
+      {breakdownText(p, peso) && <p className="text-sm text-ink-3">{breakdownText(p, peso)}</p>}
 
       {paid && answer === 'confirmed' && <p className="mt-2 flex items-center gap-1.5 text-sm text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />You confirmed receipt on {format(new Date(p.received_at!), 'MMM d, yyyy')}.</p>}
       {paid && answer === 'disputed' && (
@@ -82,8 +75,8 @@ function Slip({ slip: p, onChanged }: { slip: PayrollView; onChanged: () => void
       )}
       {paid && answer === 'awaiting' && !disputing && (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button loading={busy} onClick={() => respond({ received: true })}><CheckCircle2 className="size-4" aria-hidden="true" />I received this</Button>
-          <Button variant="quiet" disabled={busy} onClick={() => setDisputing(true)}>Something is wrong</Button>
+          <Button variant="quiet" className="h-9" loading={busy} onClick={() => respond({ received: true })}>I received this</Button>
+          <Button variant="ghost" className="h-9" disabled={busy} onClick={() => setDisputing(true)}>Something is wrong</Button>
         </div>
       )}
       {paid && disputing && (

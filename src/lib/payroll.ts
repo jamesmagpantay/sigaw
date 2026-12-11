@@ -10,6 +10,7 @@ export const payAnswer = (p: Pick<Payroll, 'received_at' | 'dispute_note'>): Pay
 
 /** How the net amount was worked out, in words: "15 days × ₱540, less ₱200". */
 export function breakdownText(p: Pick<Payroll, 'days_worked' | 'daily_rate' | 'deductions'>, fmt: (n: number) => string): string {
+  if (p.days_worked == null || p.daily_rate == null) return '' // a database that has not had migration 011 yet
   const days = `${Number(p.days_worked)} ${Number(p.days_worked) === 1 ? 'day' : 'days'} × ${fmt(p.daily_rate)}`
   return p.deductions > 0 ? `${days}, less ${fmt(p.deductions)}` : days
 }
