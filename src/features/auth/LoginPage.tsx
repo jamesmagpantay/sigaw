@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Info, Loader2 } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui'
-import { ContourArt } from '@/components/ContourArt'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { useSession, WrongRoleError } from '@/store/session'
 import { cn } from '@/lib/cn'
@@ -17,15 +16,15 @@ function RoleCard({ account: a, on, onPick }: { account: (typeof DEMO_ACCOUNTS)[
   if (run.on !== on) setRun({ on, n: on ? run.n + 1 : run.n })
   return (
     <button type="button" role="radio" aria-checked={on} onClick={onPick}
-      className={cn('block w-full overflow-hidden rounded-lg border text-left transition-[background-color,border-color] duration-200 ease-smooth',
-        on ? 'role-bounce border-brand-600 bg-brand-50' : 'border-line bg-surface hover:bg-sunken')}>
-      <span className="flex items-center gap-3 px-4 py-3">
-        <span aria-hidden="true" className={cn('grid size-5 shrink-0 place-items-center rounded-full border transition-colors duration-200', on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line-strong')}>
+      className={cn('block w-full overflow-hidden text-left transition-colors duration-200 ease-smooth',
+        on ? 'role-bounce bg-brand-800 text-brand-50' : 'hover:bg-sunken')}>
+      <span className="flex items-center gap-4 px-4 py-4">
+        <span aria-hidden="true" className={cn('grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors duration-200', on ? 'border-signal bg-signal text-ink' : 'border-line-strong')}>
           {on && <Check className="size-3.5 transition-[scale,opacity] duration-200 ease-out-expo starting:scale-50 starting:opacity-0" strokeWidth={3} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{ROLE_LABEL[a.role]}</span>
-          <span className="block text-sm text-ink-2">{a.blurb}</span>
+          <span className="block text-lg font-bold leading-tight">{ROLE_LABEL[a.role]}</span>
+          <span className={cn('block text-sm', on ? 'text-brand-100' : 'text-ink-2')}>{a.blurb}</span>
         </span>
       </span>
       <span className={cn('grid transition-[grid-template-rows] duration-300 ease-smooth', on ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
@@ -70,19 +69,14 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <section className="relative isolate hidden overflow-hidden bg-brand-800 p-12 text-brand-50 lg:flex lg:flex-col lg:justify-between">
-        <ContourArt className="absolute inset-0 -z-10 size-full text-brand-100" />
-        <Logo tone="light" className="h-11 self-start" />
-        <div className="max-w-md">
-          <h1 className="text-balance text-[clamp(2.75rem,4.4vw,3.75rem)] font-bold leading-[1.02] tracking-[-0.02em] text-white">
-            Spotted by neighbors. Fixed by the LGU.
-          </h1>
-          <p className="mt-5 text-lg text-brand-100">
-            Residents report clogged drains and overgrown lots with a photo and a pin. The report goes to the crew
-            responsible for that area, and comes back with proof.
-          </p>
+      <section className="relative hidden overflow-hidden bg-brand-800 lg:block">
+        <img src="/landing/hero-before.jpg" alt="A Manila street under knee-deep floodwater, with people wading past a school wall" width="1600" height="900" decoding="async" className="absolute inset-0 size-full object-cover" style={{ objectPosition: '50% 60%' }} />
+        <Link to="/" aria-label="SIGAW home" className="absolute left-0 top-0 bg-brand-800 px-10 py-6"><Logo tone="light" className="h-10" /></Link>
+        <div className="absolute inset-x-0 bottom-0 bg-brand-800 p-10 text-white">
+          <h1 className="max-w-[16ch] text-balance text-[clamp(2.5rem,3.8vw,3.5rem)] font-bold leading-[1.04] tracking-[-0.02em]">Report it. Watch it get fixed.</h1>
+          <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-brand-100">A photo and a pin go to the crew for your area. They come back with proof.</p>
+          <p className="mt-8 max-w-[60ch] text-xs text-brand-100/80">Demo build for Sta. Mesa, Manila: reports and people are sample data. Photo: flooded Quiapo street by Michael Peronce, CC BY-SA 4.0, via Wikimedia Commons.</p>
         </div>
-        <p className="text-sm text-brand-100">Demo build for Sta. Mesa, Manila. All reports and people are sample data.</p>
       </section>
 
       <main id="main" className="flex min-h-dvh items-center justify-center px-5 py-10">
@@ -91,7 +85,7 @@ export default function LoginPage() {
           <h2 className="text-[2.25rem] font-bold tracking-[-0.025em]">Sign in</h2>
           <p className="mt-2 text-lg text-ink-2">Choose a demo account to fill the credentials, or type your own.</p>
 
-          <div role="radiogroup" aria-label="Demo accounts" className="mt-6 space-y-2.5">
+          <div role="radiogroup" aria-label="Demo accounts" className="mt-8 divide-y divide-line border-y border-line">
             {DEMO_ACCOUNTS.map((a) => {
               const on = picked === a.role
               return <RoleCard key={a.role} account={a} on={on} onPick={() => { setPicked(a.role); setEmail(a.email); setPassword(a.password); clear() }} />
