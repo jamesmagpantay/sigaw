@@ -152,7 +152,22 @@ function TryMap() {
   )
 }
 
+/** Flips to true the first time the element scrolls into view, so a one-off animation plays when it can be seen. */
+function useSeenOnce<T extends Element>() {
+  const ref = useRef<T>(null)
+  const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    const el = ref.current
+    if (seen || !el) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.35 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [seen])
+  return [ref, seen] as const
+}
+
 export default function Landing() {
+  const [ringsRef, ringsSeen] = useSeenOnce<HTMLDivElement>()
   const user = useSession((s) => s.user)
   const reportHref = user ? '/citizen/report/new' : '/login?next=/citizen/report/new'
 
@@ -177,8 +192,8 @@ export default function Landing() {
       <DemoStrip />
 
       <section id="start" className="relative isolate scroll-mt-16 overflow-hidden bg-signal py-24 text-ink md:py-36">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-32 top-1/2 -z-10 grid size-[46rem] -translate-y-1/2 place-items-center md:right-0 md:size-[44rem] lg:right-[max(0px,calc(50%-34rem))]">
-          <Rings className="absolute inset-0 size-full text-brand-800/30 md:[mask-image:radial-gradient(circle,transparent_0_24%,#000_46%,#000_72%,transparent_98%)]" />
+        <div ref={ringsRef} aria-hidden="true" className="pointer-events-none absolute -right-32 top-1/2 -z-10 grid size-[46rem] -translate-y-1/2 place-items-center md:right-0 md:size-[44rem] lg:right-[max(0px,calc(50%-34rem))]">
+          <Rings burst={ringsSeen ? 'go' : 'wait'} className="absolute inset-0 size-full text-brand-800/30 md:[mask-image:radial-gradient(circle,transparent_0_24%,#000_46%,#000_72%,transparent_98%)]" />
           <LogoMark tone="dark" className="relative hidden h-44 -rotate-6 md:block lg:h-52" />
         </div>
         <div className="mx-auto max-w-6xl px-5">

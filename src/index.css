@@ -160,6 +160,8 @@ dialog.drawer { overscroll-behavior: contain; }
 .pin-ripple { transform-box: fill-box; transform-origin: center; animation: pin-ripple 1.6s var(--ease-out-expo) 1 both; opacity: 0; }
 @keyframes row-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes ring-breathe { 0%, 100% { opacity: var(--ring-o, 0.5); } 50% { opacity: 0.08; } }
+@keyframes ring-burst { from { transform: scale(0.15); opacity: 0; } 25% { opacity: 1; } to { transform: scale(1); opacity: var(--o, 1); } }
+.ring-burst { transform-box: fill-box; transform-origin: center; animation: ring-burst 1.4s var(--ease-out-expo) both; }
 .ring-breathe { animation: ring-breathe 5s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }

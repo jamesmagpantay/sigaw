@@ -1,14 +1,17 @@
+import type React from 'react'
 import { MapPin } from 'lucide-react'
 import { StatusBadge } from '@/components/StatusBadge'
 import { cn } from '@/lib/cn'
 import type { ReportStatus } from '@/types'
 
-/** The sound-ring motif: a shout spreading outward. Static; pass `pulse` to let the outer rings breathe. */
-export function Rings({ className, pulse }: { className?: string; pulse?: boolean }) {
+/** The sound-ring motif: a shout spreading outward. Static; `pulse` lets the rings breathe, `burst` ('wait' then 'go') sends them outward once. */
+export function Rings({ className, pulse, burst }: { className?: string; pulse?: boolean; burst?: 'wait' | 'go' }) {
   return (
     <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" className={className} aria-hidden="true">
       {[18, 38, 60, 84, 98].map((r, i) => (
-        <circle key={r} cx="100" cy="100" r={r} strokeWidth="1.2" opacity={1 - i * 0.17} className={pulse ? 'ring-breathe' : undefined} style={pulse ? { animationDelay: `${i * 0.25}s` } : undefined} />
+        <circle key={r} cx="100" cy="100" r={r} strokeWidth="1.2" opacity={1 - i * 0.17}
+          className={burst === 'go' ? 'ring-burst' : burst === 'wait' ? 'opacity-0' : pulse ? 'ring-breathe' : undefined}
+          style={burst === 'go' ? ({ '--o': 1 - i * 0.17, animationDelay: `${i * 0.16}s` } as React.CSSProperties) : pulse ? { animationDelay: `${i * 0.25}s` } : undefined} />
       ))}
     </svg>
   )
