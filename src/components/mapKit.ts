@@ -158,14 +158,19 @@ function pinElement(r: ReportView): HTMLElement {
   return btn
 }
 
+/** Width of those pictures: the same as the base map's own icons (bus stops, parks), so pins stand out, with the same thin white edge.
+ *  The tap area is larger. */
+const SYMBOL_PX = 24
+const SYMBOL_TAP_PX = 36
+
 /** Someone else's report on the citizen map: a flat illustration of the hazard instead of a pin, with the same status badge. */
 function symbolElement(r: ReportView): HTMLElement {
   const btn = document.createElement('button')
   btn.type = 'button'
   btn.setAttribute('aria-label', `${r.category.name}, ${STATUS_META[r.status].label}, reported by someone else`)
   btn.title = `${r.category.name}, reported by someone else`
-  btn.style.cssText = 'width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer;display:block'
-  btn.innerHTML = `<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 90%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.82 : 1}">${hazardArtFor(r.category_id)}<g transform="translate(43 5) scale(1.39)"><circle r="4.6" fill="#fff"/><g stroke="${STATUS_DOT[r.status]}" stroke-linecap="round" stroke-linejoin="round" fill="none">${BADGE[r.status]}</g></g></svg>`
+  btn.style.cssText = `width:${SYMBOL_TAP_PX}px;height:${SYMBOL_TAP_PX}px;padding:0;border:0;background:none;cursor:pointer;display:flex;align-items:flex-end;justify-content:center`
+  btn.innerHTML = `<svg width="${SYMBOL_PX}" height="${SYMBOL_PX}" viewBox="0 0 48 48" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 90%;transition:transform .15s;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);opacity:${r.status === 'resolved' ? 0.82 : 1}">${hazardArtFor(r.category_id)}<g transform="translate(47 3) scale(2.3)"><circle r="4.6" fill="#fff"/><g stroke="${STATUS_DOT[r.status]}" stroke-linecap="round" stroke-linejoin="round" fill="none">${BADGE[r.status]}</g></g></svg>`
   return btn
 }
 
