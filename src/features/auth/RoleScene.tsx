@@ -69,7 +69,7 @@ const SCENE: Record<Role, () => ReactNode> = { citizen: Pins, worker: Tools, adm
 export function RoleScene({ role, playing }: { role: Role; playing: boolean }) {
   const Scene = SCENE[role]
   return (
-    <span data-playing={playing} className="role-scene relative block h-20 overflow-hidden bg-brand-700" aria-hidden="true">
+    <span data-playing={playing} className="role-scene relative block h-20 overflow-hidden rounded-md bg-brand-800" aria-hidden="true">
       <ContourArt pins={false} className="absolute inset-0 size-full text-brand-100" />
       <svg viewBox="0 0 448 80" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full"><Scene /></svg>
     </span>
