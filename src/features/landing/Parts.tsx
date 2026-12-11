@@ -22,7 +22,7 @@ export function Rings({ className, pulse, burst }: { className?: string; pulse?:
  * Decorative muted loop that sits over a still. It loads only when near the screen, plays only while visible,
  * fades in once frames are actually moving, and is skipped entirely under reduced motion or Save-Data.
  */
-export function LoopVideo({ src, type, className }: { src: string; type: string; className?: string }) {
+export function LoopVideo({ sources, className }: { sources: { src: string; type: string }[]; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null)
   const [enabled, setEnabled] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -51,7 +51,7 @@ export function LoopVideo({ src, type, className }: { src: string; type: string;
       onPlaying={() => setPlaying(true)}
       className={cn('transition-opacity duration-700', playing ? 'opacity-100' : 'opacity-0', className)}
     >
-      <source src={src} type={type} />
+      {sources.map((s) => <source key={s.src} src={s.src} type={s.type} />)}
     </video>
   )
 }
