@@ -6,6 +6,7 @@ import { ContourArt } from '@/components/ContourArt'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
+import type { Role } from '@/types'
 import { RoleScene } from './RoleScene'
 
 /** A demo account. Picking it gives a small bounce and opens that role's scene inside the card. */
@@ -40,14 +41,14 @@ export default function LoginPage() {
   const next = params.get('next')
   // Only follow a same-role in-app path, so the link cannot send people elsewhere.
   const dest = (role: keyof typeof ROLE_HOME) => (next && (next === ROLE_HOME[role] || next.startsWith(ROLE_HOME[role] + '/')) ? next : ROLE_HOME[role])
+  // The role card last tapped. Typing other credentials keeps it; the account itself decides where sign-in leads.
+  const [picked, setPicked] = useState<Role | null>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   if (user) return <Navigate to={dest(user.role)} replace />
-
-  const picked = DEMO_ACCOUNTS.find((a) => a.email === email && a.password === password)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -87,8 +88,8 @@ export default function LoginPage() {
 
           <div role="radiogroup" aria-label="Demo accounts" className="mt-6 space-y-2.5">
             {DEMO_ACCOUNTS.map((a) => {
-              const on = picked?.role === a.role
-              return <RoleCard key={a.role} account={a} on={on} onPick={() => { setEmail(a.email); setPassword(a.password); setError(null) }} />
+              const on = picked === a.role
+              return <RoleCard key={a.role} account={a} on={on} onPick={() => { setPicked(a.role); setEmail(a.email); setPassword(a.password); setError(null) }} />
             })}
           </div>
 
