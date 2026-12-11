@@ -350,6 +350,29 @@ end $$;
 create trigger trg_assignment_resolved after update on assignment
   for each row execute function on_assignment_resolved();
 
+-- Deleting a report: the admin any, a citizen their own while it is pending, unassigned and not joined by others.
+create or replace function delete_report(p_report uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare rep report;
+begin
+  select * into rep from report where report_id = p_report for update;
+  if not found then raise exception 'This report no longer exists.'; end if;
+
+  if app_role() is distinct from 'admin' then
+    if rep.user_id is distinct from auth.uid() then raise exception 'Only the person who reported this, or the LGU admin, can delete it.'; end if;
+    if rep.status <> 'pending' or exists (select 1 from assignment where report_id = p_report) then
+      raise exception 'A worker is already on this report, so it can no longer be deleted. Ask the LGU if it was a mistake.';
+    end if;
+    if exists (select 1 from report_entry where report_id = p_report and user_id is distinct from auth.uid()) then
+      raise exception 'Other people have added to this report, so it can no longer be deleted.';
+    end if;
+  end if;
+
+  delete from report where report_id = p_report;
+end $$;
+revoke execute on function delete_report(uuid) from public, anon;
+grant execute on function delete_report(uuid) to authenticated;
+
 -- ---------------------------------------------------------------- alert fan-out
 create or replace function on_alert_insert() returns trigger
 language plpgsql security definer set search_path = public as $$

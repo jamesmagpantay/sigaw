@@ -73,6 +73,11 @@ export interface Api {
   assignWorker(report_id: string, worker_id: string, current: string | null): Promise<void>
   /** The admin adds another worker of the same city to a job that already has one. Only the LGU can do this. */
   addWorker(report_id: string, worker_id: string): Promise<void>
+  /**
+   * Deletes a report with its photos, follow-ups, assignments and notifications. The admin may delete any; a citizen only their own
+   * while it is pending, unassigned and not joined by others. Rejects with a JobError that says why when it is refused.
+   */
+  deleteReport(report_id: string): Promise<void>
   /** The signed-in worker takes a pending report in or near their area, in the same city. Rejects with a JobError if they cannot. */
   acceptReport(report_id: string): Promise<void>
   startWork(report_id: string): Promise<void>

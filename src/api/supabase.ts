@@ -163,6 +163,14 @@ export const supabaseApi: Api = {
 
   assignWorker: (report_id, worker_id, current) => jobCall('assign_report', { p_report: report_id, p_worker: worker_id, p_current: current }),
   addWorker: (report_id, worker_id) => jobCall('add_report_worker', { p_report: report_id, p_worker: worker_id }),
+  async deleteReport(report_id) {
+    const { error } = await sb().rpc('delete_report', { p_report: report_id })
+    bump()
+    if (!error) return
+    if (error.code === 'P0001') throw new JobError(error.message)
+    if (error.code === 'PGRST202') throw new JobError('Deleting reports is not set up on the server yet (database migration 010).')
+    throw new Error(error.message)
+  },
   acceptReport: (report_id) => jobCall('accept_report', { p_report: report_id }),
   async startWork(report_id) {
     await currentAssignmentId(report_id)

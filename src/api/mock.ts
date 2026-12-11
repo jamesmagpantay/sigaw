@@ -186,6 +186,26 @@ export const mockApi: Api = {
     return delay(undefined)
   },
 
+  deleteReport: async (report_id) => {
+    const me = useSession.getState().user
+    const rep = db().reports.find((r) => r.report_id === report_id)
+    if (!rep) throw new JobError('This report no longer exists.')
+    if (me?.role !== 'admin') {
+      if (!me || rep.user_id !== me.user_id) throw new JobError('Only the person who reported this, or the LGU admin, can delete it.')
+      if (rep.status !== 'pending' || db().assignments.some((a) => a.report_id === report_id)) throw new JobError('A worker is already on this report, so it can no longer be deleted. Ask the LGU if it was a mistake.')
+      if (db().entries.some((e) => e.report_id === report_id && e.user_id !== me.user_id)) throw new JobError('Other people have added to this report, so it can no longer be deleted.')
+    }
+    commit((d) => ({
+      reports: d.reports.filter((r) => r.report_id !== report_id),
+      photos: d.photos.filter((p) => p.report_id !== report_id),
+      entries: d.entries.filter((e) => e.report_id !== report_id),
+      assignments: d.assignments.filter((a) => a.report_id !== report_id),
+      notifications: d.notifications.filter((n) => n.report_id !== report_id),
+      alerts: d.alerts.map((a) => (a.report_id === report_id ? { ...a, report_id: null } : a)),
+    }))
+    return delay(undefined, 300)
+  },
+
   acceptReport: async (report_id) => {
     const me = useSession.getState().user
     const rep = db().reports.find((r) => r.report_id === report_id)

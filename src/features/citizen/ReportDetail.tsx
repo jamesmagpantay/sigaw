@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { format } from 'date-fns'
 import { ArrowLeft, Layers, MapPin } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
@@ -9,12 +9,14 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { StatusTimeline } from '@/components/StatusTimeline'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states'
 import { ButtonLink } from '@/components/ui'
+import { DeleteReport } from '@/components/DeleteReport'
 
 export default function ReportDetail() {
   const { id = '' } = useParams()
   const { data: r, error, loading, reload } = useQuery(() => api.getReport(id), [id])
   const me = useSession((s) => s.user?.user_id)
   const [photo, setPhoto] = useState(0)
+  const nav = useNavigate()
 
   const back = <Link to="/citizen/reports" className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink"><ArrowLeft className="size-4" aria-hidden="true" />My reports</Link>
   if (error) return <>{back}<ErrorState message={error} onRetry={reload} /></>
@@ -96,6 +98,11 @@ export default function ReportDetail() {
             <h2 className="mb-4 text-lg">Progress</h2>
             <StatusTimeline report={r} />
           </section>
+          {r.user_id === me && r.status === 'pending' && r.assignments.length === 0 && r.entries.every((e) => e.user_id === me) && (
+            <section aria-label="Delete report">
+              <DeleteReport reportId={r.report_id} what="Your photos and note go too." onDeleted={() => nav('/citizen/reports')} />
+            </section>
+          )}
           <section>
             <h2 className="mb-2 text-lg">Location</h2>
             <HazardMap reports={[r]} selectedId={r.report_id} className="h-56" showAreas={false} />
