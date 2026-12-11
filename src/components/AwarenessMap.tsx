@@ -26,18 +26,17 @@ export interface LatLng { lat: number; lng: number }
  */
 function CenterPin({ lifted, lift, hazard }: { lifted: boolean; lift: number; hazard: string | null }) {
   const id = useId()
-  // Before a hazard is picked the pin is white, like the neutral pins elsewhere; picking one colors it.
-  const color = hazard ?? '#ffffff'
-  const accent = hazard ?? '#64748b'
-  const dark = hazard ? shade(color, 0.38) : '#c3ccd8'
-  const rim = hazard ? '#fff' : '#cfd6df'
+  // The pin is brand green until a hazard is picked. The area under it is white until then, like the other areas but neutral.
+  const color = hazard ?? '#0f5c4d'
+  const dark = shade(color, 0.38)
+  const edge = hazard ? `${hazard}b3` : '#94a3b8'
   // Colors change with the picked hazard, so every part eases to its new color together.
   const fade = 'transition-[background-color,border-color,fill] duration-300 ease-smooth motion-reduce:transition-none'
   return (
     <div className="pointer-events-none absolute left-1/2 z-10" style={{ top: `calc(50% - ${lift / 2}px)` }} aria-hidden="true">
       {/* The footprint: a raised disc under the tip, with a darker edge so it reads as a solid plate. */}
-      <div className={cn('absolute left-0 top-0 h-14 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] transition-transform duration-200 motion-reduce:transition-none', fade, lifted ? 'scale-110' : 'scale-100')} style={{ borderColor: `${accent}b3`, backgroundColor: `${accent}33` }} />
-      <div className={cn('absolute left-0 top-0 h-7 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full motion-safe:animate-pulse', fade)} style={{ backgroundColor: `${accent}2e` }} />
+      <div className={cn('absolute left-0 top-0 h-14 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] transition-transform duration-200 motion-reduce:transition-none', fade, lifted ? 'scale-110' : 'scale-100')} style={{ borderColor: edge, backgroundColor: hazard ? `${hazard}33` : '#ffffffb8' }} />
+      <div className={cn('absolute left-0 top-0 h-7 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full motion-safe:animate-pulse', fade)} style={{ backgroundColor: hazard ? `${hazard}2e` : '#ffffff99' }} />
       <div className={cn('absolute left-0 top-[5px] h-3 w-8 -translate-x-1/2 -translate-y-1/2 rounded-[50%]', fade)} style={{ backgroundColor: dark, opacity: lifted ? 0.5 : 1 }} />
       <div className={cn('absolute left-0 top-0 h-3 w-8 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-white/70', fade)} style={{ backgroundColor: color, opacity: lifted ? 0.6 : 1 }} />
       <div className="absolute left-0 top-0 h-2 w-5 -translate-x-1/2 translate-y-2 rounded-[50%] bg-black/30 blur-[2px] transition-opacity" style={{ opacity: lifted ? 0.2 : 0.55 }} />
@@ -45,17 +44,17 @@ function CenterPin({ lifted, lift, hazard }: { lifted: boolean; lift: number; ha
         <defs>
           {/* Lit from the upper left: light face, true color in the middle, a darker side to the right. */}
           <linearGradient id={`${id}-body`} x1="0.1" y1="0.1" x2="0.95" y2="0.8">
-            <stop offset="0" stopColor={hazard ? tint(color, 0.38) : '#ffffff'} className="transition-[stop-color] duration-300" />
+            <stop offset="0" stopColor={tint(color, 0.38)} className="transition-[stop-color] duration-300" />
             <stop offset="0.45" stopColor={color} className="transition-[stop-color] duration-300" />
             <stop offset="1" stopColor={dark} className="transition-[stop-color] duration-300" />
           </linearGradient>
         </defs>
         {/* The pin's thickness: a darker copy shifted a few pixels, drawn first. */}
-        <path d="M30 70C14 50 6 40 6 27a24 24 0 0 1 48 0c0 13-8 23-24 43Z" transform="translate(3 4)" fill={hazard ? shade(color, 0.55) : '#aab4c2'} />
-        <path d="M30 70C14 50 6 40 6 27a24 24 0 0 1 48 0c0 13-8 23-24 43Z" fill={`url(#${id}-body)`} stroke={rim} strokeWidth="3" strokeLinejoin="round" />
+        <path d="M30 70C14 50 6 40 6 27a24 24 0 0 1 48 0c0 13-8 23-24 43Z" transform="translate(3 4)" fill={shade(color, 0.55)} />
+        <path d="M30 70C14 50 6 40 6 27a24 24 0 0 1 48 0c0 13-8 23-24 43Z" fill={`url(#${id}-body)`} stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
         <path d="M13 20a19 19 0 0 1 14-11" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="3.5" strokeLinecap="round" />
-        <circle cx="30" cy="27" r="8.5" fill={hazard ? '#fff' : '#e8edf3'} />
-        <circle cx="30" cy="27" r="4" fill={accent} className="transition-[fill] duration-300" />
+        <circle cx="30" cy="27" r="8.5" fill="#fff" />
+        <circle cx="30" cy="27" r="4" fill={color} className="transition-[fill] duration-300" />
       </svg>
     </div>
   )
@@ -185,8 +184,8 @@ export function AwarenessMap({ pinned, only, home, recenterArea, viewerId, paddi
   const draftColor = draft?.color
   useEffect(() => {
     if (!map) return
-    if (!picking || !draftName || !draftColor) { setDraftImpact(map, null, false); return }
-    const at = () => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng, name: draftName, color: draftColor } }
+    if (!picking) { setDraftImpact(map, null, false); return }
+    const at = () => { const c = map.getCenter(); return { lat: c.lat, lng: c.lng, name: draftName ?? '', color: draftColor ?? '#ffffff' } }
     let raf = 0
     const follow = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setDraftImpact(map, at(), false)) }
     const settle = () => setDraftImpact(map, at(), true)
