@@ -6,6 +6,7 @@ import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
 import { createMap, emphasizeZone, flyToUser, setupLayers } from '@/components/mapKit'
+import { hazardArt } from '@/components/hazardArt'
 import { HAZARD_LOOKS } from '@/lib/hazardZone'
 import { useRecenter } from '@/lib/useRecenter'
 import { useReportLayer } from '@/lib/useReportLayer'
@@ -44,6 +45,11 @@ const PIN_ICONS: Record<ReportView['status'], LucideIcon> = { pending: Clock, as
 /** Small round-cornered card used for the legend and the 3D switch. */
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
 
+/** A hazard illustration for the legend. The markup is our own constant art. */
+const Art = ({ slug, color, className }: { slug: string; color: string; className?: string }) => (
+  <svg viewBox="0 0 48 48" className={cn('shrink-0', className)} aria-hidden="true" dangerouslySetInnerHTML={{ __html: hazardArt(slug, color) }} />
+)
+
 function RecenterButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} aria-busy={busy} aria-label="Go to my location" title="Go to my location"
@@ -53,7 +59,7 @@ function RecenterButton({ busy, onClick }: { busy: boolean; onClick: () => void 
   )
 }
 
-export function AwarenessMap({ pinned, only, home, recenterArea, padding, selectedId, highlightId, onSelect, picking, onPin, onView, focus, overlay, className }: {
+export function AwarenessMap({ pinned, only, home, recenterArea, viewerId, padding, selectedId, highlightId, onSelect, picking, onPin, onView, focus, overlay, className }: {
   /** Always shown on the map (for example the citizen's own reports), in addition to whatever is in view. */
   pinned?: ReportView[]
   /** Show exactly these reports instead of loading whatever is in view. Keep the array stable between renders. */
@@ -62,6 +68,8 @@ export function AwarenessMap({ pinned, only, home, recenterArea, padding, select
   home?: { areaId: string; center: LatLng }
   /** Shows a button beside the 3D switch that goes to the user's location, or to this area when that is unavailable. */
   recenterArea?: string | null
+  /** Draw this citizen's reports as pins and other people's as illustrated symbols, and explain both in the legend. */
+  viewerId?: string
   /** Map edges covered by a panel, so centered points land in the visible part. */
   padding?: maplibregl.PaddingOptions
   selectedId?: string | null
@@ -124,7 +132,7 @@ export function AwarenessMap({ pinned, only, home, recenterArea, padding, select
     return [...byId.values()]
   }, [inView, pinned, only])
 
-  useReportLayer(map, reports, { selectedId, highlightId, picking, onSelect: (r) => onSelect?.(r) })
+  useReportLayer(map, reports, { selectedId, highlightId, picking, viewerId, onSelect: (r) => onSelect?.(r) })
 
   // Fly to the selected report once per selection. A report opened from a link may load after the map does.
   const flownTo = useRef<string | null>(null)
@@ -177,20 +185,30 @@ export function AwarenessMap({ pinned, only, home, recenterArea, padding, select
         <div className="absolute bottom-4 left-4 z-10 hidden w-60 flex-col gap-3 lg:flex">
           <div className={cn(card, 'p-3.5 text-xs')}>
             <button type="button" onClick={() => setLegendOpen((o) => !o)} aria-expanded={legendOpen} className="flex w-full items-center justify-between text-sm font-semibold">
-              Report status<ChevronUp className={cn('size-4 text-ink-3 transition-transform duration-250 ease-smooth', !legendOpen && 'rotate-180')} aria-hidden="true" />
+              {viewerId ? 'Map legend' : 'Report status'}<ChevronUp className={cn('size-4 text-ink-3 transition-transform duration-250 ease-smooth', !legendOpen && 'rotate-180')} aria-hidden="true" />
             </button>
             <div inert={!legendOpen} className={cn('grid transition-[grid-template-rows,opacity] duration-250 ease-smooth', legendOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0')}>
-              <div className="overflow-hidden">
+              {/* On short screens the citizen legend scrolls, so it stays clear of the menu above it. */}
+              <div className={viewerId ? 'max-h-[calc(100dvh-31rem)] min-h-0 overflow-y-auto' : 'overflow-hidden'}>
+                {viewerId && (
+                  <ul className="mt-2 space-y-1 border-b border-line pb-2" aria-label="Whose report">
+                    <li className="flex items-center gap-2 font-medium">
+                      <svg viewBox="0 0 24 28" className="h-6 w-7 shrink-0" aria-hidden="true"><path d="M12 27C5 18.5 2 14.5 2 10.5a10 10 0 0 1 20 0C22 14.5 19 18.5 12 27Z" fill="var(--color-brand-600)" /><circle cx="12" cy="10.5" r="4" fill="#fff" /></svg>
+                      Pins are your reports
+                    </li>
+                    <li className="flex items-center gap-2 font-medium"><Art slug="tree" color="#65a30d" className="h-6 w-7" />Pictures are from others</li>
+                  </ul>
+                )}
                 <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
                   {STATUS_ORDER.map((s) => {
                     const Icon = PIN_ICONS[s]
                     return <li key={s} className="flex items-center gap-2 text-ink-2"><Icon className="size-3.5 shrink-0 text-ink" strokeWidth={2} aria-hidden="true" />{STATUS_META[s].label}</li>
                   })}
                 </ul>
-                <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-line pt-2.5" aria-label="Hazard types">
+                <ul className={cn('mt-2.5 grid grid-cols-2 gap-x-3 border-t border-line pt-2.5', viewerId ? 'gap-y-1' : 'gap-y-1.5')} aria-label="Hazard types">
                   {HAZARD_LOOKS.map((l) => (
                     <li key={l.slug} className="flex items-center gap-2 text-ink-2">
-                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: l.color }} aria-hidden="true" />{l.label}
+                      {viewerId ? <Art slug={l.slug} color={l.color} className="size-6" /> : <span className="size-2.5 shrink-0 rounded-full" style={{ background: l.color }} aria-hidden="true" />}{l.label}
                     </li>
                   ))}
                 </ul>

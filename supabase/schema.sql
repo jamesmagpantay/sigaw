@@ -356,8 +356,8 @@ create policy cat_admin     on hazard_category for all    to authenticated using
 create policy user_read     on app_user for select to authenticated using (true);
 create policy user_admin    on app_user for all    to authenticated using (app_role() = 'admin') with check (app_role() = 'admin');
 
-create policy report_read   on report for select to authenticated
-  using (user_id = auth.uid() or area_id = app_area() or app_role() in ('worker', 'admin'));
+-- Everyone signed in sees every report on the map, whoever filed it and wherever it is.
+create policy report_read   on report for select to authenticated using (true);
 create policy report_insert on report for insert to authenticated
   with check (user_id = auth.uid());
 create policy report_update on report for update to authenticated

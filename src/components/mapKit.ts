@@ -2,6 +2,7 @@ import * as maplibregl from 'maplibre-gl'
 import { RoadGraph, ringOf, shapeRadii, type RoadLine, type ShapeInput } from '@/lib/impact'
 import { domainFor, hazardLook, shade, type HazardDomain } from '@/lib/hazardZone'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import { hazardArtFor } from '@/components/hazardArt'
 import { AREAS } from '@/data/areas'
 import { STATUS_META } from '@/lib/status'
 import { BEARING_3D, inNcr, LOD_ZOOM, MIN_ZOOM, NCR_BOUNDS, PITCH_3D, STYLE_URL } from '@/lib/mapConfig'
@@ -116,7 +117,7 @@ export function setClusterData(map: maplibregl.Map, reports: ReportView[]): void
 }
 
 export interface PinEntry { marker: maplibregl.Marker; el: HTMLElement; key: string }
-const pinKey = (r: ReportView) => `${r.status}|${hazardLook(r.category_id).color}`
+const pinKey = (r: ReportView, others: boolean) => `${r.status}|${hazardLook(r.category_id).color}|${others}`
 
 /** Solid white glyph per hazard type, drawn in a 16 x 16 box. `bg` shows through as the cut-outs. */
 const GLYPH: Record<string, (bg: string) => string> = {
@@ -157,19 +158,31 @@ function pinElement(r: ReportView): HTMLElement {
   return btn
 }
 
+/** Someone else's report on the citizen map: a flat illustration of the hazard instead of a pin, with the same status badge. */
+function symbolElement(r: ReportView): HTMLElement {
+  const btn = document.createElement('button')
+  btn.type = 'button'
+  btn.setAttribute('aria-label', `${r.category.name}, ${STATUS_META[r.status].label}, reported by someone else`)
+  btn.title = `${r.category.name}, reported by someone else`
+  btn.style.cssText = 'width:46px;height:46px;padding:0;border:0;background:none;cursor:pointer;display:block'
+  btn.innerHTML = `<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true" style="display:block;overflow:visible;transform-origin:50% 90%;transition:transform .15s;opacity:${r.status === 'resolved' ? 0.82 : 1}">${hazardArtFor(r.category_id)}<g transform="translate(43 5) scale(1.39)"><circle r="4.6" fill="#fff"/><g stroke="${STATUS_DOT[r.status]}" stroke-linecap="round" stroke-linejoin="round" fill="none">${BADGE[r.status]}</g></g></svg>`
+  return btn
+}
+
 /** Adds, updates and removes accessible pin buttons so only what changed is touched (cheap while panning). */
-export function syncPins(map: maplibregl.Map, pins: Map<string, PinEntry>, reports: ReportView[], visible: boolean, onClick: (r: ReportView) => void): void {
+export function syncPins(map: maplibregl.Map, pins: Map<string, PinEntry>, reports: ReportView[], visible: boolean, onClick: (r: ReportView) => void, isOthers: (r: ReportView) => boolean = () => false): void {
   const want = new Map(visible ? reports.map((r) => [r.report_id, r]) : [])
   pins.forEach((p, id) => {
     const r = want.get(id)
-    if (!r || pinKey(r) !== p.key) { p.marker.remove(); pins.delete(id) }
+    if (!r || pinKey(r, isOthers(r)) !== p.key) { p.marker.remove(); pins.delete(id) }
   })
   want.forEach((r, id) => {
     if (pins.has(id)) return
-    const el = pinElement(r)
+    const others = isOthers(r)
+    const el = others ? symbolElement(r) : pinElement(r)
     el.addEventListener('click', (e) => { e.stopPropagation(); onClick(r) })
     const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([r.longitude, r.latitude]).addTo(map)
-    pins.set(id, { marker, el, key: pinKey(r) })
+    pins.set(id, { marker, el, key: pinKey(r, others) })
   })
 }
 

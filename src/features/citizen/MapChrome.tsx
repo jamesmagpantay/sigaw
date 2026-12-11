@@ -41,7 +41,7 @@ function AccountMenu({ className, side }: { className?: string; side: 'right' | 
         <UserRound className="size-[22px]" strokeWidth={1.75} aria-hidden="true" />
       </button>
       {open && (
-        <div role="menu" className={cn(card, 'absolute z-30 w-64 p-2 transition-[opacity,scale] duration-200 ease-smooth starting:scale-95 starting:opacity-0', side === 'right' ? 'origin-bottom-left bottom-0 left-[calc(100%+0.75rem)]' : 'origin-top-right right-0 top-[calc(100%+0.5rem)]')}>
+        <div role="menu" className={cn(card, 'absolute z-30 w-64 p-2 transition-[opacity,scale] duration-200 ease-smooth starting:scale-95 starting:opacity-0', side === 'right' ? 'origin-bottom-left bottom-0 lg:origin-top-left lg:bottom-auto lg:top-0 left-[calc(100%+0.75rem)]' : 'origin-top-right right-0 top-[calc(100%+0.5rem)]')}>
           <div className="px-3 pb-2 pt-1">
             <p className="truncate text-sm font-semibold">{user.full_name}</p>
             <p className="text-xs text-ink-3">{ROLE_LABEL[user.role]} · {!isLiveBackend ? 'Offline demo data' : offline ? 'Offline: demo data on this device' : 'Connected to Supabase'}</p>
@@ -68,7 +68,7 @@ export function MapRail({ openCount }: { openCount: number }) {
   const unread = notes.data?.some((n) => !n.is_read) ?? false
   const badge: Record<string, number | boolean> = { '/citizen/reports': openCount, '/citizen/notifications': unread }
   return (
-    <nav aria-label="Main" className={cn(card, 'absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-1 p-1.5 md:flex')}>
+    <nav aria-label="Main" className={cn(card, 'absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-1 p-1.5 md:flex lg:top-[6.5rem] lg:translate-y-0')}>
       {NAV.citizen.map(({ to, label, icon: Icon, end }) => {
         const b = badge[to]
         return (
