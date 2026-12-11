@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, Info, Loader2 } from 'lucide-react'
+import { Check, Info, Loader2, MapPin } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
@@ -8,6 +8,39 @@ import { useSession, WrongRoleError } from '@/store/session'
 import { cn } from '@/lib/cn'
 import type { Role } from '@/types'
 import { RoleScene } from './RoleScene'
+import { Rings } from '@/features/landing/Parts'
+
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const wait = (ms: number) => new Promise((res) => setTimeout(res, ms))
+
+/**
+ * The sign-in page tells the product's story: a flooded street, a pin with a shout spreading from it, and the same street cleared.
+ * `x` is how much of the flooded photo still shows from the left. It opens most of the way, and signing in wipes the street clear.
+ */
+function StreetPane({ x, className }: { x: number; className?: string }) {
+  const move = '1.4s var(--ease-out-expo)'
+  return (
+    <section className={cn('relative isolate overflow-hidden bg-brand-800', className)}>
+      <img src="/landing/hero-before.jpg" alt="A Manila street under knee-deep floodwater, with people wading past a school wall" width="1600" height="900" decoding="async" fetchPriority="high" className="absolute inset-0 size-full object-cover" style={{ objectPosition: '50% 60%' }} />
+      <img src="/landing/hero-after.jpg" alt="The same kind of street, dry, with clear gutters and a crosswalk" width="1600" height="1200" decoding="async" className="absolute inset-0 size-full object-cover" style={{ objectPosition: '50% 60%', clipPath: `inset(0 0 0 ${x}%)`, transition: `clip-path ${move}` }} />
+      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_58_49/0.9),rgb(8_58_49/0.5)_30%,rgb(8_58_49/0)_58%,rgb(8_58_49/0.4))]" />
+      {/* The pin where flooded meets cleared; its rings are the shout. */}
+      <div aria-hidden="true" className="absolute inset-y-0 w-0" style={{ left: `${x}%`, transition: `left ${move}` }}>
+        <span className="absolute inset-y-0 -left-px w-0.5 bg-[linear-gradient(to_bottom,rgb(255_255_255/0.85)_52%,transparent_72%)]" />
+        <span className="absolute left-0 top-[42%] grid size-60 -translate-x-1/2 -translate-y-1/2 place-items-center">
+          <Rings pulse className="absolute inset-0 size-full text-white" />
+          <span className="relative grid size-11 place-items-center rounded-full bg-signal text-ink shadow-pop ring-2 ring-white"><MapPin className="size-5" strokeWidth={2.25} /></span>
+        </span>
+      </div>
+      <Link to="/" aria-label="SIGAW home" className="absolute left-6 top-6 md:left-10 md:top-8"><Logo tone="light" className="h-9 md:h-10" /></Link>
+      <div className="absolute inset-x-0 bottom-0 hidden p-10 text-white lg:block">
+        <h1 className="max-w-[14ch] text-balance text-[clamp(2.75rem,4.4vw,4.5rem)] font-bold leading-[1.0] tracking-[-0.025em]">Report it. Watch it get fixed.</h1>
+        <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-brand-100">A photo and a pin go to the crew for your area. They come back with proof.</p>
+        <p className="mt-8 max-w-[60ch] text-xs text-brand-100/85">Demo build for Sta. Mesa, Manila: reports and people are sample data. Photos: Quiapo street by Michael Peronce and Old Sta. Mesa Street by Ralff Nestor Nacor, CC BY-SA 4.0, via Wikimedia Commons.</p>
+      </div>
+    </section>
+  )
+}
 
 /** A demo account. Picking it gives a small bounce and opens that role's scene inside the card. */
 function RoleCard({ account: a, on, onPick }: { account: (typeof DEMO_ACCOUNTS)[number]; on: boolean; onPick: () => void }) {
@@ -48,19 +81,27 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [actual, setActual] = useState<Role | null>(null) // the account's role, when it is not the one picked
+  // How much flooded street still shows. Opens at 100, settles at 62, and goes to 0 when signing in works.
+  const [x, setX] = useState(100)
+  const [leaving, setLeaving] = useState(false)
+  useEffect(() => { const t = window.setTimeout(() => setX(62), 80); return () => window.clearTimeout(t) }, [])
 
-  if (user) return <Navigate to={dest(user.role)} replace />
+  if (user && !leaving) return <Navigate to={dest(user.role)} replace />
 
   const clear = () => { setError(null); setActual(null) }
 
   async function enter(role: Role | null) {
     if (busy) return
     setBusy(true)
+    setLeaving(true) // keeps this page up while the street clears
     clear()
     try {
       const u = await signIn(email, password, role)
+      setX(0)
+      await wait(reduced() ? 0 : 1100)
       navigate(dest(u.role), { replace: true })
     } catch (err) {
+      setLeaving(false)
       if (err instanceof WrongRoleError) setActual(err.role)
       else setError(err instanceof Error ? err.message : 'Could not sign in. Try again.')
       setBusy(false)
@@ -68,22 +109,11 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <section className="relative hidden overflow-hidden bg-brand-800 lg:block">
-        <img src="/landing/hero-before.jpg" alt="A Manila street under knee-deep floodwater, with people wading past a school wall" width="1600" height="900" decoding="async" className="absolute inset-0 size-full object-cover" style={{ objectPosition: '50% 60%' }} />
-        {/* A scrim keeps the type legible while the street stays visible. */}
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_58_49/0.94),rgb(8_58_49/0.6)_34%,rgb(8_58_49/0.1)_62%,rgb(8_58_49/0.45))]" />
-        <Link to="/" aria-label="SIGAW home" className="absolute left-10 top-8"><Logo tone="light" className="h-10" /></Link>
-        <div className="absolute inset-x-0 bottom-0 p-10 text-white">
-          <h1 className="max-w-[16ch] text-balance text-[clamp(2.5rem,3.8vw,3.5rem)] font-bold leading-[1.04] tracking-[-0.02em]">Report it. Watch it get fixed.</h1>
-          <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-brand-100">A photo and a pin go to the crew for your area. They come back with proof.</p>
-          <p className="mt-8 max-w-[60ch] text-xs text-brand-100/80">Demo build for Sta. Mesa, Manila: reports and people are sample data. Photo: flooded Quiapo street by Michael Peronce, CC BY-SA 4.0, via Wikimedia Commons.</p>
-        </div>
-      </section>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <StreetPane x={x} className="h-52 sm:h-64 lg:h-auto" />
 
-      <main id="main" className="flex min-h-dvh items-center justify-center px-5 py-10">
+      <main id="main" className="flex items-center justify-center px-5 py-10 lg:min-h-dvh">
         <div className="w-full max-w-md">
-          <Logo className="mb-8 lg:hidden" />
           <h2 className="text-[2.25rem] font-bold tracking-[-0.025em]">Sign in</h2>
           <p className="mt-2 text-lg text-ink-2">Choose a demo account to fill the credentials, or type your own.</p>
 
