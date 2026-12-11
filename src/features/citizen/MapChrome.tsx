@@ -86,13 +86,11 @@ export function MapRail({ openCount }: { openCount: number }) {
 
 type Hit = { kind: 'area'; id: string; label: string; sub: string; at: LatLng } | { kind: 'report'; id: string; label: string; sub: string; report: ReportView }
 
-const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-
 /**
- * Your latest report, inside the right side of the top bar. It slides in when the page opens, stays a few seconds
- * (hover or focus keeps it), then slides left and fades out while the bar closes up behind it.
+ * Your latest report, as its own card under the top bar. It slides down when the page opens and stays about ten
+ * seconds (hover or focus keeps it), then lifts away. The photo leads so the report is recognised at a glance.
  */
-function RecentChip({ report }: { report: ReportView | undefined }) {
+function RecentReport({ report }: { report: ReportView | undefined }) {
   const [phase, setPhase] = useState<'wait' | 'in' | 'out'>('wait')
   const [paused, setPaused] = useState(false)
   const shown = useRef(false)
@@ -104,27 +102,28 @@ function RecentChip({ report }: { report: ReportView | undefined }) {
   }, [report])
   useEffect(() => {
     if (phase !== 'in' || paused) return
-    const t = window.setTimeout(() => setPhase('out'), 8000)
+    const t = window.setTimeout(() => setPhase('out'), 10000)
     return () => window.clearTimeout(t)
   }, [phase, paused])
   if (!report) return null
   const visible = phase === 'in'
-  const slide = !reduceMotion()
   return (
-    <div className={cn('hidden shrink-0 overflow-hidden transition-[max-width,opacity,transform,margin] duration-700 ease-out motion-reduce:duration-300', visible ? 'md:block ml-1 max-w-[22rem] translate-x-0 opacity-100' : cn('md:block ml-0 max-w-0 opacity-0', slide && '-translate-x-6'))}
-      inert={!visible} aria-hidden={!visible}
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <Link to={`/citizen/reports/${report.report_id}`}
-        className="flex w-[22rem] items-center gap-3 rounded-md border border-line-strong bg-brand-50 p-1.5 pr-3 transition-colors hover:bg-brand-100">
-        <img src={report.photos[0]?.image_url} alt="" width={44} height={44} decoding="async" className="size-11 shrink-0 rounded bg-sunken object-cover" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs text-ink-2">{report.status === 'resolved' ? 'Your latest report' : 'Your active report'}</span>
-          <span className="block truncate font-bold leading-tight text-ink">{report.category.name}</span>
-        </span>
-        <StatusBadge status={report.status} className="shrink-0" />
-        <ArrowUpRight className="size-5 shrink-0 text-brand-700" aria-label="Open report" />
-      </Link>
-    </div>
+    <section aria-label={report.status === 'resolved' ? 'Your latest report' : 'Your active report'} inert={!visible} aria-hidden={!visible}
+      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
+      className={cn(card, 'absolute left-3 right-3 top-[5.25rem] z-10 flex gap-3.5 bg-surface p-3 transition-[opacity,translate] duration-500 ease-smooth sm:right-auto sm:w-[26rem] md:left-4 md:top-[5.75rem] lg:left-[5.75rem]',
+        visible ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0')}>
+      <img src={report.photos[0]?.image_url} alt="" width={96} height={96} decoding="async" className="size-20 shrink-0 rounded-md bg-sunken object-cover md:size-24" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <p className="text-sm text-ink-2">{report.status === 'resolved' ? 'Your latest report' : 'Your active report'}</p>
+        <p className="truncate text-lg font-bold leading-tight text-ink">{report.category.name}</p>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <StatusBadge status={report.status} />
+          <Link to={`/citizen/reports/${report.report_id}`} className="ml-auto inline-flex h-9 items-center gap-1 rounded-md bg-brand-600 px-3 text-sm font-bold text-white transition-colors hover:bg-brand-700">
+            View report<ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </section>
   )
 }
 
@@ -168,6 +167,7 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
   }
 
   return (
+    <>
     <header className={cn(card, 'absolute left-3 right-3 top-3 z-20 flex items-center gap-3 px-3 py-2.5 md:left-4 md:right-4 md:px-4 md:py-3 lg:right-auto lg:w-fit lg:max-w-[calc(100%-2rem)]')}>
       <Link to="/citizen" aria-label="SIGAW home" className="shrink-0"><Logo className="h-8" /></Link>
       <span className="hidden h-8 w-px bg-line md:block" aria-hidden="true" />
@@ -202,9 +202,10 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
         <span className="max-w-[16rem] truncate">{here ? `${here.area_name}, ${here.city_muni}` : 'Metro Manila'}</span>
       </p>
       <ReloadButton compact className="-mx-2 md:mx-0 md:size-10" />
-      <RecentChip report={latest} />
       <AccountMenu side="below" className="md:hidden" />
     </header>
+    <RecentReport report={latest} />
+    </>
   )
 }
 
