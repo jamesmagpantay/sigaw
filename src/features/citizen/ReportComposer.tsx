@@ -4,7 +4,8 @@ import { ArrowLeft, ArrowRight, Camera, CircleCheck, CircleDot, Crosshair, Dropl
 import { api, useQuery } from '@/api/hooks'
 import type { SubmitResult } from '@/api/types'
 import { useSession } from '@/store/session'
-import { toDataUrl } from '@/components/PhotoUploader'
+import { isNetworkError } from '@/store/connection'
+import { toDataUrl } from '@/lib/image'
 import { Button, ButtonLink, fieldClass } from '@/components/ui'
 import { ErrorState } from '@/components/states'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -46,8 +47,16 @@ export default function ReportComposer() {
 
   // While this screen is open, the map keeps a pin at its center.
   useEffect(() => { setPicking(!done); return () => setPicking(false) }, [done, setPicking])
+  // Escape leaves the form only when nothing would be lost: not while typing, and not with a note, photo or type chosen.
+  const hasDraft = useRef(false)
+  useEffect(() => { hasDraft.current = !!(note.trim() || photo || categoryId) }, [note, photo, categoryId])
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') nav('/citizen') }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || hasDraft.current) return
+      const t = e.target as HTMLElement | null
+      if (t?.closest('input, textarea, select, [contenteditable="true"], dialog')) return
+      nav('/citizen')
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [nav])
@@ -91,7 +100,12 @@ export default function ReportComposer() {
     try {
       const text = note.trim() || `${chosen?.name ?? 'Hazard'} reported from the map.`
       setDone(await api.createReport({ user_id: user.user_id, category_id: categoryId, description: text, latitude: pin.lat, longitude: pin.lng, photos: photo ? [photo] : [] }))
-    } catch { setError('The report was not sent. Check your connection and try again.'); setBusy(false) }
+    } catch (e) {
+      // The server's own words when it refused (and said why); otherwise the usual advice. A failed upload leaves no report behind.
+      const own = e instanceof Error && e.message && !isNetworkError(e) && !/^(Failed|Load failed|TypeError)/i.test(e.message) ? e.message : ''
+      setError(own ? `The report was not sent. ${own}` : 'The report was not sent. Check your connection and try again. Nothing was saved, so it is safe to try again.')
+      setBusy(false)
+    }
   }
 
   if (done) {

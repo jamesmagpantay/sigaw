@@ -2,8 +2,11 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { AREAS, routeToArea } from '@/data/areas'
+import { coordinate } from '@/lib/format'
 import { useSession } from '@/store/session'
-import { AdminPanel, BASE_ROWS, Phone, type Row } from './Parts'
+import { AdminPanel, Phone } from './Parts'
+import { BASE_ROWS, type Row } from './rows'
+import { ZONES } from './zones'
 
 // Authored map of the demo zones. The SVG spans the same bounds as AREAS, so the routing below is the app's real routing.
 const W = 640
@@ -13,12 +16,7 @@ const toLatLng = (x: number, y: number) => ({ lat: NORTH - (y / H) * (NORTH - SO
 
 const PIN = 'M0 20c-9-12-14-18-14-26a14 14 0 0 1 28 0c0 8-5 14-14 26Z'
 
-export const ZONES = [
-  { id: 'Pureza and Magsaysay', x: 0, y: 0, label: [18, 30] },
-  { id: 'Aurora and Teresa', x: 320, y: 0, label: [338, 30] },
-  { id: 'Old Sta. Mesa', x: 0, y: 260, label: [18, 284] },
-  { id: 'PUP and V. Mapa', x: 320, y: 260, label: [338, 284] },
-] as const
+
 
 const SEEDED: ReadonlyArray<{ x: number; y: number; open: boolean }> = [
   { x: 118, y: 96, open: true }, { x: 244, y: 188, open: false }, { x: 452, y: 82, open: true }, { x: 548, y: 214, open: false },
@@ -80,7 +78,7 @@ export function HeroStage() {
 
   const geo = pin ? toLatLng(pin.x, pin.y) : null
   const area = useMemo(() => (geo ? AREAS.find((a) => a.area_id === routeToArea(geo.lat, geo.lng)) ?? null : null), [geo])
-  const coords = geo ? `${geo.lat.toFixed(4)}° N, ${geo.lng.toFixed(4)}° E` : undefined
+  const coords = geo ? `${coordinate(geo.lat, 4)}° N, ${coordinate(geo.lng, 4)}° E` : undefined
 
   function drop(e: React.MouseEvent<HTMLButtonElement>, zone: (typeof ZONES)[number]) {
     const box = wrap.current!.getBoundingClientRect()

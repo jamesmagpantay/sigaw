@@ -7,7 +7,8 @@ import { fieldClass } from '@/components/ui'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
 import { Duotone, LoopVideo } from './Parts'
-import { MapBase, ZONES } from './HeroMap'
+import { MapBase } from './HeroMap'
+import { ZONES } from './zones'
 
 /* ---------- The gap ---------- */
 
@@ -241,7 +242,7 @@ export function InterestForm() {
         </div>
         <div>
           <label htmlFor="mail" className="mb-1.5 block text-sm font-medium">Email</label>
-          <input id="mail" name="email" type="email" required autoComplete="email" spellCheck={false} className={cn(fieldClass, 'h-11')} />
+          <input id="mail" name="email" type="email" inputMode="email" required autoComplete="email" spellCheck={false} className={cn(fieldClass, 'h-11')} />
         </div>
       </div>
       <div>

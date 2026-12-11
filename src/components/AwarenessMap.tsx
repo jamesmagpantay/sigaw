@@ -170,6 +170,8 @@ export function AwarenessMap({ pinned, only, home, recenterArea, viewerId, paddi
     if (!map || !picking) return
     const bottom = window.innerWidth < 1024 ? Math.round(map.getContainer().clientHeight * 0.34) : 0
     map.setPadding({ top: 0, left: 0, right: 0, bottom })
+    // The padding comes from the map's measured height, which only exists after layout, so it cannot be derived while rendering.
+    // oxlint-disable-next-line react/set-state-in-effect
     setPad(bottom)
     const c = map.getCenter()
     latest.current.onPin?.({ lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6) })

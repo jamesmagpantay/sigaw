@@ -6,7 +6,8 @@ import { haversineMeters, MERGE_RADIUS_M, mainPhotosFirst, maxTier, radiusForCou
 import { JobError } from '@/lib/jobError'
 import { activeCrew, leadOf } from '@/lib/crew'
 import { cityOfArea, cityOfReport, metersFromArea, NEARBY_M } from '@/lib/nearby'
-import { periodStart } from '@/lib/payPeriod'
+import { isValidPeriod, periodStart } from '@/lib/payPeriod'
+import { netPay } from '@/lib/payroll'
 import { useSession } from '@/store/session'
 
 const delay = <T,>(v: T, ms = 140) => new Promise<T>((r) => setTimeout(() => r(v), ms))
@@ -19,6 +20,8 @@ const areaOf = (id: string | null) => db().areas.find((a) => a.area_id === id) ?
 const OTHER_CITY = 'This job is in another city. Only workers of that city can take it.'
 /** Everyone on the job: assignments that were not replaced. */
 const crewOf = (report_id: string): Assignment[] => activeCrew(db().assignments.filter((a) => a.report_id === report_id))
+/** The reporter and everyone who joined the thread with a follow-up: the people told when work starts and finishes. */
+const threadPeople = (rep: Report): string[] => [...new Set([rep.user_id, ...db().entries.filter((e) => e.report_id === rep.report_id).map((e) => e.user_id)])]
 const newAssignment = (report_id: string, worker_id: string, assigned_at: string): Assignment =>
   ({ assignment_id: newId(), report_id, worker_id, assigned_at, action_taken: null, proof_photo_url: null, resolved_at: null, replaced_at: null })
 
@@ -161,7 +164,7 @@ export const mockApi: Api = {
       // With nobody else on the job the new worker starts from the beginning.
       reports: d.reports.map((r) => (r.report_id === report_id && !others ? { ...r, status: 'assigned' } : r)),
       notifications: [
-        ...(!crew.length ? [note(rep.user_id, 'A worker has been assigned to your report.')] : []), note(worker_id, 'You have a new assignment.'),
+        ...(!crew.length ? threadPeople(rep).map((u) => note(u, 'A worker has been assigned to your report.')) : []), note(worker_id, 'You have a new assignment.'),
         ...(holder ? [note(holder.worker_id, 'One of your jobs was given to another worker.')] : []), ...d.notifications,
       ],
     }))
@@ -181,7 +184,27 @@ export const mockApi: Api = {
     commit((d) => ({
       assignments: [...d.assignments, newAssignment(report_id, worker_id, now)],
       reports: d.reports.map((r) => (r.report_id === report_id && first ? { ...r, status: 'assigned' } : r)),
-      notifications: [...(first ? [note(rep.user_id, 'A worker has been assigned to your report.')] : []), note(worker_id, 'You have a new assignment.'), ...d.notifications],
+      notifications: [...(first ? threadPeople(rep).map((u) => note(u, 'A worker has been assigned to your report.')) : []), note(worker_id, 'You have a new assignment.'), ...d.notifications],
+    }))
+    return delay(undefined)
+  },
+
+  removeWorker: async (report_id, worker_id) => {
+    const rep = db().reports.find((r) => r.report_id === report_id)
+    if (!rep) throw new JobError('This report no longer exists.')
+    if (rep.status === 'resolved') throw new JobError('This report has already been resolved.')
+    const gone = crewOf(report_id).find((a) => a.worker_id === worker_id)
+    if (!gone) throw new JobError('That worker is no longer on this job. Nothing was changed.')
+    if (gone.resolved_at) throw new JobError('That worker has already finished their part, so it stays on record.')
+    const now = new Date().toISOString()
+    const left = crewOf(report_id).filter((a) => a !== gone)
+    const allDone = left.length > 0 && left.every((a) => a.resolved_at)
+    const note = (user_id: string, message: string): Notification => ({ notif_id: newId(), user_id, alert_id: null, report_id, message, is_read: false, sent_at: now })
+    commit((d) => ({
+      assignments: d.assignments.map((a) => (a === gone ? { ...a, replaced_at: now } : a)),
+      reports: d.reports.map((r) => (r.report_id === report_id ? { ...r, status: !left.length ? 'pending' : allDone ? 'resolved' : r.status } : r)),
+      notifications: [note(worker_id, 'You were taken off one of your jobs.'),
+        ...(allDone ? threadPeople(rep).map((u) => note(u, 'Your report was resolved. See the proof photo.')) : []), ...d.notifications],
     }))
     return delay(undefined)
   },
@@ -245,7 +268,7 @@ export const mockApi: Api = {
         assignments,
         reports: d.reports.map((r) => (r.report_id === report_id && allDone ? { ...r, status: 'resolved' } : r)),
         notifications: allDone ? [
-          { notif_id: newId(), user_id: rep.user_id, alert_id: null, report_id, message: 'Your report was resolved. See the proof photo.', is_read: false, sent_at: now },
+          ...threadPeople(rep).map((user_id): Notification => ({ notif_id: newId(), user_id, alert_id: null, report_id, message: 'Your report was resolved. See the proof photo.', is_read: false, sent_at: now })),
           ...d.notifications,
         ] : d.notifications,
       }
@@ -301,15 +324,22 @@ export const mockApi: Api = {
       .map((p) => ({ ...p, worker: users.find((u) => u.user_id === p.worker_id)! })))
   },
 
-  processPayroll: async (admin_id, pay_period, { method, ref }) => {
+  processPayroll: async (admin_id, pay_period, method, items) => {
+    if (!items.length) throw new Error('Choose at least one worker to pay.')
+    for (const i of items) {
+      if (!i.ref.trim()) throw new Error('A reference number is required to mark payroll as paid.')
+      if (netPay(i.days_worked, i.daily_rate, i.deductions) < 0) throw new Error('Deductions cannot be more than the pay.')
+    }
     const now = new Date().toISOString()
-    if (!ref.trim()) throw new Error('A reference number is required to mark payroll as paid.')
+    const byId = new Map(items.map((i) => [i.payroll_id, i]))
     let n = 0
     commit((d) => ({
       payroll: d.payroll.map<Payroll>((p) => {
-        if (p.pay_period !== pay_period || p.status === 'paid') return p
+        const i = byId.get(p.payroll_id)
+        if (!i || p.pay_period !== pay_period || p.status === 'paid') return p
         n++
-        return { ...p, admin_id, status: 'paid', paid_at: now, pay_method: method, pay_ref: ref.trim(), received_at: null, dispute_note: null }
+        return { ...p, admin_id, status: 'paid', paid_at: now, pay_method: method, pay_ref: i.ref.trim(), received_at: null, dispute_note: null,
+          days_worked: i.days_worked, daily_rate: i.daily_rate, deductions: i.deductions, amount: netPay(i.days_worked, i.daily_rate, i.deductions) }
       }),
     }))
     return delay(n, 900)
@@ -328,13 +358,14 @@ export const mockApi: Api = {
   },
 
   openPayPeriod: async (admin_id, pay_period) => {
+    if (!isValidPeriod(pay_period)) throw new Error('Use a period like "Dec 1–15, 2026" or "Dec 16–31, 2026".')
     let n = 0
     commit((d) => {
       const workers = d.users.filter((u) => u.role === 'worker')
       const rows = workers.filter((w) => !d.payroll.some((p) => p.worker_id === w.user_id && p.pay_period === pay_period)).map<Payroll>((w) => {
         const last = d.payroll.filter((p) => p.worker_id === w.user_id).sort((a, b) => periodStart(b.pay_period) - periodStart(a.pay_period))[0]
         const days_worked = 15, daily_rate = last?.daily_rate ?? 540
-        return { payroll_id: newId(), worker_id: w.user_id, admin_id, amount: days_worked * daily_rate, pay_period, status: 'pending', paid_at: null,
+        return { payroll_id: newId(), worker_id: w.user_id, admin_id, amount: netPay(days_worked, daily_rate, 0), pay_period, status: 'pending', paid_at: null,
           days_worked, daily_rate, deductions: 0, pay_method: null, pay_ref: null, received_at: null, dispute_note: null }
       })
       n = rows.length

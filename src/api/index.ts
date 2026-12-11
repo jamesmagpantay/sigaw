@@ -17,7 +17,7 @@ type Fn = (...args: unknown[]) => Promise<unknown>
 /**
  * Screens only ever import `api`. With Supabase keys it talks to Supabase; if the network fails it switches,
  * for the rest of the session, to the on-device demo data so a live demo keeps working.
- * Without keys it is the demo data from the start.
+ * Without keys it is the demo data from the start. Writes are never replayed on the device after a failure.
  */
 export const api: Api = new Proxy({} as Api, {
   get(_, key: string) {
@@ -28,8 +28,11 @@ export const api: Api = new Proxy({} as Api, {
         return await withTimeout((supabaseApi as unknown as Record<string, Fn>)[key](...args))
       } catch (e) {
         if (!isNetworkError(e)) throw e
-        useConnection.getState().goOffline()
         useDataVersion.getState().bump()
+        // A read can be answered from the on-device demo data. A write must not be: the server may already have it,
+        // and a copy kept only on this device would look saved while nobody else ever sees it.
+        if (!isRead(key)) throw new Error('The server did not answer, so this may not have been saved. Check your connection, look at the screen to see whether it went through, and try again if it did not.')
+        useConnection.getState().goOffline()
         return local(...args)
       }
     }

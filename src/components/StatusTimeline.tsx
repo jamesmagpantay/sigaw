@@ -1,11 +1,11 @@
-import { format } from 'date-fns'
+import { dateTime } from '@/lib/format'
 import { Check } from 'lucide-react'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
 import { nameList } from '@/lib/crew'
 import type { ReportView } from '@/api'
 
-const when = (iso?: string | null) => (iso ? format(new Date(iso), 'MMM d, h:mm a') : null)
+const when = (iso?: string | null) => (iso ? dateTime(iso) : null)
 
 export function StatusTimeline({ report }: { report: ReportView }) {
   const reached = STATUS_ORDER.indexOf(report.status)

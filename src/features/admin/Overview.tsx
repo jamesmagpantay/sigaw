@@ -1,14 +1,14 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { addWeeks, differenceInHours, formatDistanceToNowStrict, format, startOfWeek, subDays } from 'date-fns'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { addWeeks, differenceInHours, formatDistanceToNowStrict, startOfWeek, subDays } from 'date-fns'
 import { api, useQuery } from '@/api/hooks'
 import { PageHeader } from '@/components/PageHeader'
-import { ChartCard, ChartTooltip, CHART, Legend } from '@/components/ChartCard'
 import { EmptyState, ErrorState, Skeleton } from '@/components/states'
+import { duration, shortDate } from '@/lib/format'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 
-const AXIS = { fontSize: 12, fill: CHART.axis }
+// The chart library is large, so the numbers and lists above it show first and the chart follows.
+const WeeklyChart = lazy(() => import('./WeeklyChart'))
 
 /** A ranked list with a thin proportional rule behind each row. Plain text carries every number, so no table twin is needed. */
 function RankList({ title, description, rows, unit }: { title: string; description: string; rows: { name: string; n: number }[]; unit: string }) {
@@ -47,7 +47,7 @@ export default function AdminOverview() {
       const end = addWeeks(start, 1)
       const inWk = (iso: string) => new Date(iso) >= start && new Date(iso) < end
       return {
-        week: format(start, 'MMM d'),
+        week: shortDate(start),
         Reported: rs.filter((r) => inWk(r.created_at)).length,
         Resolved: resolved.filter((r) => inWk(r.assignment!.resolved_at!)).length,
       }
@@ -69,7 +69,7 @@ export default function AdminOverview() {
 
   const stale = [...m.pending].sort((a, b) => a.created_at.localeCompare(b.created_at))
   const load = (workers.data ?? []).map((w) => ({ name: w.full_name, n: w.open })).sort((a, b) => b.n - a.n)
-  const avg = m.avgHours === null ? 'No data' : m.avgHours >= 48 ? `${(m.avgHours / 24).toFixed(1)} days` : `${m.avgHours} hours`
+  const avg = m.avgHours === null ? 'No data' : duration(m.avgHours)
   const headline = m.pending.length > 0
     ? `${m.pending.length} ${m.pending.length === 1 ? 'report needs' : 'reports need'} a worker. ${m.open} open in all.`
     : m.open > 0 ? `Every report has a worker. ${m.open} still open.` : 'Nothing open. Every report is resolved.'
@@ -126,22 +126,9 @@ export default function AdminOverview() {
           {stale.length > 5 && <Link to="/admin/reports" className="touch-link mt-2 text-sm font-medium text-brand-700 underline-offset-2 hover:underline">All {stale.length} pending reports</Link>}
         </section>
 
-        <ChartCard title="Reports per week" description="Reported against resolved, last five weeks"
-          legend={<Legend items={[{ label: 'Reported', color: CHART.reported }, { label: 'Resolved', color: CHART.resolved }]} />}
-          table={{ head: ['Week of', 'Reported', 'Resolved'], rows: m.weeks.map((w) => [w.week, w.Reported, w.Resolved]) }}>
-          <div className="h-64">
-            <ResponsiveContainer>
-              <BarChart data={m.weeks} barGap={2} barSize={16} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke={CHART.grid} />
-                <XAxis dataKey="week" tick={AXIS} tickLine={false} axisLine={{ stroke: CHART.grid }} />
-                <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgb(22 35 31 / 0.05)' }} />
-                <Bar dataKey="Reported" isAnimationActive={false} fill={CHART.reported} radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Resolved" isAnimationActive={false} fill={CHART.resolved} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </ChartCard>
+        <Suspense fallback={<Skeleton className="h-80" />}>
+          <WeeklyChart weeks={m.weeks} />
+        </Suspense>
 
         <RankList title="Reports by category" description={`All ${m.total} reports`} rows={m.byCat.map((c) => ({ name: c.name, n: c.count }))} unit="reports" />
         {workers.data ? <RankList title="Open jobs per worker" description="Assigned or in progress" rows={load} unit="open jobs" /> : <Skeleton className="h-40" />}

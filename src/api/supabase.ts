@@ -5,7 +5,8 @@ import { supabase } from '@/lib/supabase'
 import { useSession } from '@/store/session'
 import { JobError } from '@/lib/jobError'
 import { useDataVersion } from '@/store/dataVersion'
-import { periodStart } from '@/lib/payPeriod'
+import { isValidPeriod, periodStart } from '@/lib/payPeriod'
+import { netPay } from '@/lib/payroll'
 import { mainPhotosFirst } from '@/lib/cluster'
 
 const sb = () => { if (!supabase) throw new Error('Supabase is not configured'); return supabase }
@@ -35,7 +36,8 @@ let helpers: Promise<Map<string, string>> | null = null
 const loadHelpers = () => (helpers ??= Promise.resolve(sb().rpc('my_report_workers')).then(({ data }) =>
   new Map(((data ?? []) as { user_id: string; full_name: string }[]).map((p) => [p.user_id, p.full_name]))))
 
-type Row = Report & { report_photo: ReportPhoto[]; assignment: Assignment[]; report_entry: ReportEntry[] }
+/** reports_in_viewport() blanks `user_id` on other people's reports (the schema column is not null), so a row's reporter may be unknown. */
+type Row = Omit<Report, 'user_id'> & { user_id: string | null; report_photo: ReportPhoto[]; assignment: Assignment[]; report_entry: ReportEntry[] }
 const SELECT = '*, report_photo(*), assignment(*), report_entry(*)'
 
 async function toView(rows: Row[]): Promise<ReportView[]> {
@@ -64,11 +66,29 @@ async function toView(rows: Row[]): Promise<ReportView[]> {
   })
 }
 
-async function upload(dataUrl: string, path: string): Promise<string> {
-  const blob = await (await fetch(dataUrl)).blob()
-  const ext = blob.type.includes('svg') ? 'svg' : 'jpg'
-  const full = `${path}.${ext}`
-  ok(await sb().storage.from('report-photos').upload(full, blob, { contentType: blob.type, upsert: true }))
+/** Uploads can only be JPEG, PNG or WebP. A drawing (SVG) is turned into a JPEG first. */
+async function toRaster(blob: Blob): Promise<Blob> {
+  if (/^image\/(jpeg|png|webp)$/.test(blob.type)) return blob
+  const url = URL.createObjectURL(blob)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = img.naturalWidth || 640; c.height = img.naturalHeight || 420
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+    return await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('That photo could not be prepared for upload.'))), 'image/jpeg', 0.8))
+  } finally { URL.revokeObjectURL(url) }
+}
+
+/** Stores one photo (a data URL or an address on this site) in the signed-in person's own folder and returns its public address. */
+async function upload(src: string): Promise<string> {
+  const blob = await toRaster(await (await fetch(src)).blob())
+  const uid = (await sb().auth.getSession()).data.session?.user.id
+  if (!uid) throw new Error('Sign in again to upload photos.')
+  const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg'
+  const full = `${uid}/${crypto.randomUUID()}.${ext}`
+  ok(await sb().storage.from('report-photos').upload(full, blob, { contentType: blob.type }))
   return sb().storage.from('report-photos').getPublicUrl(full).data.publicUrl
 }
 
@@ -87,13 +107,13 @@ async function currentAssignmentId(report_id: string): Promise<string> {
  * accept_report() and assign_report() lock the report, so two people cannot give out the same job at once.
  * Their refusals (P0001) are written for the user; a unique index (23505) is the last line of defense.
  */
-async function jobCall(fn: 'accept_report' | 'assign_report' | 'add_report_worker', args: Record<string, string | null>): Promise<void> {
+async function jobCall(fn: 'accept_report' | 'assign_report' | 'add_report_worker' | 'remove_report_worker', args: Record<string, string | null>): Promise<void> {
   const { error } = await sb().rpc(fn, args)
   bump() // also after a refusal, so the screen shows who has the job now
   if (!error) return
   if (error.code === 'P0001') throw new JobError(error.message)
   if (error.code === '23505') throw new JobError('Another worker already has this job.')
-  if (error.code === 'PGRST202') throw new JobError(`Job assignment is not set up on the server yet (database migration ${fn === 'add_report_worker' ? '009' : '004'}).`)
+  if (error.code === 'PGRST202') throw new JobError(`Job assignment is not set up on the server yet (database migration ${fn === 'remove_report_worker' ? '012' : fn === 'add_report_worker' ? '009' : '004'}).`)
   throw new Error(error.message)
 }
 
@@ -144,18 +164,21 @@ export const supabaseApi: Api = {
   },
 
   async createReport(input) {
-    // submit_report() runs in one transaction: it merges into an open same-category report within 50 m
-    // (PostGIS ST_DWithin), or creates a new report.
-    const rows = ok(await sb().rpc('submit_report', {
-      p_category: input.category_id, p_description: input.description, p_lat: input.latitude, p_lng: input.longitude,
-    })) as { out_report_id: string; out_entry_id: string | null; out_merged: boolean }[]
+    // Photos go up first, so a failed upload leaves no report behind. Then submit_report() stores the report and its
+    // photos in one transaction; it merges into an open same-category report within 50 m (PostGIS ST_DWithin) or creates one.
+    const urls = await Promise.all(input.photos.map(upload))
+    const args = { p_category: input.category_id, p_description: input.description, p_lat: input.latitude, p_lng: input.longitude }
+    let res = await sb().rpc('submit_report', { ...args, p_photos: urls })
+    let attach = false
+    if (res.error?.code === 'PGRST202') { // the server has not had migration 012 yet: the older call, photos attached afterwards
+      res = await sb().rpc('submit_report', args)
+      attach = urls.length > 0
+    }
+    const rows = ok(res) as { out_report_id: string; out_entry_id: string | null; out_merged: boolean }[]
     const row = rows?.[0]
     if (!row) throw new Error('The report could not be saved.')
     const report_id = row.out_report_id
-    const entry_id = row.out_entry_id
-    const tag = entry_id ?? 'main'
-    const urls = await Promise.all(input.photos.map((p, i) => (p.startsWith('data:') ? upload(p, `${report_id}/${tag}-${i}`) : Promise.resolve(p))))
-    if (urls.length) ok(await sb().from('report_photo').insert(urls.map((image_url) => ({ report_id, entry_id, image_url }))))
+    if (attach) ok(await sb().from('report_photo').insert(urls.map((image_url) => ({ report_id, entry_id: row.out_entry_id, image_url }))))
     const report = await this.getReport(report_id)
     bump()
     return { report: report!, merged: row.out_merged }
@@ -163,6 +186,7 @@ export const supabaseApi: Api = {
 
   assignWorker: (report_id, worker_id, current) => jobCall('assign_report', { p_report: report_id, p_worker: worker_id, p_current: current }),
   addWorker: (report_id, worker_id) => jobCall('add_report_worker', { p_report: report_id, p_worker: worker_id }),
+  removeWorker: (report_id, worker_id) => jobCall('remove_report_worker', { p_report: report_id, p_worker: worker_id }),
   async deleteReport(report_id) {
     const { error } = await sb().rpc('delete_report', { p_report: report_id })
     bump()
@@ -179,7 +203,7 @@ export const supabaseApi: Api = {
   },
   async resolveReport(report_id, action_taken, proof) {
     const id = await currentAssignmentId(report_id)
-    const proof_photo_url = proof.startsWith('data:') ? await upload(proof, `${report_id}/proof`) : proof
+    const proof_photo_url = proof.startsWith('data:') ? await upload(proof) : proof
     // No row comes back when the job was given to someone else while the photo uploaded.
     const rows = ok(await sb().from('assignment').update({ action_taken, proof_photo_url, resolved_at: new Date().toISOString() })
       .eq('assignment_id', id).is('replaced_at', null).select('assignment_id'))
@@ -227,12 +251,25 @@ export const supabaseApi: Api = {
     const rows = ok(await q) as Payroll[]
     return rows.map((p) => ({ ...p, worker: users.find((u) => u.user_id === p.worker_id)! }))
   },
-  async processPayroll(admin_id, pay_period, { method, ref }) {
-    if (!ref.trim()) throw new Error('A reference number is required to mark payroll as paid.')
-    const rows = ok(await sb().from('payroll').update({ status: 'paid', admin_id, paid_at: new Date().toISOString(), pay_method: method, pay_ref: ref.trim(), received_at: null, dispute_note: null })
-      .eq('pay_period', pay_period).eq('status', 'pending').select('payroll_id'))
+  async processPayroll(admin_id, pay_period, method, items) {
+    if (!items.length) throw new Error('Choose at least one worker to pay.')
+    const paid_at = new Date().toISOString()
+    const results = await Promise.allSettled(items.map(async (i) => {
+      const ref = i.ref.trim()
+      if (!ref) throw new Error('A reference number is required to mark payroll as paid.')
+      const amount = netPay(i.days_worked, i.daily_rate, i.deductions)
+      if (amount < 0) throw new Error('Deductions cannot be more than the pay.')
+      const rows = ok(await sb().from('payroll').update({
+        amount, days_worked: i.days_worked, daily_rate: i.daily_rate, deductions: i.deductions,
+        status: 'paid', admin_id, paid_at, pay_method: method, pay_ref: ref, received_at: null, dispute_note: null,
+      }).eq('payroll_id', i.payroll_id).eq('pay_period', pay_period).eq('status', 'pending').select('payroll_id'))
+      return rows?.length ?? 0
+    }))
     bump()
-    return rows?.length ?? 0
+    const done = results.reduce((n, r) => n + (r.status === 'fulfilled' ? r.value : 0), 0)
+    const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+    if (failed) throw new Error(done ? `${done} of ${items.length} payments were saved before this stopped: ${failed.reason?.message ?? 'unknown error'}. Check the table, then pay the rest.` : (failed.reason?.message ?? 'Payroll was not processed.'))
+    return done
   },
   async respondToPayment(payroll_id, answer) {
     ok(await sb().rpc('respond_to_payment', { p_payroll: payroll_id, p_received: answer.received, p_note: answer.received ? null : answer.note }))
@@ -240,16 +277,19 @@ export const supabaseApi: Api = {
   },
 
   async openPayPeriod(admin_id, pay_period) {
+    if (!isValidPeriod(pay_period)) throw new Error('Use a period like "Dec 1–15, 2026" or "Dec 16–31, 2026".')
     const { users } = await loadRefs()
     const all = ok(await sb().from('payroll').select('*')) as Payroll[]
     const rows = users.filter((u) => u.role === 'worker' && !all.some((p) => p.worker_id === u.user_id && p.pay_period === pay_period)).map((w) => {
       const last = all.filter((p) => p.worker_id === w.user_id).sort((a, b) => periodStart(b.pay_period) - periodStart(a.pay_period))[0]
+      // A full period at the worker's latest rate; the LGU adjusts days and deductions when it pays.
       const days_worked = 15, daily_rate = last?.daily_rate ?? 540
-      return { worker_id: w.user_id, admin_id, amount: days_worked * daily_rate, days_worked, daily_rate, deductions: 0, pay_period, status: 'pending' }
+      return { worker_id: w.user_id, admin_id, amount: netPay(days_worked, daily_rate, 0), days_worked, daily_rate, deductions: 0, pay_period, status: 'pending' }
     })
-    if (rows.length) ok(await sb().from('payroll').insert(rows))
+    // Someone else may have opened the same period a moment ago: skip rows that already exist instead of failing them all.
+    const made = rows.length ? ok(await sb().from('payroll').upsert(rows, { onConflict: 'worker_id,pay_period', ignoreDuplicates: true }).select('payroll_id')) : []
     bump()
-    return rows.length
+    return made?.length ?? 0
   },
 
   async resetDemo() { throw new Error('With Supabase, reset the demo data by running "npm run seed".') },

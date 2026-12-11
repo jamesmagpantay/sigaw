@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { format } from 'date-fns'
+import { dateYear, shortDate } from '@/lib/format'
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import type { PayrollView } from '@/api'
@@ -60,12 +60,12 @@ function Slip({ slip: p, onChanged }: { slip: PayrollView; onChanged: () => void
         <span className="tnum shrink-0 font-semibold">{peso(p.amount)}</span>
       </div>
       <p className="mt-0.5 text-sm text-ink-2">
-        {paid ? `Paid ${p.paid_at ? format(new Date(p.paid_at), 'MMM d') : ''}${p.pay_method ? ` by ${METHOD_LABEL[p.pay_method]}, ref ` : ''}` : 'Waiting for payment'}
+        {paid ? `Paid ${p.paid_at ? shortDate(p.paid_at) : ''}${p.pay_method ? ` by ${METHOD_LABEL[p.pay_method]}, ref ` : ''}` : 'Waiting for payment'}
         {paid && p.pay_ref && <span className="tnum font-medium text-ink">{p.pay_ref}</span>}
       </p>
       {breakdownText(p, peso) && <p className="text-sm text-ink-3">{breakdownText(p, peso)}</p>}
 
-      {paid && answer === 'confirmed' && <p className="mt-2 flex items-center gap-1.5 text-sm text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />You confirmed receipt on {format(new Date(p.received_at!), 'MMM d, yyyy')}.</p>}
+      {paid && answer === 'confirmed' && <p className="mt-2 flex items-center gap-1.5 text-sm text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />You confirmed receipt on {dateYear(p.received_at!)}.</p>}
       {paid && answer === 'disputed' && (
         <div className="mt-2 text-sm">
           <p className="flex items-center gap-1.5 font-semibold text-danger"><AlertTriangle className="size-4" aria-hidden="true" />You reported a problem. The LGU can see it.</p>

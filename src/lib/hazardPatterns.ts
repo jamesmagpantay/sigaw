@@ -10,7 +10,7 @@ const ring = (c: CanvasRenderingContext2D, x: number, y: number, r: number) => {
 /** Minimal line graphics, one per hazard type. Each tile repeats without a visible seam. */
 const DRAW: Record<string, Draw> = {
   // Gentle waves
-  drainage: (c) => { for (const y of [12, 36]) { c.beginPath(); for (let x = 0; x <= T; x += 2) { const yy = y + Math.sin((x / 24) * Math.PI * 2) * 4; x ? c.lineTo(x, yy) : c.moveTo(x, yy) } c.stroke() } },
+  drainage: (c) => { for (const y of [12, 36]) { c.beginPath(); for (let x = 0; x <= T; x += 2) { const yy = y + Math.sin((x / 24) * Math.PI * 2) * 4; if (x) c.lineTo(x, yy); else c.moveTo(x, yy) } c.stroke() } },
   // Ripples
   flooding: (c) => { ring(c, 24, 24, 6); ring(c, 24, 24, 15); },
   // Grass blades

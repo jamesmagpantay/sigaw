@@ -17,3 +17,13 @@ export function nextPeriod(label: string): string {
   const ny = mi === 11 ? year + 1 : year
   return `${MONTHS[(mi + 1) % 12]} 1–15, ${ny}`
 }
+
+/** True for "Dec 1–15, 2026" or "Dec 16–31, 2026": a half month with its real last day. */
+export function isValidPeriod(label: string): boolean {
+  const m = RE.exec(label.trim())
+  if (!m) return false
+  const mi = MONTHS.indexOf(m[1]); const from = Number(m[2]); const to = Number(m[3]); const year = Number(m[4])
+  if (mi < 0) return false
+  const last = new Date(year, mi + 1, 0).getDate()
+  return (from === 1 && to === 15) || (from === 16 && to === last)
+}

@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { format } from 'date-fns'
 import { Check, CheckCircle2, MapPin, Wrench } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import type { ReportView } from '@/api'
@@ -10,6 +9,7 @@ import { Button } from '@/components/ui'
 import { DeleteReport } from '@/components/DeleteReport'
 import { ErrorState, Skeleton } from '@/components/states'
 import { cn } from '@/lib/cn'
+import { dateTime } from '@/lib/format'
 import { jobMessage } from '@/lib/jobError'
 import { nameList } from '@/lib/crew'
 import { cityOfArea, cityOfReport } from '@/lib/nearby'
@@ -20,6 +20,8 @@ export function AssignPanel({ report, onAssigned, onDeleted }: { report: ReportV
   const [picked, setPicked] = useState<string[]>([])
   // The crew member being swapped out, when the admin chose Replace instead of adding someone.
   const [replacing, setReplacing] = useState<string | null>(null)
+  // The crew member the LGU is about to take off the job, waiting for a second tap to confirm.
+  const [removing, setRemoving] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const resolved = report.status === 'resolved'
@@ -62,6 +64,15 @@ export function AssignPanel({ report, onAssigned, onDeleted }: { report: ReportV
     setPicked([]); setReplacing(null)
   }
 
+  async function takeOff(worker_id: string) {
+    setBusy(true); setError(null)
+    try {
+      await api.removeWorker(report.report_id, worker_id)
+      onAssigned(`${crew.find((a) => a.worker_id === worker_id)?.worker.full_name} was taken off the job and has been notified.`)
+    } catch (e) { setError(jobMessage(e)) }
+    finally { setBusy(false); setRemoving(null) }
+  }
+
   const heading = replacing ? `Replace ${out?.worker.full_name}` : crew.length ? 'Add another worker' : 'Assign a worker'
 
   return (
@@ -72,7 +83,7 @@ export function AssignPanel({ report, onAssigned, onDeleted }: { report: ReportV
           <p className="font-display text-lg font-semibold">{report.category.name}</p>
           <StatusBadge status={report.status} />
         </div>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-2"><MapPin className="size-4" aria-hidden="true" />{report.area?.area_name ?? 'Outside service area'} · {format(new Date(report.created_at), 'MMM d, h:mm a')}</p>
+        <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-2"><MapPin className="size-4" aria-hidden="true" />{report.area?.area_name ?? 'Outside service area'} · {dateTime(report.created_at)}</p>
         <p className="mt-3">{report.description}</p>
         <p className="mt-2 text-sm text-ink-3">Reported by {report.reporter?.full_name ?? 'a resident'}</p>
       </div>
@@ -91,16 +102,30 @@ export function AssignPanel({ report, onAssigned, onDeleted }: { report: ReportV
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{a.worker.full_name}</p>
-                    <p className="text-sm text-ink-2">{done ? `Finished ${format(new Date(a.resolved_at!), 'MMM d, h:mm a')}` : `Added ${format(new Date(a.assigned_at), 'MMM d, h:mm a')}`}</p>
+                    <p className="text-sm text-ink-2">{done ? `Finished ${dateTime(a.resolved_at!)}` : `Added ${dateTime(a.assigned_at)}`}</p>
                     {done && a.action_taken && <p className="mt-1 text-sm">{a.action_taken}</p>}
                     {done && a.proof_photo_url && <img src={a.proof_photo_url} alt={`Proof photo from ${a.worker.full_name}`} className="mt-2 aspect-[16/9] w-full rounded-md object-cover" />}
                   </div>
-                  {!resolved && !done && (
-                    <button type="button" onClick={() => { setReplacing(replacing === a.worker_id ? null : a.worker_id); setPicked([]) }} aria-pressed={replacing === a.worker_id}
-                      className="shrink-0 rounded-md px-2.5 py-1.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-sunken">
-                      {replacing === a.worker_id ? 'Cancel' : 'Replace'}
-                    </button>
-                  )}
+                  {!resolved && !done && (removing === a.worker_id ? (
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <p className="text-sm text-ink-2">Take off this job?</p>
+                      <div className="flex gap-1">
+                        <button type="button" disabled={busy} onClick={() => void takeOff(a.worker_id)} className="rounded-md bg-danger px-2.5 py-1.5 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-60">{busy ? 'Removing…' : 'Take off'}</button>
+                        <button type="button" disabled={busy} onClick={() => setRemoving(null)} className="rounded-md px-2.5 py-1.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-sunken">Keep</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex shrink-0 gap-1">
+                      <button type="button" onClick={() => { setReplacing(replacing === a.worker_id ? null : a.worker_id); setPicked([]); setRemoving(null) }} aria-pressed={replacing === a.worker_id}
+                        className="rounded-md px-2.5 py-1.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-sunken">
+                        {replacing === a.worker_id ? 'Cancel' : 'Replace'}
+                      </button>
+                      {replacing !== a.worker_id && (
+                        <button type="button" onClick={() => setRemoving(a.worker_id)} aria-label={`Take ${a.worker.full_name} off this job`}
+                          className="rounded-md px-2.5 py-1.5 text-sm font-semibold text-danger transition-colors hover:bg-danger-bg">Take off</button>
+                      )}
+                    </div>
+                  ))}
                 </li>
               )
             })}

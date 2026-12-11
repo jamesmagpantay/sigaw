@@ -14,3 +14,6 @@ export function breakdownText(p: Pick<Payroll, 'days_worked' | 'daily_rate' | 'd
   const days = `${Number(p.days_worked)} ${Number(p.days_worked) === 1 ? 'day' : 'days'} × ${fmt(p.daily_rate)}`
   return p.deductions > 0 ? `${days}, less ${fmt(p.deductions)}` : days
 }
+
+/** Net pay in pesos, to the centavo: days x daily rate - deductions. The database checks the same sum. */
+export const netPay = (days: number, rate: number, deductions: number): number => Math.round(days * rate * 100 - deductions * 100 + 1e-6) / 100

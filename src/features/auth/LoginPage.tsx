@@ -17,12 +17,12 @@ import { RoleScene } from './RoleScene'
 /** Delay for the entrance animation (.enter in index.css). */
 const d = (sec: number) => ({ '--d': `${sec}s` }) as CSSProperties
 
-function RoleCard({ account: a, on, onPick }: { account: (typeof DEMO_ACCOUNTS)[number]; on: boolean; onPick: () => void }) {
+function RoleCard({ account: a, on, tab, onPick }: { account: (typeof DEMO_ACCOUNTS)[number]; on: boolean; tab: boolean; onPick: () => void }) {
   // Each pick starts the scene from its beginning; while the card closes the scene just holds still.
   const [run, setRun] = useState({ on, n: 0 })
   if (run.on !== on) setRun({ on, n: on ? run.n + 1 : run.n })
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onPick}
+    <button type="button" role="radio" aria-checked={on} tabIndex={tab ? 0 : -1} onClick={onPick}
       className={cn('block w-full overflow-hidden text-left transition-colors duration-200 ease-smooth',
         on ? 'role-bounce bg-brand-50' : 'hover:bg-sunken')}>
       <span className="flex items-center gap-4 px-4 py-4">
@@ -57,6 +57,17 @@ export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const pick = (a: (typeof DEMO_ACCOUNTS)[number]) => { setPicked(a.role); setEmail(a.email); setPassword(a.password); clear() }
+  function onGroupKey(e: React.KeyboardEvent<HTMLDivElement>) {
+    const step = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[e.key]
+    if (!step) return
+    const radios = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'))
+    const at = radios.indexOf(document.activeElement as HTMLButtonElement)
+    if (at < 0) return
+    e.preventDefault()
+    const to = (at + step + radios.length) % radios.length
+    pick(DEMO_ACCOUNTS[to]); radios[to].focus()
+  }
   const [error, setError] = useState<string | null>(null)
   const [actual, setActual] = useState<Role | null>(null) // the account's role, when it is not the one picked
   // Signing in works: the flooded street is wiped clear before the app opens. `leaving` keeps this page up meanwhile.
@@ -107,10 +118,11 @@ export default function LoginPage() {
           <h2 style={d(0.4)} className="enter text-[2.25rem] font-bold tracking-[-0.025em]">Sign in</h2>
           <p style={d(0.5)} className="enter mt-2 text-lg text-ink-2">Choose a demo account to fill the credentials, or type your own.</p>
 
-          <div role="radiogroup" aria-label="Demo accounts" className="mt-8 divide-y divide-line border-y border-line">
+          {/* One tab stop for the group; the arrow keys move between accounts, as a radio group does. */}
+          <div role="radiogroup" aria-label="Demo accounts" className="mt-8 divide-y divide-line border-y border-line" onKeyDown={onGroupKey}>
             {DEMO_ACCOUNTS.map((a, i) => {
               const on = picked === a.role
-              return <div key={a.role} className="enter" style={d(0.6 + i * 0.1)}><RoleCard account={a} on={on} onPick={() => { setPicked(a.role); setEmail(a.email); setPassword(a.password); clear() }} /></div>
+              return <div key={a.role} className="enter" style={d(0.6 + i * 0.1)}><RoleCard account={a} on={on} tab={picked ? on : i === 0} onPick={() => pick(a)} /></div>
             })}
           </div>
 
@@ -118,7 +130,7 @@ export default function LoginPage() {
             <div className="enter" style={d(0.95)}>
               <label htmlFor="email" className="mb-1.5 block text-sm font-medium">Email</label>
               <input
-                id="email" name="email" type="email" autoComplete="username" required spellCheck={false}
+                id="email" name="email" type="email" inputMode="email" autoComplete="username" required spellCheck={false}
                 value={email} onChange={(e) => { setEmail(e.target.value); clear() }}
                 className="h-11 w-full rounded-md border border-line-strong bg-surface px-3 text-base outline-none transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               />

@@ -2,18 +2,19 @@
 
 Where the project stands and what to do next. Read `CONTEXT.md` first for the overview, stack and rules.
 
-## Current state (as of 2026-12-08)
+## Current state (as of 2026-12-12)
 
-`main` is deployable and builds cleanly (`npm run build`). Latest work:
+`main` is deployable and builds cleanly (`npm run build`, `npx tsc -b`, `npm run lint` all pass with no warnings).
 
-| Commit | What |
-|---|---|
-| `ff0d631` | Landing page redesign: layered hero, pinned product story, LGU section |
-| `b5d696e` | First landing page at `/` |
-| `0aef1f5` | QA pass: named map markers, labelled file input, image sizing, bundle split |
-| `3110ccf` | Mobile and accessibility pass |
-| `70cf661` | Offline fallback and demo reset |
-| `4988ac3` | Admin Workers, Users, Areas and categories |
+**Database migrations: run `supabase/migrations/012_qa_hardening.sql` in the Supabase SQL Editor** (after 011, once the matching app version is published). Until it is run, the app falls back to the old report flow and the old, looser security rules. 012 does the following:
+
+- Workers can only start work on a report from the browser, never edit its details or mark it resolved without proof.
+- Reports are filed only through `submit_report()`, which now stores the photos in the same transaction. A failed upload leaves no report behind.
+- Photos can be added by the admin only, notifications can only be marked read, and uploads must go to the person's own folder as JPEG, PNG or WebP up to 5 MB.
+- People who joined a thread with a follow-up are told when it is assigned and resolved.
+- The LGU can take a stuck worker off a job (`remove_report_worker`).
+
+`supabase/schema.sql` already includes all of this for a fresh project.
 
 ### Working
 
@@ -39,12 +40,13 @@ SMS and email delivery, payment processing (mock receipt), GPS fallback.
 ## Known gaps and decisions needed
 
 1. **Photo rights.** The hazard photos in `public/hazards/` have no recorded sources. Find where each came from and credit it, or replace them, before the site is shared outside the class.
-2. **"After" photo is a stock sample.** The proof slider and resolved phone use `public/landing/proof-after.jpg`, a clean street drain ("Rynsztok" by Panek, CC BY 3.0, via Wikimedia Commons, credited in the footer). It is from Warsaw, not the same spot as the "before" photo, and the caption says so. Swap in the group's own before/after photos of the same location when you have them (keep or remove the footer credit to match).
+2. **Landing photo credits.** The landing page credits its Wikimedia Commons photos in the footer. The hazard photos in `public/hazards/` are team placeholders, and the footer says so.
 3. **LGU interest form is local only.** It saves to the visitor's browser (`localStorage`, key `sigaw.lgu-interest.v1`) and says so on screen. To make it real, add a Supabase table (and row-level security that allows inserts only) and write to it, or point it at a group email.
 4. **Schema approval.** The `notification` table changes (nullable `report_id` and `message`, nullable `alert_id`) were never approved. Confirm with the adviser or revert in `supabase/schema.sql`.
 5. **Landing page copy** is written by us, in English with a Filipino tagline. Have someone proofread it, and tell the group if you want more Filipino.
 6. **Screenshots** of the app are no longer on the landing page. If you want real ones back, capture them from the running app and remove any "Connected to Supabase" text from the sidebar first.
-7. **Lint:** there are several `react(only-export-components)` warnings. They are harmless and were there before the landing page work.
+7. **Payroll days and deductions** start at a full 15-day period at the worker's latest rate. The LGU edits both when it pays; there is no attendance data behind them yet.
+8. **Writes never fall back to demo data.** If the server does not answer, a write fails with a message instead of being saved only on that device. Reads still fall back.
 
 ## Ideas not built yet
 

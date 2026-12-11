@@ -50,6 +50,9 @@ export interface NewAlert {
   report_id?: string | null
 }
 
+/** One worker's payment: the breakdown as the LGU confirms it, and the reference number of that payment. */
+export interface PayItem { payroll_id: string; days_worked: number; daily_rate: number; deductions: number; ref: string }
+
 export interface WorkerView extends AppUser { area: Area | null; open: number; resolved: number }
 export interface PayrollView extends Payroll { worker: AppUser }
 
@@ -71,6 +74,11 @@ export interface Api {
    * if that changed meanwhile the call rejects with a JobError and changes nothing.
    */
   assignWorker(report_id: string, worker_id: string, current: string | null): Promise<void>
+  /**
+   * The LGU takes a worker off a job (not one who has already finished). With nobody left the report goes back to pending;
+   * if everyone left has finished, it is resolved.
+   */
+  removeWorker(report_id: string, worker_id: string): Promise<void>
   /** The admin adds another worker of the same city to a job that already has one. Only the LGU can do this. */
   addWorker(report_id: string, worker_id: string): Promise<void>
   /**
@@ -89,11 +97,11 @@ export interface Api {
   listWorkers(): Promise<WorkerView[]>
   listUsers(): Promise<(AppUser & { area: Area | null })[]>
   listPayroll(filter?: { worker_id?: string }): Promise<PayrollView[]>
-  /** Marks every pending row of the period paid. The method and reference number are the proof of payment. */
-  processPayroll(admin_id: string, pay_period: string, proof: { method: PayMethod; ref: string }): Promise<number>
+  /** Marks the listed pending rows of the period paid, each with its own reference number (the proof of payment) and final breakdown. */
+  processPayroll(admin_id: string, pay_period: string, method: PayMethod, items: PayItem[]): Promise<number>
   /** The worker confirms a payment arrived, or disputes it with a note. */
   respondToPayment(payroll_id: string, answer: { received: true } | { received: false; note: string }): Promise<void>
-  /** Creates a pending payroll row per worker for a new period (amount copied from their latest period). */
+  /** Creates a pending payroll row per worker for a new period (a full period at their latest daily rate, adjusted when paid). Rejects a label that is not like "Dec 1–15, 2026". */
   openPayPeriod(admin_id: string, pay_period: string): Promise<number>
   resetDemo(): Promise<void>
 }

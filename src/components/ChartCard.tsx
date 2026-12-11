@@ -1,14 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Table2, BarChart3 } from 'lucide-react'
 
-/** Chart tokens: validated with the dataviz palette script (light surface). Lime = reported, brand green = resolved. */
-export const CHART = {
-  reported: '#6f9a12',
-  resolved: '#0f5c4d',
-  single: '#0f5c4d',
-  grid: '#e6e4da',
-  axis: '#66736e',
-}
 
 export interface TableData { head: string[]; rows: (string | number)[][] }
 

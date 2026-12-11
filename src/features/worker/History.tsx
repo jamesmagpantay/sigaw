@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { format, formatDuration, intervalToDuration, isSameMonth } from 'date-fns'
+import { formatDuration, intervalToDuration, isSameMonth } from 'date-fns'
 import { ChevronDown, Map, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { api, useQuery } from '@/api/hooks'
@@ -8,14 +8,15 @@ import { PageHeader } from '@/components/PageHeader'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/states'
 import { fieldClass } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { dateTime, dateTimeYear, monthYear } from '@/lib/format'
 import { useSession } from '@/store/session'
 
 type Done = ReportView & { assignment: NonNullable<ReportView['assignment']> & { resolved_at: string } }
 
 const isDone = (r: ReportView, worker_id: string): r is Done => r.assignment?.worker_id === worker_id && !!r.assignment.resolved_at
 const took = (a: string, b: string) => formatDuration(intervalToDuration({ start: new Date(a), end: new Date(b) }), { format: ['months', 'days', 'hours'], zero: false }) || 'under an hour'
-const stamp = (iso: string) => format(new Date(iso), 'MMM d, yyyy, h:mm a')
-const monthOf = (r: Done) => format(new Date(r.assignment.resolved_at), 'MMMM yyyy')
+const stamp = (iso: string) => dateTimeYear(iso)
+const monthOf = (r: Done) => monthYear(r.assignment.resolved_at)
 
 function Photo({ src, label }: { src?: string | null; label: string }) {
   return (
@@ -42,7 +43,7 @@ function JobRecord({ job }: { job: Done }) {
           : <span className="size-12 shrink-0 rounded-md bg-sunken" />}
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{job.category.name}</span>
-          <span className="block text-sm text-ink-2">{job.area?.area_name ?? 'Outside service area'} · {format(new Date(a.resolved_at), 'MMM d, h:mm a')}</span>
+          <span className="block text-sm text-ink-2">{job.area?.area_name ?? 'Outside service area'} · {dateTime(a.resolved_at)}</span>
         </span>
         <ChevronDown className={cn('size-5 shrink-0 text-ink-3 transition-transform duration-250 ease-smooth', open && 'rotate-180')} aria-hidden="true" />
       </button>
@@ -97,7 +98,7 @@ export default function History() {
             <p className="mb-4 text-ink-2"><strong className="tnum text-ink">{done.length}</strong> {done.length === 1 ? 'job' : 'jobs'} finished, <strong className="tnum text-ink">{thisMonth}</strong> this month.</p>
             <div className="relative mb-6">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
-              <input type="search" value={find} onChange={(e) => setFind(e.target.value)} aria-label="Search your finished jobs" placeholder="Search by hazard, area or month" autoComplete="off" className={cn(fieldClass, 'h-11 pl-9')} />
+              <input type="search" value={find} onChange={(e) => setFind(e.target.value)} aria-label="Search your finished jobs" placeholder="Search by hazard, area or month…" autoComplete="off" className={cn(fieldClass, 'h-11 pl-9')} />
             </div>
             <p role="status" className="sr-only">{words.length ? `${shown.length} found` : ''}</p>
             {shown.length === 0 ? <EmptyState title="No jobs match" body="Try a hazard, an area or a month, like November." />

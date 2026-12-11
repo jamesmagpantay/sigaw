@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { format } from 'date-fns'
+import { coordinate, dateTime, dateTimeYear, dateYear } from '@/lib/format'
 import { ArrowLeft, Layers, MapPin } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import { useSession } from '@/store/session'
@@ -30,7 +30,7 @@ export default function ReportDetail() {
       <header className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-[1.75rem] md:text-[2rem]">{r.category.name}</h1>
-          <p className="mt-1.5 flex items-center gap-1.5 text-ink-2"><MapPin className="size-4" aria-hidden="true" />{r.area?.area_name ?? 'Outside service area'} · reported {format(new Date(r.created_at), 'MMM d, yyyy')}</p>
+          <p className="mt-1.5 flex items-center gap-1.5 text-ink-2"><MapPin className="size-4" aria-hidden="true" />{r.area?.area_name ?? 'Outside service area'} · reported {dateYear(r.created_at)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {r.report_count > 1 && (
@@ -70,7 +70,7 @@ export default function ReportDetail() {
               <ol className="space-y-3">
                 {r.entries.map((e) => (
                   <li key={e.entry_id} className="rounded-lg border border-line bg-surface p-4">
-                    <p className="text-sm font-semibold">{e.user_id === me ? 'You' : 'A neighbor'} <span className="font-normal text-ink-3">· {format(new Date(e.created_at), 'MMM d, h:mm a')}</span></p>
+                    <p className="text-sm font-semibold">{e.user_id === me ? 'You' : 'A neighbor'} <span className="font-normal text-ink-3">· {dateTime(e.created_at)}</span></p>
                     <p className="mt-1 max-w-prose">{e.description}</p>
                     {e.photos.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -86,7 +86,7 @@ export default function ReportDetail() {
           {r.assignments.filter((w) => w.resolved_at && w.proof_photo_url).map((w) => (
             <section key={w.assignment_id} aria-labelledby={`proof-${w.assignment_id}`} className="rounded-lg border border-st-resolved/30 bg-st-resolved-bg/50 p-4">
               <h2 id={`proof-${w.assignment_id}`} className="mb-1 text-lg">{r.status === 'resolved' ? 'Resolved' : 'Finished'} by {w.worker.full_name}</h2>
-              <p className="mb-3 text-sm text-ink-2">{format(new Date(w.resolved_at!), 'MMM d, yyyy, h:mm a')}</p>
+              <p className="mb-3 text-sm text-ink-2">{dateTimeYear(w.resolved_at!)}</p>
               <img src={w.proof_photo_url!} alt={`Proof photo from ${w.worker.full_name} after the fix`} className="aspect-[3/2] w-full max-w-md rounded-md border border-line object-cover" />
               {w.action_taken && <p className="mt-3 max-w-prose"><strong>Action taken: </strong>{w.action_taken}</p>}
             </section>
@@ -106,7 +106,7 @@ export default function ReportDetail() {
           <section>
             <h2 className="mb-2 text-lg">Location</h2>
             <HazardMap reports={[r]} selectedId={r.report_id} className="h-56" showAreas={false} />
-            <p className="tnum mt-1.5 text-xs text-ink-3">{r.latitude.toFixed(5)}, {r.longitude.toFixed(5)}</p>
+            <p className="tnum mt-1.5 text-xs text-ink-3">{coordinate(r.latitude)}, {coordinate(r.longitude)}</p>
           </section>
         </aside>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { format, formatDistanceToNow } from 'date-fns'
+import { formatDistanceToNow } from 'date-fns'
+import { dateTime } from '@/lib/format'
 import { Check, CheckCircle2, HandHelping, Info, Navigation, Play, X, type LucideIcon } from 'lucide-react'
 import { api } from '@/api/hooks'
 import type { ReportView } from '@/api'
@@ -123,7 +124,7 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
             <div>
               <label htmlFor="action" className="mb-1.5 block text-sm font-medium">What did you do?</label>
               <textarea autoComplete="off" id="action" rows={2} value={draft.action} onChange={(e) => onDraft({ ...draft, action: e.target.value })} maxLength={400} required
-                placeholder="e.g. Cleared the drain and hauled away the debris" className={cn(fieldClass, 'py-2.5')} />
+                placeholder="e.g. Cleared the drain and hauled away the debris…" className={cn(fieldClass, 'py-2.5')} />
             </div>
             <div>
               <p className="mb-1.5 text-sm font-medium">Photo after the fix</p>
@@ -134,7 +135,7 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
 
         {myDone && r.assignment?.resolved_at && (
           <section className="rounded-lg bg-st-resolved-bg/50 p-3 transition-[opacity,translate] duration-200 ease-smooth starting:translate-y-1.5 starting:opacity-0">
-            <h3 className="flex items-center gap-2 font-sans text-sm font-semibold tracking-normal text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />{r.status === 'resolved' ? 'Resolved' : 'You finished your part'} {format(new Date(r.assignment.resolved_at), 'MMM d, h:mm a')}</h3>
+            <h3 className="flex items-center gap-2 font-sans text-sm font-semibold tracking-normal text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />{r.status === 'resolved' ? 'Resolved' : 'You finished your part'} {dateTime(r.assignment.resolved_at)}</h3>
             {r.status !== 'resolved' && <p className="mt-1.5 text-sm text-ink-2">Other workers are still on this job. It is resolved when they finish too.</p>}
             {r.assignment.action_taken && <p className="mt-1.5 text-sm">{r.assignment.action_taken}</p>}
             {r.assignment.proof_photo_url && <img src={r.assignment.proof_photo_url} alt="Your proof photo" className="mt-3 aspect-[3/2] w-full rounded-md object-cover" />}

@@ -3,7 +3,7 @@ import type React from 'react'
 import { MapPin } from 'lucide-react'
 import { StatusBadge } from '@/components/StatusBadge'
 import { cn } from '@/lib/cn'
-import type { ReportStatus } from '@/types'
+
 
 /** The sound-ring motif: a shout spreading outward. Static; `pulse` lets the rings breathe, `burst` ('wait' then 'go') sends them outward once. */
 export function Rings({ className, pulse, burst }: { className?: string; pulse?: boolean; burst?: 'wait' | 'go' }) {
@@ -24,13 +24,11 @@ export function Rings({ className, pulse, burst }: { className?: string; pulse?:
  */
 export function LoopVideo({ sources, className }: { sources: { src: string; type: string }[]; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null)
-  const [enabled, setEnabled] = useState(false)
-  const [playing, setPlaying] = useState(false)
-
-  useEffect(() => {
+  const [enabled] = useState(() => {
     const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-    setEnabled(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saveData)
-  }, [])
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saveData
+  })
+  const [playing, setPlaying] = useState(false)
 
   useEffect(() => {
     const el = ref.current
@@ -113,16 +111,10 @@ export function Phone({
   )
 }
 
-export interface Row { id: string; cat: string; area: string; status: ReportStatus; when: string; fresh?: boolean }
-
-export const BASE_ROWS: Row[] = [
-  { id: 'a', cat: 'Road damage', area: 'Pureza and Magsaysay', status: 'in_progress', when: '3 days ago' },
-  { id: 'b', cat: 'Overgrown grass', area: 'Old Sta. Mesa', status: 'assigned', when: '3 days ago' },
-  { id: 'c', cat: 'Open manhole', area: 'Aurora and Teresa', status: 'pending', when: '4 days ago' },
-  { id: 'd', cat: 'Flooding', area: 'PUP and V. Mapa', status: 'resolved', when: '6 days ago' },
-]
 
 /** The LGU admin's view of incoming reports, drawn from the same status vocabulary as the app. */
+import type { Row } from './rows'
+
 export function AdminPanel({ rows, className, title = 'Reports, City of Manila' }: { rows: Row[]; className?: string; title?: string }) {
   return (
     <div className={cn('overflow-hidden rounded-lg border border-line bg-surface text-ink shadow-[0_24px_44px_-18px_rgb(0_0_0/0.5)]', className)}>
