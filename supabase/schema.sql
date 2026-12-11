@@ -336,6 +336,27 @@ end $$;
 create trigger trg_alert_insert after insert on alert
   for each row execute function on_alert_insert();
 
+-- ---------------------------------------------------------------- privacy: hazards are public, reporters are not
+-- True when the signed-in person filed this report or joined it with a follow-up.
+-- Security definer, so policies on report and report_entry can use it without checking each other in circles.
+create or replace function is_my_report(p_report uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from report where report_id = p_report and user_id = auth.uid())
+      or exists (select 1 from report_entry where report_id = p_report and user_id = auth.uid())
+$$;
+revoke execute on function is_my_report(uuid) from public, anon;
+grant execute on function is_my_report(uuid) to authenticated, service_role;
+
+-- The names (never emails) of workers on the caller's own reports.
+create or replace function my_report_workers() returns table (user_id uuid, full_name text)
+language sql stable security definer set search_path = public as $$
+  select distinct u.user_id, u.full_name
+  from assignment a join app_user u on u.user_id = a.worker_id
+  where a.replaced_at is null and is_my_report(a.report_id)
+$$;
+revoke execute on function my_report_workers() from public, anon;
+grant execute on function my_report_workers() to authenticated, service_role;
+
 -- ---------------------------------------------------------------- row level security
 alter table area            enable row level security;
 alter table hazard_category enable row level security;
@@ -353,24 +374,27 @@ create policy area_admin    on area            for all    to authenticated using
 create policy cat_read      on hazard_category for select to authenticated using (true);
 create policy cat_admin     on hazard_category for all    to authenticated using (app_role() = 'admin') with check (app_role() = 'admin');
 
-create policy user_read     on app_user for select to authenticated using (true);
+-- Names and emails: your own, or all of them for the admin.
+create policy user_read     on app_user for select to authenticated using (user_id = auth.uid() or app_role() = 'admin');
 create policy user_admin    on app_user for all    to authenticated using (app_role() = 'admin') with check (app_role() = 'admin');
 
--- Everyone signed in sees every report on the map, whoever filed it and wherever it is.
-create policy report_read   on report for select to authenticated using (true);
+-- Full rows carry the reporter's id, so citizens read only their own directly. Everyone else's come through
+-- reports_in_viewport(), without it.
+create policy report_read   on report for select to authenticated
+  using (user_id = auth.uid() or app_role() in ('worker', 'admin') or is_my_report(report_id));
 create policy report_insert on report for insert to authenticated
   with check (user_id = auth.uid());
 create policy report_update on report for update to authenticated
   using (app_role() = 'admin'
          or exists (select 1 from assignment a where a.report_id = report.report_id and a.worker_id = auth.uid() and a.replaced_at is null and a.resolved_at is null));
 
-create policy entry_read    on report_entry for select to authenticated using (true);
+create policy entry_read    on report_entry for select to authenticated
+  using (user_id = auth.uid() or app_role() in ('worker', 'admin') or is_my_report(report_id));
 create policy photo_read    on report_photo for select to authenticated using (true);
 create policy photo_insert  on report_photo for insert to authenticated with check (true);
 
 create policy asg_read      on assignment for select to authenticated
-  using (worker_id = auth.uid() or app_role() = 'admin'
-         or exists (select 1 from report r where r.report_id = assignment.report_id and r.user_id = auth.uid()));
+  using (worker_id = auth.uid() or app_role() = 'admin' or is_my_report(report_id));
 create policy asg_admin     on assignment for insert to authenticated with check (app_role() = 'admin');
 create policy asg_update    on assignment for update to authenticated
   using ((worker_id = auth.uid() and replaced_at is null and resolved_at is null) or app_role() = 'admin')
@@ -400,20 +424,29 @@ alter publication supabase_realtime add table report, report_entry, assignment, 
 
 -- ---------------------------------------------------------------- viewport loading (migration 002)
 -- Reports inside a map viewport, so the map loads only what it shows.
--- && against ST_MakeEnvelope is answered by the gist index below. Runs with the caller's rights (RLS applies).
-create index if not exists report_location_gix on report using gist (st_setsrid(st_makepoint(longitude, latitude), 4326));
-
+-- The public map: every report in view, whoever filed it. The reporter's id is blanked unless it is the caller's own
+-- or the caller is the admin.
 create or replace function reports_in_viewport(
   p_west double precision, p_south double precision, p_east double precision, p_north double precision,
   p_status report_status[] default null, p_area uuid default null
 ) returns setof report
-language sql stable security invoker as
-$$
-  select r.* from report r
-  where st_setsrid(st_makepoint(r.longitude, r.latitude), 4326) && st_makeenvelope(p_west, p_south, p_east, p_north, 4326)
-    and (p_status is null or r.status = any(p_status))
-    and (p_area is null or r.area_id = p_area)
-$$;
+language plpgsql stable security definer set search_path = public, extensions as $$
+declare
+  r        report;
+  is_admin boolean := app_role() = 'admin';
+begin
+  if auth.uid() is null then return; end if;
+  for r in
+    select rep.* from report rep
+    where st_setsrid(st_makepoint(rep.longitude, rep.latitude), 4326) && st_makeenvelope(p_west, p_south, p_east, p_north, 4326)
+      and (p_status is null or rep.status = any(p_status))
+      and (p_area is null or rep.area_id = p_area)
+  loop
+    if is_admin is not true and r.user_id is distinct from auth.uid() then r.user_id := null; end if;
+    return next r;
+  end loop;
+end $$;
+revoke execute on function reports_in_viewport(double precision, double precision, double precision, double precision, report_status[], uuid) from public, anon;
 grant execute on function reports_in_viewport(double precision, double precision, double precision, double precision, report_status[], uuid) to authenticated, service_role;
 
 

@@ -2,14 +2,17 @@ import type {
   Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto, ReportStatus,
 } from '@/types'
 
-/** A follow-up report in a thread, with its author and photos. */
-export interface ThreadEntry extends ReportEntry { reporter: AppUser; photos: ReportPhoto[] }
+/** A follow-up report in a thread, with its photos. */
+export interface ThreadEntry extends ReportEntry { photos: ReportPhoto[] }
 
 /** A report joined with everything a screen needs. */
-export interface ReportView extends Report {
+export interface ReportView extends Omit<Report, 'user_id'> {
+  /** Who filed it. Null when the viewer may not know (other people's reports). */
+  user_id: string | null
   category: HazardCategory
   area: Area | null
-  reporter: AppUser
+  /** Only known to the LGU admin and to the reporter. */
+  reporter: AppUser | null
   /** Every photo on the thread, the original report's first. */
   photos: ReportPhoto[]
   /** Follow-up reports merged into this thread, oldest first. */

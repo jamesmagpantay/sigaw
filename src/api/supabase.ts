@@ -1,6 +1,7 @@
 import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto } from '@/types'
 import type { Api, ReportView } from '@/api/types'
 import { supabase } from '@/lib/supabase'
+import { useSession } from '@/store/session'
 import { JobError } from '@/lib/jobError'
 import { useDataVersion } from '@/store/dataVersion'
 import { periodStart } from '@/lib/payPeriod'
@@ -10,7 +11,7 @@ const sb = () => { if (!supabase) throw new Error('Supabase is not configured');
 const ok = <T,>({ data, error }: { data: T; error: { message: string } | null }): T => { if (error) throw new Error(error.message); return data }
 const bump = () => useDataVersion.getState().bump()
 
-// Reference data changes rarely; cache per session.
+// Reference data changes rarely; cache per session. `users` is everyone for the admin, and only themselves for others.
 let refs: Promise<{ areas: Area[]; categories: HazardCategory[]; users: AppUser[] }> | null = null
 const loadRefs = () => (refs ??= Promise.all([
   sb().from('area').select('area_id, area_name, city_muni, lgu_name').order('area_name').then(ok),
@@ -19,11 +20,31 @@ const loadRefs = () => (refs ??= Promise.all([
 ]).then(([areas, categories, users]) => ({ areas: areas as Area[], categories: categories as HazardCategory[], users: users as AppUser[] }))
   .catch((e) => { refs = null; throw e }))
 
+// What one person may read must not linger for the next one to sign in on this browser.
+let viewer = useSession.getState().user?.user_id
+useSession.subscribe(({ user }) => {
+  if (user?.user_id === viewer) return
+  viewer = user?.user_id
+  refs = null; helpers = null
+  bump()
+})
+
+/** Names of the workers on this citizen's own reports. Empty until migration 008 is in place, when everyone's names are still readable. */
+let helpers: Promise<Map<string, string>> | null = null
+const loadHelpers = () => (helpers ??= Promise.resolve(sb().rpc('my_report_workers')).then(({ data }) =>
+  new Map(((data ?? []) as { user_id: string; full_name: string }[]).map((p) => [p.user_id, p.full_name]))))
+
 type Row = Report & { report_photo: ReportPhoto[]; assignment: Assignment[]; report_entry: ReportEntry[] }
 const SELECT = '*, report_photo(*), assignment(*), report_entry(*)'
 
 async function toView(rows: Row[]): Promise<ReportView[]> {
   const { areas, categories, users } = await loadRefs()
+  const byId = new Map(users.map((u) => [u.user_id, u]))
+  const strangers = rows.flatMap((r) => r.assignment.map((a) => a.worker_id)).filter((id) => !byId.has(id))
+  let names = strangers.length ? await loadHelpers() : new Map<string, string>()
+  // A worker who took the job since the last look is not in the cached names yet.
+  if (strangers.some((id) => !names.has(id))) { helpers = null; names = await loadHelpers() }
+  const worker = (id: string): AppUser => byId.get(id) ?? { user_id: id, area_id: null, full_name: names.get(id) ?? 'an LGU worker', email: '', role: 'worker' }
   return rows.map(({ report_photo, assignment, report_entry, ...r }) => {
     const photos = [...report_photo].sort(mainPhotosFirst)
     const latest = assignment.filter((a) => !a.replaced_at).sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
@@ -31,11 +52,11 @@ async function toView(rows: Row[]): Promise<ReportView[]> {
       ...r,
       category: categories.find((c) => c.category_id === r.category_id)!,
       area: areas.find((a) => a.area_id === r.area_id) ?? null,
-      reporter: users.find((u) => u.user_id === r.user_id)!,
+      reporter: (r.user_id && byId.get(r.user_id)) || null,
       photos,
       entries: [...report_entry].sort((a, b) => a.created_at.localeCompare(b.created_at))
-        .map((e) => ({ ...e, reporter: users.find((u) => u.user_id === e.user_id)!, photos: photos.filter((p) => p.entry_id === e.entry_id) })),
-      assignment: latest ? { ...latest, worker: users.find((u) => u.user_id === latest.worker_id)! } : null,
+        .map((e) => ({ ...e, photos: photos.filter((p) => p.entry_id === e.entry_id) })),
+      assignment: latest ? { ...latest, worker: worker(latest.worker_id) } : null,
     }
   })
 }
@@ -217,7 +238,7 @@ export const supabaseApi: Api = {
 }
 
 /** Areas, categories and users are cached for the session; this makes the next read fetch them again. */
-export const forgetReferenceData = () => { refs = null }
+export const forgetReferenceData = () => { refs = null; helpers = null }
 
 /** A tiny read to see if the server answers, so a background refresh never trips the offline switch. */
 export async function pingBackend(): Promise<boolean> {

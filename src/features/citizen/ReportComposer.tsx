@@ -184,7 +184,7 @@ export default function ReportComposer() {
               <input id="note" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} maxLength={400} placeholder="Add a quick note…" className={cn(fieldClass, 'h-11 min-w-0 flex-1')} />
               <Button variant="primary" disabled={!ready} loading={busy} onClick={submit} className="h-11 shrink-0 px-5">{busy ? 'Sending' : <>Report<ArrowRight className="size-4" aria-hidden="true" /></>}</Button>
             </div>
-            {!ready && <p className="text-xs text-ink-3">{!categoryId ? 'Pick a hazard type to continue.' : 'Place the pin inside a zone.'}</p>}
+            <p className="text-xs text-ink-3">{ready ? 'Everyone can see the hazard, note and photo, but not your name.' : !categoryId ? 'Pick a hazard type to continue.' : 'Place the pin inside a zone.'}</p>
           </div>
         </div>
         {error && <div className="mt-3"><ErrorState message={error} /></div>}

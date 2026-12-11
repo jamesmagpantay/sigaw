@@ -44,7 +44,7 @@ export function AssignPanel({ report, onAssigned }: { report: ReportView; onAssi
         </div>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-2"><MapPin className="size-4" aria-hidden="true" />{report.area?.area_name ?? 'Outside service area'} · {format(new Date(report.created_at), 'MMM d, h:mm a')}</p>
         <p className="mt-3">{report.description}</p>
-        <p className="mt-2 text-sm text-ink-3">Reported by {report.reporter.full_name}</p>
+        <p className="mt-2 text-sm text-ink-3">Reported by {report.reporter?.full_name ?? 'a resident'}</p>
       </div>
 
       {resolved ? (

@@ -29,19 +29,23 @@ function requireHolder(report_id: string): Assignment {
   return a
 }
 
+/** A report as the signed-in person may see it: only the admin and the reporter know who filed it (same as the database rules). */
 function view(r: Report): ReportView {
+  const me = useSession.getState().user
+  const known = me?.role === 'admin' || (!!r.user_id && r.user_id === me?.user_id)
   const { users, photos, entries } = db()
   const asg = currentAssignment(r.report_id)
   const area = areaOf(r.area_id)
   const own = photos.filter((p) => p.report_id === r.report_id).sort(mainPhotosFirst)
   return {
     ...r,
+    user_id: known ? r.user_id : null,
     category: db().categories.find((c) => c.category_id === r.category_id)!,
     area,
-    reporter: users.find((u) => u.user_id === r.user_id)!,
+    reporter: (known && users.find((u) => u.user_id === r.user_id)) || null,
     photos: own,
     entries: entries.filter((e) => e.report_id === r.report_id).sort((a, b) => a.created_at.localeCompare(b.created_at))
-      .map((e) => ({ ...e, reporter: users.find((u) => u.user_id === e.user_id)!, photos: own.filter((p) => p.entry_id === e.entry_id) })),
+      .map((e) => ({ ...e, photos: own.filter((p) => p.entry_id === e.entry_id) })),
     assignment: asg ? { ...asg, worker: users.find((u) => u.user_id === asg.worker_id)! } : null,
   }
 }
