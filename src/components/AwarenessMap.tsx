@@ -29,14 +29,11 @@ function CenterPin({ lifted, lift, hazard }: { lifted: boolean; lift: number; ha
   // The pin is brand green until a hazard is picked. The area under it is white until then, like the other areas but neutral.
   const color = hazard ?? '#0f5c4d'
   const dark = shade(color, 0.38)
-  const edge = hazard ? `${hazard}b3` : '#94a3b8'
   // Colors change with the picked hazard, so every part eases to its new color together.
   const fade = 'transition-[background-color,border-color,fill] duration-300 ease-smooth motion-reduce:transition-none'
   return (
     <div className="pointer-events-none absolute left-1/2 z-10" style={{ top: `calc(50% - ${lift / 2}px)` }} aria-hidden="true">
-      {/* The footprint: a raised disc under the tip, with a darker edge so it reads as a solid plate. */}
-      <div className={cn('absolute left-0 top-0 h-14 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] transition-transform duration-200 motion-reduce:transition-none', fade, lifted ? 'scale-110' : 'scale-100')} style={{ borderColor: edge, backgroundColor: hazard ? `${hazard}33` : '#ffffffb8' }} />
-      <div className={cn('absolute left-0 top-0 h-7 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full motion-safe:animate-pulse', fade)} style={{ backgroundColor: hazard ? `${hazard}2e` : '#ffffff99' }} />
+      {/* Only the pin's own base sits here. The area it will cover is drawn on the map itself, so it scales with zoom. */}
       <div className={cn('absolute left-0 top-[5px] h-3 w-8 -translate-x-1/2 -translate-y-1/2 rounded-[50%]', fade)} style={{ backgroundColor: dark, opacity: lifted ? 0.5 : 1 }} />
       <div className={cn('absolute left-0 top-0 h-3 w-8 -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-white/70', fade)} style={{ backgroundColor: color, opacity: lifted ? 0.6 : 1 }} />
       <div className="absolute left-0 top-0 h-2 w-5 -translate-x-1/2 translate-y-2 rounded-[50%] bg-black/30 blur-[2px] transition-opacity" style={{ opacity: lifted ? 0.2 : 0.55 }} />

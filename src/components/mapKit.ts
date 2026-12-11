@@ -255,16 +255,16 @@ export function addDraftLayers(map: maplibregl.Map, beforeId: string | undefined
   map.addSource('draft', { type: 'geojson', data: EMPTY_POINTS })
   map.addLayer({
     id: 'draft-fill', type: 'fill', source: 'draft', filter: ['==', ['get', 'k'], 'zone'],
-    paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['get', 'o'], 'fill-antialias': true, 'fill-color-transition': { duration: 250 } },
+    paint: { 'fill-color': ['get', 'c'], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.4, ['get', 'o']], 'fill-antialias': true, 'fill-color-transition': { duration: 250 } },
   }, beforeId)
   // White areas vanish on a light map, so the neutral one gets a thin edge. Colored areas stay edgeless like the others.
   map.addLayer({
     id: 'draft-edge', type: 'line', source: 'draft', filter: ['==', ['get', 'k'], 'edge'],
-    paint: { 'line-color': '#94a3b8', 'line-width': 1.5, 'line-opacity': ['get', 'o'] },
+    paint: { 'line-color': '#94a3b8', 'line-width': 1.25, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.4, ['get', 'o']] },
   }, beforeId)
   map.addLayer({
     id: 'draft-plate', type: 'fill-extrusion', source: 'draft', filter: ['==', ['get', 'k'], 'plate'],
-    paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 3.5, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.92, 'fill-extrusion-color-transition': { duration: 250 } },
+    paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 3, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.4, 0.55], 'fill-extrusion-color-transition': { duration: 250 } },
   })
 }
 
@@ -291,9 +291,9 @@ export function setDraftImpact(map: maplibregl.Map, d: DraftArea | null, rebuild
   src.setData({
     type: 'FeatureCollection',
     features: [
-      ...RINGS.map(([k, o]): GeoJSON.Feature => ({ type: 'Feature', properties: { k: 'zone', c: d.color, o: d.color.toLowerCase() === '#ffffff' ? Math.min(0.85, o * 2) : Math.min(0.55, o * 1.25) }, geometry: poly(k) })),
+      ...RINGS.map(([k, o]): GeoJSON.Feature => ({ type: 'Feature', properties: { k: 'zone', c: d.color, o: d.color.toLowerCase() === '#ffffff' ? Math.min(0.8, o * 1.9) : Math.min(0.38, o * 1) }, geometry: poly(k) })),
       { type: 'Feature', properties: { k: 'plate', c: d.color }, geometry: poly(0.2) },
-      ...(d.color.toLowerCase() === '#ffffff' ? [{ type: 'Feature', properties: { k: 'edge', o: 0.8 }, geometry: { type: 'LineString', coordinates: ringOf(input, st.radii, 1) } } as GeoJSON.Feature] : []),
+      ...(d.color.toLowerCase() === '#ffffff' ? [{ type: 'Feature', properties: { k: 'edge', o: 0.7 }, geometry: { type: 'LineString', coordinates: ringOf(input, st.radii, 1) } } as GeoJSON.Feature] : []),
     ],
   })
 }
