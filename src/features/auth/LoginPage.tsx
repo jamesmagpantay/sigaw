@@ -1,6 +1,10 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, Info, Loader2 } from 'lucide-react'
+
+const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const wide = () => window.matchMedia('(min-width: 1024px)').matches
+const wait = (ms: number) => new Promise((res) => setTimeout(res, ms))
 import { Logo } from '@/components/Logo'
 import { Button } from '@/components/ui'
 import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
@@ -55,19 +59,25 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [actual, setActual] = useState<Role | null>(null) // the account's role, when it is not the one picked
+  // Signing in works: the flooded street is wiped clear before the app opens. `leaving` keeps this page up meanwhile.
+  const [leaving, setLeaving] = useState(false)
+  const [cleared, setCleared] = useState(false)
 
-  if (user) return <Navigate to={dest(user.role)} replace />
+  if (user && !leaving) return <Navigate to={dest(user.role)} replace />
 
   const clear = () => { setError(null); setActual(null) }
 
   async function enter(role: Role | null) {
     if (busy) return
     setBusy(true)
+    setLeaving(true)
     clear()
     try {
       const u = await signIn(email, password, role)
+      if (wide() && !reduced()) { setCleared(true); await wait(1300) }
       navigate(dest(u.role), { replace: true })
     } catch (err) {
+      setLeaving(false)
       if (err instanceof WrongRoleError) setActual(err.role)
       else setError(err instanceof Error ? err.message : 'Could not sign in. Try again.')
       setBusy(false)
@@ -78,6 +88,9 @@ export default function LoginPage() {
     <div className="min-h-dvh lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <section className="enter-curtain relative hidden overflow-hidden bg-brand-800 lg:block">
         <img src="/landing/hero-before.jpg" alt="A Manila street under knee-deep floodwater, with people wading past a school wall" width="1600" height="900" decoding="async" className="enter-photo absolute inset-0 size-full object-cover" style={{ objectPosition: '50% 60%' }} />
+        <img src="/landing/hero-after.jpg" alt="" width="1600" height="1200" decoding="async" loading="eager" aria-hidden="true" className="absolute inset-0 size-full object-cover"
+          style={{ objectPosition: '50% 60%', clipPath: `inset(0 ${cleared ? 0 : 100}% 0 0)`, transition: 'clip-path 1.2s var(--ease-out-expo)' }} />
+        <span aria-hidden="true" className="absolute inset-y-0 w-0.5 bg-white/90" style={{ left: cleared ? '100%' : '0%', opacity: cleared ? 1 : 0, transition: 'left 1.2s var(--ease-out-expo)' }} />
         {/* A scrim keeps the type legible while the street stays visible. */}
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_58_49/0.94),rgb(8_58_49/0.6)_34%,rgb(8_58_49/0.1)_62%,rgb(8_58_49/0.45))]" />
         <Link to="/" aria-label="SIGAW home" className="enter absolute left-10 top-8" style={d(0.5)}><Logo tone="light" className="h-10" /></Link>
