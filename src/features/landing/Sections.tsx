@@ -6,7 +6,7 @@ import { DEMO_ACCOUNTS, ROLE_HOME, ROLE_LABEL } from '@/data/accounts'
 import { fieldClass } from '@/components/ui'
 import { useSession } from '@/store/session'
 import { cn } from '@/lib/cn'
-import { Duotone } from './Parts'
+import { Duotone, LoopVideo } from './Parts'
 import { MapBase, ZONES } from './HeroMap'
 
 /* ---------- The gap ---------- */
@@ -16,6 +16,7 @@ export function Gap() {
     <section>
       <div className="relative h-[78svh] max-h-[52rem] min-h-[30rem] overflow-hidden bg-brand-800">
         <img src="/landing/gap-flood.jpg" alt="A Manila street under floodwater up to the school fence" width="1600" height="1200" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        <LoopVideo src="/landing/gap-flood.webm" type="video/webm" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-x-0 bottom-0">
           <div className="mx-auto max-w-6xl px-5">
             <div className="max-w-[40rem] bg-brand-800 p-7 text-white md:p-10">

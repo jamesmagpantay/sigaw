@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type React from 'react'
 import { MapPin } from 'lucide-react'
 import { StatusBadge } from '@/components/StatusBadge'
@@ -14,6 +15,44 @@ export function Rings({ className, pulse, burst }: { className?: string; pulse?:
           style={burst === 'go' ? ({ '--o': 1 - i * 0.17, animationDelay: `${i * 0.16}s` } as React.CSSProperties) : pulse ? { animationDelay: `${i * 0.25}s` } : undefined} />
       ))}
     </svg>
+  )
+}
+
+/**
+ * Decorative muted loop that sits over a still. It loads only when near the screen, plays only while visible,
+ * fades in once frames are actually moving, and is skipped entirely under reduced motion or Save-Data.
+ */
+export function LoopVideo({ src, type, className }: { src: string; type: string; className?: string }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [enabled, setEnabled] = useState(false)
+  const [playing, setPlaying] = useState(false)
+
+  useEffect(() => {
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+    setEnabled(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saveData)
+  }, [])
+
+  useEffect(() => {
+    const el = ref.current
+    if (!enabled || !el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) void el.play().catch(() => {})
+      else el.pause()
+    }, { threshold: 0.25 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [enabled])
+
+  if (!enabled) return null
+  return (
+    <video
+      ref={ref}
+      muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} disablePictureInPicture
+      onPlaying={() => setPlaying(true)}
+      className={cn('transition-opacity duration-700', playing ? 'opacity-100' : 'opacity-0', className)}
+    >
+      <source src={src} type={type} />
+    </video>
   )
 }
 
