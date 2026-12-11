@@ -173,19 +173,19 @@ export default function AdminPayroll() {
           {disputed.length > 0 && <p role="status" className="mb-3 flex max-w-2xl items-center gap-2 font-semibold text-danger"><AlertTriangle className="size-5" aria-hidden="true" />{disputed.length} {disputed.length === 1 ? 'payment is' : 'payments are'} disputed by the worker. Check the reference and talk to them.</p>}
           {unconfirmed > 0 && <p className="mb-3 max-w-2xl text-sm text-ink-2">{unconfirmed} paid {unconfirmed === 1 ? 'worker has' : 'workers have'} not confirmed receipt yet.</p>}
           <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-            <table className="w-full min-w-[56rem] text-left text-sm">
+            <table className="stack-table w-full min-w-[56rem] text-left text-sm">
               <thead className="border-b border-line bg-sunken/60 text-xs font-semibold text-ink-2"><tr>{['Worker', 'Zone', 'Calculation', 'Net pay', 'Paid', 'Confirmed by worker'].map((h) => <th key={h} scope="col" className="px-4 py-2.5">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">
                 {rows.map((r) => (
                   <tr key={r.payroll_id}>
-                    <td className="px-4 py-3 font-medium">{r.worker.full_name}</td>
-                    <td className="px-4 py-3 text-ink-2">{zone(r.worker.area_id)}</td>
-                    <td className="px-4 py-3 text-ink-2">{breakdownText(r, peso) || '–'}</td>
-                    <td className="tnum px-4 py-3 font-semibold">{peso(r.amount)}</td>
-                    <td className="px-4 py-3">{r.status === 'paid'
+                    <td data-primary className="px-4 py-3 font-medium">{r.worker.full_name}</td>
+                    <td data-label="Zone" className="px-4 py-3 text-ink-2">{zone(r.worker.area_id)}</td>
+                    <td data-label="Calculation" className="px-4 py-3 text-ink-2">{breakdownText(r, peso) || '–'}</td>
+                    <td data-label="Net pay" className="tnum px-4 py-3 font-semibold">{peso(r.amount)}</td>
+                    <td data-label="Paid" className="px-4 py-3">{r.status === 'paid'
                       ? <>{r.paid_at ? shortDate(r.paid_at) : 'Paid'}<span className="block text-xs text-ink-3">{[r.pay_method && METHOD_LABEL[r.pay_method], r.pay_ref].filter(Boolean).join(' · ')}</span></>
                       : <span className="text-ink-3">Pending</span>}</td>
-                    <td className="px-4 py-3">{r.status !== 'paid' ? <span className="text-ink-3">–</span> : (() => {
+                    <td data-label="Confirmed" className="px-4 py-3">{r.status !== 'paid' ? <span className="text-ink-3">–</span> : (() => {
                       const a = payAnswer(r)
                       return a === 'confirmed' ? <span className="text-st-resolved">Received {shortDate(r.received_at!)}</span>
                         : a === 'disputed' ? <><span className="inline-flex items-center gap-1.5 font-semibold text-danger"><AlertTriangle className="size-4" aria-hidden="true" />Disputed</span><span className="block max-w-56 text-xs text-ink-2">“{r.dispute_note}”</span></>
@@ -204,8 +204,8 @@ export default function AdminPayroll() {
             <h2 id="np" className="text-base">Open the next pay period</h2>
             <p className="mt-0.5 text-sm text-ink-2">Adds a pending payment for every worker at their latest daily rate.</p>
             <div className="mt-3 flex flex-wrap items-end gap-3">
-              <div><label htmlFor="np-in" className="mb-1 block text-sm font-medium">Period label</label>
-                <input autoComplete="off" id="np-in" value={nextLabel} onChange={(e) => setNext(e.target.value)} placeholder="e.g. Dec 1–15, 2026…" aria-invalid={!!nextLabel.trim() && !periodOk} aria-describedby="np-hint" className={cn(fieldClass, 'h-10 w-56')} /></div>
+              <div className="max-sm:w-full"><label htmlFor="np-in" className="mb-1 block text-sm font-medium">Period label</label>
+                <input autoComplete="off" id="np-in" value={nextLabel} onChange={(e) => setNext(e.target.value)} placeholder="e.g. Dec 1–15, 2026…" aria-invalid={!!nextLabel.trim() && !periodOk} aria-describedby="np-hint" className={cn(fieldClass, 'h-10 w-full sm:w-56')} /></div>
               <Button variant="quiet" disabled={!periodOk || periods.includes(nextLabel.trim())} loading={busy} onClick={openPeriod}><Plus className="size-4" aria-hidden="true" />Open period</Button>
             </div>
             <p id="np-hint" className={cn('mt-2 text-sm', nextLabel.trim() && !periodOk ? 'text-danger' : 'text-ink-3')}>{nextLabel.trim() && !periodOk ? 'Use the 1st–15th or the 16th to the last day, like “Dec 16–31, 2026”.' : periods.includes(nextLabel.trim()) ? 'That period is already open.' : 'Pay periods are the 1st–15th and the 16th to the end of the month.'}</p>

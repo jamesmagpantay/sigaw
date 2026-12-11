@@ -43,7 +43,7 @@ function Nav({ reportHref }: { reportHref: string }) {
   const active = useActiveSection(NAV_IDS)
   return (
     <div className="fixed inset-x-0 top-0 z-40 bg-ground shadow-[0_1px_0_var(--color-line)]">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-5">
         <Link to="/" aria-label="SIGAW home"><Logo tone="dark" /></Link>
         <nav aria-label="Page sections" className="hidden items-center gap-1 text-sm font-medium text-ink-2 lg:flex">
           {NAV.map((n) => (
@@ -53,12 +53,12 @@ function Nav({ reportHref }: { reportHref: string }) {
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Link to={user ? ROLE_HOME[user.role] : '/login'}
-            className="hidden h-10 items-center rounded-md border border-line-strong px-4 text-sm font-semibold text-ink transition-colors hover:bg-sunken sm:inline-flex">
+            className="inline-flex h-11 items-center whitespace-nowrap rounded-md border border-line-strong px-3 text-sm font-semibold text-ink transition-colors hover:bg-sunken sm:h-10 sm:px-4">
             {user ? 'Open the app' : 'Sign in'}
           </Link>
-          <Link to={reportHref} className="inline-flex h-10 items-center rounded-md bg-signal px-4 text-sm font-semibold text-ink ring-1 ring-inset ring-brand-800/25 transition-colors hover:bg-signal-hover">
+          <Link to={reportHref} className="inline-flex h-11 items-center whitespace-nowrap rounded-md bg-signal px-3 text-sm sm:h-10 sm:px-4 font-semibold text-ink ring-1 ring-inset ring-brand-800/25 transition-colors hover:bg-signal-hover">
             Report a hazard
           </Link>
         </div>
@@ -204,7 +204,7 @@ export default function Landing() {
               Report a hazard
               <ArrowRight className="size-6 transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </Link>
-            <a href="#demo" className="text-lg font-semibold text-ink underline underline-offset-4">Try the demo first</a>
+            <a href="#demo" className="inline-block py-3 text-lg font-semibold text-ink underline underline-offset-4">Try the demo first</a>
           </div>
         </div>
       </section>
@@ -219,8 +219,8 @@ export default function Landing() {
             </p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-3 font-semibold text-white">
-            {NAV.map((n) => <a key={n.id} href={`#${n.id}`} className="underline-offset-4 hover:underline">{n.label}</a>)}
-            <Link to="/login" className="underline-offset-4 hover:underline">Sign in</Link>
+            {NAV.map((n) => <a key={n.id} href={`#${n.id}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{n.label}</a>)}
+            <Link to="/login" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Sign in</Link>
             <button type="button" onClick={() => window.scrollTo({ top: 0 })} className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-2 transition-colors hover:bg-white/10">
               <ArrowUp className="size-4" aria-hidden="true" />Back to top
             </button>

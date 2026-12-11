@@ -73,14 +73,14 @@ export default function AdminReports() {
         : rows.length === 0 ? <EmptyState title="No reports match" body="Clear a filter or search for something else." />
         : (
           <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-            <table className="w-full min-w-[56rem] text-left text-sm">
+            <table className="stack-table w-full min-w-[56rem] text-left text-sm">
               <thead className="border-b border-line bg-sunken/60 text-xs font-semibold text-ink-2">
                 <tr>{['Report', 'Zone', 'Status', 'Worker', 'Age', ''].map((h, i) => <th key={i} scope="col" className="px-4 py-2.5">{h}</th>)}</tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((r) => (
                   <tr key={r.report_id} onClick={() => setOpenId(r.report_id)} className="cursor-pointer transition-colors hover:bg-sunken/60">
-                    <td className="max-w-md px-4 py-3">
+                    <td data-primary className="max-w-md px-4 py-3">
                       <div className="flex items-center gap-3">
                         <img src={r.photos[0]?.image_url} alt="" width={44} height={44} loading="lazy" decoding="async" className="size-11 shrink-0 rounded-md bg-sunken object-cover" />
                         <div className="min-w-0">
@@ -89,11 +89,11 @@ export default function AdminReports() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-ink-2">{r.area?.area_name ?? 'None'}</td>
-                    <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                    <td className="px-4 py-3 text-ink-2">{r.assignments.length ? <>{r.assignments[0].worker.full_name}{r.assignments.length > 1 && <span className="ml-1.5 rounded-full bg-sunken px-1.5 py-0.5 text-xs font-medium text-ink-2">+{r.assignments.length - 1}</span>}</> : <span className="text-ink-3">Unassigned</span>}</td>
-                    <td className="tnum px-4 py-3 text-ink-2">{formatDistanceToNowStrict(new Date(r.created_at))}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-label="Zone" className="px-4 py-3 text-ink-2">{r.area?.area_name ?? 'None'}</td>
+                    <td data-label="Status" className="px-4 py-3"><StatusBadge status={r.status} /></td>
+                    <td data-label="Worker" className="px-4 py-3 text-ink-2">{r.assignments.length ? <>{r.assignments[0].worker.full_name}{r.assignments.length > 1 && <span className="ml-1.5 rounded-full bg-sunken px-1.5 py-0.5 text-xs font-medium text-ink-2">+{r.assignments.length - 1}</span>}</> : <span className="text-ink-3">Unassigned</span>}</td>
+                    <td data-label="Age" className="tnum px-4 py-3 text-ink-2">{formatDistanceToNowStrict(new Date(r.created_at))}</td>
+                    <td data-action className="px-4 py-3 text-right">
                       <button onClick={(e) => { e.stopPropagation(); setOpenId(r.report_id) }}
                         className="rounded-md px-3 py-1.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50">
                         {r.status === 'pending' ? 'Assign' : 'View'}<span className="sr-only"> {r.category.name} report</span>

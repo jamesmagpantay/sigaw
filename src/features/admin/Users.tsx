@@ -40,15 +40,15 @@ export default function AdminUsers() {
         : rows.length === 0 ? <EmptyState title="No users match" body="Clear the search or pick another role." />
         : (
           <div className="overflow-x-auto rounded-lg border border-line bg-surface">
-            <table className="w-full min-w-[40rem] text-left text-sm">
+            <table className="stack-table w-full min-w-[40rem] text-left text-sm">
               <thead className="border-b border-line bg-sunken/60 text-xs font-semibold text-ink-2"><tr>{['Name', 'Email', 'Role', 'Zone'].map((h) => <th key={h} scope="col" className="px-4 py-2.5">{h}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">
                 {rows.map((u) => (
                   <tr key={u.user_id} className="hover:bg-sunken/60">
-                    <td className="px-4 py-3 font-semibold">{u.full_name}</td>
-                    <td className="px-4 py-3 text-ink-2">{u.email}</td>
-                    <td className="px-4 py-3"><span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', TONE[u.role])}>{ROLE_LABEL[u.role]}</span></td>
-                    <td className="px-4 py-3 text-ink-2">{u.area?.area_name ?? (u.role === 'admin' ? 'All zones' : 'None')}</td>
+                    <td data-primary className="px-4 py-3 font-semibold">{u.full_name}</td>
+                    <td data-label="Email" className="px-4 py-3 text-ink-2">{u.email}</td>
+                    <td data-label="Role" className="px-4 py-3"><span className={cn('rounded-full px-2.5 py-1 text-xs font-semibold', TONE[u.role])}>{ROLE_LABEL[u.role]}</span></td>
+                    <td data-label="Zone" className="px-4 py-3 text-ink-2">{u.area?.area_name ?? (u.role === 'admin' ? 'All zones' : 'None')}</td>
                   </tr>
                 ))}
               </tbody>

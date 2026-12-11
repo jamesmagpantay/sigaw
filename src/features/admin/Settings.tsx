@@ -29,7 +29,7 @@ function ZoneRow({ area, reports, people }: { area: Area; reports: number; peopl
   }
   if (!edit) return (
     <li className="flex flex-wrap items-center gap-x-6 gap-y-1 px-4 py-3">
-      <div className="min-w-0 flex-1"><p className="font-semibold">{area.area_name}</p><p className="text-sm text-ink-2">{area.lgu_name} · {area.city_muni}</p></div>
+      <div className="min-w-40 flex-1 basis-48"><p className="font-semibold">{area.area_name}</p><p className="text-sm text-ink-2">{area.lgu_name} · {area.city_muni}</p></div>
       <p className="tnum text-sm text-ink-2">{reports} reports · {people} people</p>
       <button onClick={() => { setName(area.area_name); setLgu(area.lgu_name); setEdit(true) }} className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50">
         <Pencil className="size-4" aria-hidden="true" />Edit<span className="sr-only"> {area.area_name}</span>
@@ -39,8 +39,8 @@ function ZoneRow({ area, reports, people }: { area: Area; reports: number; peopl
   return (
     <li className="px-4 py-3">
       <form onSubmit={save} className="flex flex-wrap items-end gap-3">
-        <div><label htmlFor={`z-${area.area_id}`} className="mb-1 block text-xs font-medium">Zone name</label><input autoComplete="off" id={`z-${area.area_id}`} value={name} onChange={(e) => setName(e.target.value)} required className={cn(fieldClass, 'h-10 w-56')} /></div>
-        <div><label htmlFor={`l-${area.area_id}`} className="mb-1 block text-xs font-medium">LGU</label><input autoComplete="off" id={`l-${area.area_id}`} value={lgu} onChange={(e) => setLgu(e.target.value)} required className={cn(fieldClass, 'h-10 w-56')} /></div>
+        <div className="max-sm:w-full"><label htmlFor={`z-${area.area_id}`} className="mb-1 block text-xs font-medium">Zone name</label><input autoComplete="off" id={`z-${area.area_id}`} value={name} onChange={(e) => setName(e.target.value)} required className={cn(fieldClass, 'h-10 w-full sm:w-56')} /></div>
+        <div className="max-sm:w-full"><label htmlFor={`l-${area.area_id}`} className="mb-1 block text-xs font-medium">LGU</label><input autoComplete="off" id={`l-${area.area_id}`} value={lgu} onChange={(e) => setLgu(e.target.value)} required className={cn(fieldClass, 'h-10 w-full sm:w-56')} /></div>
         <Button type="submit" loading={a.busy} disabled={!name.trim() || !lgu.trim()}><Check className="size-4" aria-hidden="true" />Save</Button>
         <Button type="button" variant="ghost" onClick={() => { setEdit(false); a.clear() }}>Cancel</Button>
       </form>
@@ -84,8 +84,8 @@ function CategoryRow({ cat, used }: { cat: HazardCategory; used: number }) {
   return (
     <li className="px-4 py-3">
       <form onSubmit={save} className="flex flex-wrap items-end gap-3">
-        <div><label htmlFor={`c-${cat.category_id}`} className="mb-1 block text-xs font-medium">Name</label><input autoComplete="off" id={`c-${cat.category_id}`} value={name} onChange={(e) => setName(e.target.value)} required className={cn(fieldClass, 'h-10 w-56')} /></div>
-        <div className="min-w-60 flex-1"><label htmlFor={`d-${cat.category_id}`} className="mb-1 block text-xs font-medium">Description</label><input autoComplete="off" id={`d-${cat.category_id}`} value={desc} onChange={(e) => setDesc(e.target.value)} className={cn(fieldClass, 'h-10')} /></div>
+        <div className="max-sm:w-full"><label htmlFor={`c-${cat.category_id}`} className="mb-1 block text-xs font-medium">Name</label><input autoComplete="off" id={`c-${cat.category_id}`} value={name} onChange={(e) => setName(e.target.value)} required className={cn(fieldClass, 'h-10 w-full sm:w-56')} /></div>
+        <div className="min-w-0 flex-1 basis-60 max-sm:w-full"><label htmlFor={`d-${cat.category_id}`} className="mb-1 block text-xs font-medium">Description</label><input autoComplete="off" id={`d-${cat.category_id}`} value={desc} onChange={(e) => setDesc(e.target.value)} className={cn(fieldClass, 'h-10')} /></div>
         <Button type="submit" loading={a.busy} disabled={!name.trim()}><Check className="size-4" aria-hidden="true" />Save</Button>
         <Button type="button" variant="ghost" onClick={() => { setEdit(false); a.clear() }}><X className="size-4" aria-hidden="true" />Cancel</Button>
       </form>
@@ -104,8 +104,8 @@ function NewCategory() {
   }
   return (
     <form onSubmit={add} className="flex flex-wrap items-end gap-3 border-t border-line bg-sunken/40 px-4 py-4">
-      <div><label htmlFor="nc-name" className="mb-1 block text-xs font-medium">New category</label><input autoComplete="off" id="nc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Stray animals…" className={cn(fieldClass, 'h-10 w-56')} /></div>
-      <div className="min-w-60 flex-1"><label htmlFor="nc-desc" className="mb-1 block text-xs font-medium">Description</label><input autoComplete="off" id="nc-desc" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. Loose dogs or other animals on the street…" className={cn(fieldClass, 'h-10')} /></div>
+      <div className="max-sm:w-full"><label htmlFor="nc-name" className="mb-1 block text-xs font-medium">New category</label><input autoComplete="off" id="nc-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Stray animals…" className={cn(fieldClass, 'h-10 w-full sm:w-56')} /></div>
+      <div className="min-w-0 flex-1 basis-60 max-sm:w-full"><label htmlFor="nc-desc" className="mb-1 block text-xs font-medium">Description</label><input autoComplete="off" id="nc-desc" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. Loose dogs or other animals on the street…" className={cn(fieldClass, 'h-10')} /></div>
       <Button type="submit" loading={a.busy} disabled={!name.trim()}><Plus className="size-4" aria-hidden="true" />Add category</Button>
       {a.err && <p role="alert" className="basis-full text-sm text-danger">{a.err}</p>}
     </form>

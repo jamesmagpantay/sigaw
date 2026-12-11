@@ -144,7 +144,7 @@ export default function ReportComposer() {
   return (
     <>
       <header className={cn(bar, 'transition-[opacity,translate] duration-300 ease-smooth starting:-translate-y-3 starting:opacity-0 left-3 top-3 flex items-center gap-4 px-4 py-2.5 md:left-4 md:top-4')}>
-        <Link to="/citizen" className="flex items-center gap-2 text-sm font-medium hover:underline" title="Cancel (Esc)"><ArrowLeft className="size-4" aria-hidden="true" />Cancel</Link>
+        <Link to="/citizen" className="flex min-h-11 items-center gap-2 text-sm font-medium hover:underline" title="Cancel (Esc)"><ArrowLeft className="size-4" aria-hidden="true" />Cancel</Link>
         <span className="h-5 w-px bg-line" aria-hidden="true" />
         <h2 ref={titleRef} className="flex items-center gap-2 text-sm font-medium"><Crosshair className="size-4" aria-hidden="true" />Drag map to position pin</h2>
       </header>
@@ -173,7 +173,7 @@ export default function ReportComposer() {
                 <button type="button" onClick={() => file.current?.click()} className="flex size-[5.5rem] flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line-strong text-sm text-ink-2 hover:border-brand-600 hover:bg-brand-50">
                   <Camera className="size-6" strokeWidth={1.5} aria-hidden="true" />Photo
                 </button>
-                <button type="button" onClick={() => setPhoto(ALL_HAZARD_PHOTOS[Math.floor(Math.random() * ALL_HAZARD_PHOTOS.length)])} className="mt-1 block w-full text-center text-[11px] font-medium text-brand-700 hover:underline">Use sample</button>
+                <button type="button" onClick={() => setPhoto(ALL_HAZARD_PHOTOS[Math.floor(Math.random() * ALL_HAZARD_PHOTOS.length)])} className="mt-1 block min-h-11 w-full text-center text-xs font-medium text-brand-700 hover:underline">Use sample</button>
               </>
             )}
           </div>

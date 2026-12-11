@@ -139,6 +139,25 @@ dialog.drawer { overscroll-behavior: contain; }
 @media (pointer: coarse) {
   button:not(.sr-only), [role='tab'], select, input:not([type='checkbox'], [type='radio'], [type='hidden']) { min-height: 44px; }
   main a.touch-link { display: inline-flex; align-items: center; min-height: 44px; }
+  /* Below 16px, iOS Safari zooms the page when a field takes focus and leaves it zoomed. */
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']), select, textarea { font-size: 16px; }
+}
+
+/* Data tables read as one card per row on phones: the first cell is the title, the rest carry their own label.
+   From the md breakpoint up they are ordinary tables. */
+@media (max-width: 47.99rem) {
+  table.stack-table { min-width: 0; }
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .stack-table, .stack-table tbody, .stack-table tfoot, .stack-table tr { display: block; }
+  .stack-table tbody > tr { padding: 0.875rem 1rem; }
+  .stack-table td { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.2rem 0; text-align: right; }
+  .stack-table td[data-label]::before { content: attr(data-label); flex: none; font-size: 0.8125rem; font-weight: 600; color: var(--color-ink-3); text-align: left; }
+  .stack-table td[data-primary] { display: block; padding: 0 0 0.375rem; text-align: left; }
+  .stack-table td[data-action] { display: block; padding: 0.5rem 0 0; text-align: left; }
+  .stack-table td[data-action] > :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 0.75rem; margin-inline-start: -0.75rem; }
+  .stack-table tfoot tr { display: flex; justify-content: space-between; gap: 1rem; padding: 0.875rem 1rem; }
+  .stack-table tfoot td { padding: 0; }
+  .stack-table tfoot td:empty { display: none; }
 }
 
 .skip-link {
