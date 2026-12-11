@@ -11,7 +11,7 @@ const LOOK = {
 }
 
 /** Fetches fresh data for whatever is on screen, without reloading the page. `compact` shows only the icon. */
-export function ReloadButton({ compact, className }: { compact?: boolean; className?: string }) {
+export function ReloadButton({ compact, onDark, className }: { compact?: boolean; onDark?: boolean; className?: string }) {
   const [state, setState] = useState<keyof typeof LOOK>('idle')
   useEffect(() => {
     if (state !== 'done' && state !== 'failed') return
@@ -30,8 +30,8 @@ export function ReloadButton({ compact, className }: { compact?: boolean; classN
   const { label, icon: Icon } = LOOK[state]
   return (
     <button type="button" onClick={run} aria-label="Reload data" title={state === 'failed' ? 'Could not reload. Check your connection and try again.' : 'Reload data'} aria-busy={state === 'busy'}
-      className={cn('inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md text-ink-2 transition-[background-color,color,scale] duration-150 ease-out-expo hover:bg-sunken active:scale-95',
-        compact ? 'size-11' : 'h-9 px-2 text-xs font-semibold', state === 'done' && 'text-st-resolved', state === 'failed' && 'text-danger', className)}>
+      className={cn('inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md transition-[background-color,color,scale] duration-150 ease-out-expo active:scale-95', onDark ? 'text-brand-100 hover:bg-white/10' : 'text-ink-2 hover:bg-sunken',
+        compact ? 'size-11' : 'h-9 px-2 text-xs font-semibold', state === 'done' && (onDark ? 'text-signal' : 'text-st-resolved'), state === 'failed' && (onDark ? 'text-danger-bg' : 'text-danger'), className)}>
       <span key={Icon === RefreshCw ? 'reload' : state} className="transition-[opacity,scale] duration-200 ease-smooth starting:scale-75 starting:opacity-0">
         <Icon className={cn(compact ? 'size-5' : 'size-4', state === 'busy' && 'animate-spin')} strokeWidth={1.75} aria-hidden="true" />
       </span>

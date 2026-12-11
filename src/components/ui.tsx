@@ -3,7 +3,7 @@ import { Link, type LinkProps } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
-const base = 'inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold transition-[background-color,border-color,color,scale] duration-150 ease-out-expo active:scale-[0.97] disabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50'
+const base = 'inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-bold transition-[background-color,border-color,color,scale] duration-150 ease-out-expo active:scale-[0.97] disabled:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50'
 const variants = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700',
   signal: 'bg-signal text-ink ring-1 ring-inset ring-brand-800/25 hover:bg-signal-hover',

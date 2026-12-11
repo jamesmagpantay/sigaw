@@ -79,6 +79,8 @@
     border-radius: 4px;
   }
   input, textarea, select { caret-color: var(--color-brand-600); }
+  /* On the deep-green chrome the green ring would vanish; lime reads there. */
+  aside :focus-visible, .bg-brand-800 :focus-visible { outline-color: var(--color-signal); }
 
   * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
   *::-webkit-scrollbar { width: 10px; height: 10px; }

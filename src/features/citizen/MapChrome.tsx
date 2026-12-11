@@ -223,7 +223,7 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
 /** Bottom-right: the main action. */
 export function ReportButton() {
   return (
-    <Link to="/citizen/report/new" className="absolute bottom-3 right-3 z-10 inline-flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-pop hover:bg-brand-700 md:bottom-4 md:right-4">
+    <Link to="/citizen/report/new" className="absolute bottom-3 right-3 z-10 inline-flex h-12 items-center gap-2 rounded-xl bg-signal px-5 text-sm font-bold text-ink ring-1 ring-inset ring-brand-800/25 shadow-pop hover:bg-signal-hover md:bottom-4 md:right-4">
       <Plus className="size-[18px]" aria-hidden="true" />Report a hazard
     </Link>
   )

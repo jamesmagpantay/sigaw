@@ -54,17 +54,17 @@ export default function AdminOverview() {
     <>
       <PageHeader title="Overview" description="City of Manila · Sta. Mesa demo zones. Live from the reports table." />
 
-      <dl className="mb-8 grid grid-cols-2 divide-x divide-line rounded-lg border border-line bg-surface lg:grid-cols-4">
+      <dl className="mb-8 grid grid-cols-2 divide-x divide-white/15 rounded-lg bg-brand-800 text-brand-50 lg:grid-cols-4">
         {[
           ['Open reports', m.open, 'not yet resolved'],
           ['Waiting for a worker', m.pending.length, 'pending, unassigned'],
           ['Resolved, last 7 days', m.doneWeek, 'with proof photo'],
           ['Average time to resolve', avg, 'from report to proof'],
         ].map(([label, value, note], i) => (
-          <div key={label as string} className={`px-5 py-4 ${i > 1 ? 'max-lg:border-t max-lg:border-line' : ''}`}>
-            <dt className="text-sm text-ink-2">{label}</dt>
-            <dd className="tnum mt-1 font-display text-[1.75rem] font-semibold leading-none">{value}</dd>
-            <dd className="mt-1.5 text-xs text-ink-3">{note}</dd>
+          <div key={label as string} className={`px-5 py-4 ${i > 1 ? 'max-lg:border-t max-lg:border-white/15' : ''}`}>
+            <dt className="text-sm text-brand-100">{label}</dt>
+            <dd className="tnum mt-2 font-display text-[2.5rem] font-bold leading-none tracking-[-0.02em] text-white">{value}</dd>
+            <dd className="mt-2 text-xs text-brand-100/80">{note}</dd>
           </div>
         ))}
       </dl>
@@ -88,7 +88,7 @@ export default function AdminOverview() {
         </ChartCard>
 
         <section className="rounded-lg border border-line bg-surface p-5" aria-labelledby="attn">
-          <h2 id="attn" className="text-base">Needs a worker</h2>
+          <h2 id="attn" className="text-lg">Needs a worker</h2>
           <p className="mt-0.5 mb-3 text-sm text-ink-2">Oldest pending reports first.</p>
           {stale.length === 0 ? <EmptyState title="Nothing waiting" body="Every report has a worker." /> : (
             <ul className="-mx-2 divide-y divide-line">
@@ -100,7 +100,7 @@ export default function AdminOverview() {
                       <span className="block truncate text-sm font-semibold">{r.category.name}</span>
                       <span className="block truncate text-xs text-ink-2">{r.area?.area_name} · {formatDistanceToNowStrict(new Date(r.created_at))} ago</span>
                     </span>
-                    <span className="text-sm font-semibold text-brand-700">Assign</span>
+                    <span className="rounded-md bg-signal px-3 py-1 text-sm font-bold text-ink ring-1 ring-inset ring-brand-800/25">Assign</span>
                   </Link>
                 </li>
               ))}

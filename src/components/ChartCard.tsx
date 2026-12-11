@@ -21,7 +21,7 @@ export function ChartCard({ title, description, legend, table, children, classNa
     <figure className={`rounded-lg border border-line bg-surface p-5 ${className ?? ''}`} aria-labelledby={id}>
       <figcaption className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 id={id} className="text-base">{title}</h2>
+          <h2 id={id} className="text-lg">{title}</h2>
           {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
         </div>
         <button onClick={() => setAsTable((v) => !v)} aria-pressed={asTable}
