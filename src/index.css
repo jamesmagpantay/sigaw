@@ -47,6 +47,7 @@
   --shadow-drawer: -12px 0 32px -12px rgb(22 35 31 / 0.2);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @layer base {
@@ -143,6 +144,10 @@ dialog.drawer { overscroll-behavior: contain; }
 }
 .skip-link:focus { transform: translateY(0); }
 #main:focus { outline: none; }
+
+/* Worker job panel: on phones it is a bottom sheet that rests with only its 4.5rem header showing. Closing is quicker than opening. */
+.job-panel { transition: transform 0.4s var(--ease-drawer); }
+.job-panel[data-collapsed='true'] { transform: translateY(calc(100% - 4.5rem)); transition-duration: 0.28s; }
 
 /* Landing page: pins drop in once, and a placed pin sends out rings like a shout. */
 @keyframes pin-drop {

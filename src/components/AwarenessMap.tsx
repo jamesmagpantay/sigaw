@@ -5,15 +5,16 @@ import { ArrowRight, Box, Check, ChevronUp, Clock, RefreshCw, type LucideIcon } 
 import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
-import { createMap, flyToUser, setupLayers } from '@/components/mapKit'
+import { createMap, emphasizeZone, flyToUser, setupLayers } from '@/components/mapKit'
 import { HAZARD_LOOKS } from '@/lib/hazardZone'
 import { useReportLayer } from '@/lib/useReportLayer'
 import { useViewportReports } from '@/lib/useViewportReports'
 import type { ReportView } from '@/api'
 
 /**
- * Citizen 3D hazard map (MapLibre GL JS, OpenFreeMap tiles). Limited to Metro Manila.
- * Opens on the user's location when permitted, otherwise Sta. Mesa. Loads only the reports in view.
+ * 3D hazard map for citizens and workers (MapLibre GL JS, OpenFreeMap tiles). Limited to Metro Manila.
+ * Opens on `home` when given, otherwise the user's location when permitted, otherwise Sta. Mesa.
+ * Loads only the reports in view, unless `only` says exactly which to show.
  */
 export interface LatLng { lat: number; lng: number }
 
@@ -42,9 +43,15 @@ const PIN_ICONS: Record<ReportView['status'], LucideIcon> = { pending: Clock, as
 /** Small round-cornered card used for the legend and the 3D switch. */
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
 
-export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, picking, onPin, onView, focus, overlay, className }: {
+export function AwarenessMap({ pinned, only, home, padding, selectedId, highlightId, onSelect, picking, onPin, onView, focus, overlay, className }: {
   /** Always shown on the map (for example the citizen's own reports), in addition to whatever is in view. */
   pinned?: ReportView[]
+  /** Show exactly these reports instead of loading whatever is in view. Keep the array stable between renders. */
+  only?: ReportView[]
+  /** Open on this area and outline it more strongly. */
+  home?: { areaId: string; center: LatLng }
+  /** Map edges covered by a panel, so centered points land in the visible part. */
+  padding?: maplibregl.PaddingOptions
   selectedId?: string | null
   highlightId?: string | null
   onSelect?: (report: ReportView | null) => void
@@ -71,7 +78,8 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
 
   useEffect(() => {
     if (!box.current) return
-    const m = createMap(box.current, STA_MESA_CENTER, 15.5)
+    const m = createMap(box.current, home ? [home.center.lng, home.center.lat] : STA_MESA_CENTER, home ? 14.8 : 15.5)
+    if (padding) m.setPadding(padding)
     m.on('click', (e) => {
       const { picking: pick, onSelect: select } = latest.current
       if (pick) m.easeTo({ center: e.lngLat, duration: 450 })
@@ -87,29 +95,34 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
       if (pick) place?.(at)
     })
     m.on('error', () => { if (!m.isStyleLoaded()) setFailed(true) })
-    m.on('load', () => { setupLayers(m, { zones: true }); setMap(m); flyToUser(m, 15.5) })
+    m.on('load', () => { setupLayers(m, { zones: true }); setMap(m); if (home) emphasizeZone(m, home.areaId); else flyToUser(m, 15.5) })
     return () => {
       m.remove()
       setMap(null)
     }
+    // The map is created once; home and padding only matter for where it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const inView = useViewportReports(map, true, undefined, undefined)
+  const inView = useViewportReports(map, !only, undefined, undefined)
   const reports = useMemo(() => {
+    if (only) return only
     const byId = new Map<string, ReportView>()
     for (const r of [...inView, ...(pinned ?? [])]) byId.set(r.report_id, r)
     return [...byId.values()]
-  }, [inView, pinned])
+  }, [inView, pinned, only])
 
   useReportLayer(map, reports, { selectedId, highlightId, picking, onSelect: (r) => onSelect?.(r) })
 
-  // Fly to the selected report.
+  // Fly to the selected report once per selection. A report opened from a link may load after the map does.
+  const flownTo = useRef<string | null>(null)
   useEffect(() => {
+    if (!selectedId) { flownTo.current = null; return }
     const r = reports.find((x) => x.report_id === selectedId)
-    if (map && r) map.flyTo({ center: [r.longitude, r.latitude], zoom: Math.max(map.getZoom(), 16), duration: 700 })
-    // Only when the selection changes, not on every refetch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, selectedId])
+    if (!map || !r || flownTo.current === selectedId) return
+    flownTo.current = selectedId
+    map.flyTo({ center: [r.longitude, r.latitude], zoom: Math.max(map.getZoom(), 16), duration: 700, ...(padding && { padding }) })
+  }, [map, selectedId, reports, padding])
 
   // While filing a report the pin sits at the map center, so report where the center is as soon as that mode starts.
   // On narrow screens the form covers the lower part of the map, so the center moves up into the visible part.
@@ -178,7 +191,7 @@ export function AwarenessMap({ pinned, selectedId, highlightId, onSelect, pickin
         </div>
       )}
       <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} aria-label="3D view"
-        className={cn(card, 'absolute right-3 top-[4.75rem] z-10 inline-flex h-10 items-center gap-2 px-3 text-sm font-semibold lg:hidden', picking && 'hidden')}>
+        className={cn(card, 'absolute right-3 top-[var(--map-tilt-top,4.75rem)] z-10 inline-flex h-10 items-center gap-2 px-3 text-sm font-semibold lg:hidden', picking && 'hidden')}>
         <Box className="size-4" aria-hidden="true" />{tilted ? '3D' : '2D'}
       </button>
 

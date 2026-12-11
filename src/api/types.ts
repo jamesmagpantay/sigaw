@@ -62,6 +62,8 @@ export interface Api {
   /** Merges into an open report of the same category within 50 m, otherwise creates a new one. */
   createReport(input: NewReport): Promise<SubmitResult>
   assignWorker(report_id: string, worker_id: string): Promise<void>
+  /** The signed-in worker takes a pending report in or near their area. Rejects with a readable message if they cannot. */
+  acceptReport(report_id: string): Promise<void>
   startWork(report_id: string): Promise<void>
   resolveReport(report_id: string, action_taken: string, proof_photo_url: string): Promise<void>
   listNotifications(user_id: string): Promise<Notification[]>

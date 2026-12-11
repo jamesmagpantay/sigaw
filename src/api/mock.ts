@@ -3,7 +3,9 @@ import type { Api, ReportView } from '@/api/types'
 import { useMockDb } from '@/store/mockDb'
 import { routeToArea } from '@/data/areas'
 import { haversineMeters, MERGE_RADIUS_M, mainPhotosFirst, maxTier, radiusForCount, tierForCount } from '@/lib/cluster'
+import { metersFromArea, NEARBY_M } from '@/lib/nearby'
 import { periodStart } from '@/lib/payPeriod'
+import { useSession } from '@/store/session'
 
 const delay = <T,>(v: T, ms = 140) => new Promise<T>((r) => setTimeout(() => r(v), ms))
 const db = () => useMockDb.getState()
@@ -137,6 +139,25 @@ export const mockApi: Api = {
       }
     })
     return delay(undefined)
+  },
+
+  acceptReport: async (report_id) => {
+    const me = useSession.getState().user
+    const rep = db().reports.find((r) => r.report_id === report_id)
+    if (me?.role !== 'worker') throw new Error('Only workers can accept jobs.')
+    if (!rep) throw new Error('This report no longer exists.')
+    if (rep.status !== 'pending') throw new Error('Another worker already accepted this job.')
+    if (metersFromArea(me.area_id, rep.latitude, rep.longitude) > NEARBY_M) throw new Error('This report is too far from your assigned area.')
+    const now = new Date().toISOString()
+    commit((d) => ({
+      assignments: [...d.assignments, { assignment_id: newId(), report_id, worker_id: me.user_id, assigned_at: now, action_taken: null, proof_photo_url: null, resolved_at: null }],
+      reports: d.reports.map((r) => (r.report_id === report_id ? { ...r, status: 'assigned' } : r)),
+      notifications: [
+        { notif_id: newId(), user_id: rep.user_id, alert_id: null, report_id, message: 'A worker has been assigned to your report.', is_read: false, sent_at: now },
+        ...d.notifications,
+      ],
+    }))
+    return delay(undefined, 300)
   },
 
   startWork: async (report_id) => {

@@ -14,10 +14,8 @@ const ReportComposer = lazy(() => import('@/features/citizen/ReportComposer'))
 const MyReports = lazy(() => import('@/features/citizen/MyReports'))
 const ReportDetail = lazy(() => import('@/features/citizen/ReportDetail'))
 const Notifications = lazy(() => import('@/features/citizen/Notifications'))
-const WorkerQueue = lazy(() => import('@/features/worker/Queue'))
-const ReportWork = lazy(() => import('@/features/worker/ReportWork'))
-const WorkerHistory = lazy(() => import('@/features/worker/History'))
-const WorkerPayroll = lazy(() => import('@/features/worker/Payroll'))
+const WorkerMap = lazy(() => import('@/features/worker/WorkerMap'))
+const WorkAndPay = lazy(() => import('@/features/worker/WorkAndPay'))
 const AdminReports = lazy(() => import('@/features/admin/Reports'))
 const AdminOverview = lazy(() => import('@/features/admin/Overview'))
 const AdminMap = lazy(() => import('@/features/admin/AdminMap'))
@@ -35,10 +33,10 @@ const PAGES: Record<Role, Record<string, React.ReactNode>> = {
     notifications: <Notifications />,
   },
   worker: {
-    '': <WorkerQueue />,
-    'reports/:id': <ReportWork />,
-    history: <WorkerHistory />,
-    payroll: <WorkerPayroll />,
+    record: <WorkAndPay />,
+    // Old addresses, now one page.
+    history: <Navigate to="/worker/record" replace />,
+    payroll: <Navigate to="/worker/record" replace />,
     notifications: <Notifications base="/worker" />,
   },
   admin: { '': <AdminOverview />, reports: <AdminReports />, map: <AdminMap />, alerts: <AdminAlerts />, payroll: <AdminPayroll />, workers: <AdminWorkers />, users: <AdminUsers />, settings: <AdminSettings /> },
@@ -55,22 +53,23 @@ function guard(role: Role) {
 
 const Fallback = () => <div className="p-8 text-ink-3" role="status">Loading</div>
 
-/** The citizen map home and the report popup share one mounted screen (report/new is its child route), so the map never reloads. */
-const MAP_HOME = ['', 'report/new']
-const citizenHome: RouteObject = {
-  element: <CitizenDashboard />,
-  children: [{ index: true }, { path: 'report/new', element: <ReportComposer /> }],
+/** Map homes stay mounted while their child routes change, so the map never reloads. */
+const MAP_HOME: Partial<Record<Role, RouteObject>> = {
+  citizen: { element: <CitizenDashboard />, children: [{ index: true }, { path: 'report/new', element: <ReportComposer /> }] },
+  worker: { element: <WorkerMap />, children: [{ index: true }, { path: 'reports/:id' }] },
 }
 
 function roleRoute(role: Role) {
   const rels = [...new Set(['', ...NAV[role].map((n) => n.to.replace(new RegExp(`^/${role}/?`), '')), ...Object.keys(PAGES[role])])]
+  const home = MAP_HOME[role]
+  const taken = home?.children?.map((c) => c.path ?? '') ?? []
   return {
     path: role,
     loader: guard(role),
     element: <AppShell />,
     children: [
-      ...(role === 'citizen' ? [citizenHome] : []),
-      ...rels.filter((rel) => !(role === 'citizen' && MAP_HOME.includes(rel))).map((rel): RouteObject => ({
+      ...(home ? [home] : []),
+      ...rels.filter((rel) => !taken.includes(rel)).map((rel): RouteObject => ({
         path: rel || undefined,
         index: rel === '',
         element: PAGES[role][rel] ?? <Placeholder />,

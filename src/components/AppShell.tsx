@@ -47,6 +47,11 @@ export function AppShell() {
   const items = NAV[user.role]
   // The citizen home is a full-bleed map: no page padding or max width.
   const bleed = user.role === 'citizen' && ['/citizen', '/citizen/report/new'].includes(pathname.replace(/\/$/, ''))
+  // The worker map keeps the sidebar and fills the rest of the page.
+  const mapPage = bleed || (user.role === 'worker' && /^\/worker(\/reports\/[^/]+)?\/?$/.test(pathname))
+
+  // A job opened on the worker map is still the map, though its address differs.
+  const onMap = (to: string) => mapPage && to === `/${user.role}`
 
   async function switchTo(email: string, password: string, home: string) {
     await signIn(email, password)
@@ -68,7 +73,7 @@ export function AppShell() {
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-ink-2 transition-colors hover:bg-sunken',
-                  isActive && 'bg-brand-100 font-semibold text-brand-800 hover:bg-brand-100',
+                  (isActive || onMap(to)) && 'bg-brand-100 font-semibold text-brand-800 hover:bg-brand-100',
                 )
               }
             >
@@ -115,7 +120,7 @@ export function AppShell() {
       </aside>
       )}
 
-      <div className={cn('flex min-h-dvh min-w-0 flex-col pb-16 md:pb-0', !bleed && 'md:min-h-0')}>
+      <div className={cn('flex min-h-dvh min-w-0 flex-col pb-16 md:pb-0', !bleed && 'md:min-h-0', mapPage && !bleed && 'pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))]')}>
         {(offline || !isLiveBackend) && <OfflineBanner admin={user.role === 'admin'} lost={isLiveBackend} />}
         <header className={cn('sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden', bleed && 'hidden')}>
           <Logo />
@@ -126,7 +131,7 @@ export function AppShell() {
             </button>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className={cn('w-full flex-1', bleed ? 'relative min-h-[32rem]' : 'mx-auto max-w-[1280px] px-5 py-6 md:px-8 md:py-8')}>
+        <main id="main" tabIndex={-1} className={cn('w-full flex-1', mapPage ? 'relative min-h-[32rem]' : 'mx-auto max-w-[1280px] px-5 py-6 md:px-8 md:py-8')}>
           <Outlet />
         </main>
       </div>
@@ -147,7 +152,7 @@ export function AppShell() {
         <div className="flex">
           {(items.length > 5 ? items.slice(0, 4) : items).map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end}
-              className={({ isActive }) => cn('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3', isActive && 'text-brand-700')}>
+              className={({ isActive }) => cn('flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-3', (isActive || onMap(to)) && 'text-brand-700')}>
               <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
               <span className="max-w-full truncate px-1">{label}</span>
             </NavLink>

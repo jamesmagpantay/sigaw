@@ -62,6 +62,14 @@ export function addAreaZones(map: maplibregl.Map, beforeId: string | undefined):
   map.addLayer({ id: 'zones-line', type: 'line', source: 'zones', paint: { 'line-color': '#0f5c4d', 'line-width': 1.5, 'line-dasharray': [3, 3] } }, beforeId)
 }
 
+/** Makes one zone (the worker's own area) stand out from the others. */
+export function emphasizeZone(map: maplibregl.Map, areaId: string): void {
+  const own: maplibregl.ExpressionSpecification = ['==', ['get', 'area_id'], areaId]
+  map.setPaintProperty('zones-fill', 'fill-opacity', ['case', own, 0.12, 0.02])
+  map.setPaintProperty('zones-line', 'line-width', ['case', own, 2.5, 1])
+  map.setPaintProperty('zones-line', 'line-opacity', ['case', own, 1, 0.45])
+}
+
 /** Clustered centroids with counts, shown below the LOD zoom. Each point carries its thread's report_count. */
 export function addClusterLayers(map: maplibregl.Map, lodZoom: number): void {
   map.addSource('lod', {

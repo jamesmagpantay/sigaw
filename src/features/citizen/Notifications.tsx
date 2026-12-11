@@ -11,15 +11,16 @@ import { cn } from '@/lib/cn'
 export default function Notifications({ base = '/citizen' }: { base?: string }) {
   const user = useSession((s) => s.user)!
   const { data, error, reload } = useQuery(() => api.listNotifications(user.user_id), [user.user_id])
+  const worker = user.role === 'worker'
   const unread = data?.filter((n) => !n.is_read).length ?? 0
 
   return (
     <>
-      <PageHeader title="Notifications" description="Status changes on your reports and alerts for your area."
+      <PageHeader title="Notifications" description={worker ? 'Jobs assigned to you and alerts for your area.' : 'Status changes on your reports and alerts for your area.'}
         actions={unread > 0 ? <Button variant="quiet" onClick={() => api.markNotificationsRead(user.user_id)}>Mark all as read</Button> : undefined} />
       {error ? <ErrorState message={error} onRetry={reload} />
         : !data ? <ListSkeleton />
-        : data.length === 0 ? <EmptyState title="Nothing yet" body="You will be notified when a worker is assigned, when your report is resolved, and when your area has an alert." />
+        : data.length === 0 ? <EmptyState title="Nothing yet" body={worker ? 'You will be notified when the LGU assigns you a job and when your area has an alert.' : 'You will be notified when a worker is assigned, when your report is resolved, and when your area has an alert.'} />
         : <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {data.map((n) => {
               const Icon = n.alert_id ? Megaphone : n.report_id ? ClipboardCheck : Bell

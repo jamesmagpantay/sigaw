@@ -1,6 +1,7 @@
 import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto } from '@/types'
 import type { Api, ReportView } from '@/api/types'
 import { supabase } from '@/lib/supabase'
+import { isNetworkError } from '@/store/connection'
 import { useDataVersion } from '@/store/dataVersion'
 import { periodStart } from '@/lib/payPeriod'
 import { mainPhotosFirst } from '@/lib/cluster'
@@ -119,6 +120,18 @@ export const supabaseApi: Api = {
 
   async assignWorker(report_id, worker_id) {
     ok(await sb().from('assignment').insert({ report_id, worker_id }))
+    bump()
+  },
+  async acceptReport(report_id) {
+    // accept_report() locks the row, so two workers cannot take the same job.
+    const { error } = await sb().rpc('accept_report', { p_report: report_id })
+    if (error) {
+      if (error.code === 'PGRST202') throw new Error('Accepting jobs is not set up on the server yet (database migration 004).')
+      const failure = new Error(error.message)
+      if (isNetworkError(failure)) throw failure
+      bump() // someone else may have changed the report: show its current state
+      throw new Error(error.code === 'P0001' ? error.message : 'That did not save. Check your connection and try again.')
+    }
     bump()
   },
   async startWork(report_id) {
