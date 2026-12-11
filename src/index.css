@@ -218,6 +218,11 @@ dialog.drawer { overscroll-behavior: contain; }
 .awareness-map .maplibregl-ctrl-bottom-left { bottom: var(--map-inset-bottom, 0px); }
 .awareness-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl { margin: 0 16px 16px 0; }
 
+/* Phones pinch to zoom; the +/- stack only crowds the map. */
+@media (max-width: 47.99rem) and (pointer: coarse) {
+  .awareness-map .maplibregl-ctrl-bottom-right { display: none; }
+}
+
 /* Where the user is, on the map. */
 .user-dot { width: 18px; height: 18px; border-radius: 50%; background: #2f8fe8; border: 3px solid #fff; box-shadow: 0 0 0 7px rgb(47 143 232 / 0.22), 0 1px 4px rgb(0 0 0 / 0.35); pointer-events: none; }
 

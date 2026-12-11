@@ -15,16 +15,18 @@ function OfflineBanner({ admin, lost }: { admin: boolean; lost: boolean }) {
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   return (
-    <div role="status" className="border-b border-signal/30 bg-signal-50 px-5 py-2.5 text-sm text-signal-ink md:px-8">
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-1.5">
+    <div role="status" className="border-b border-signal/30 bg-signal-50 px-4 py-1.5 text-sm text-signal-ink md:px-8 md:py-2.5">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-0.5">
         <p className="flex min-w-0 flex-1 items-center gap-2 font-medium">
           <WifiOff className="size-4 shrink-0" aria-hidden="true" />
-          {lost ? 'Connection lost. You are using demo data stored on this device; changes will not reach other people.' : 'No database is connected. This runs on demo data stored in this browser.'}
+          {lost
+            ? <><span className="md:hidden">Connection lost. Using demo data on this device.</span><span className="hidden md:inline">Connection lost. You are using demo data stored on this device; changes will not reach other people.</span></>
+            : <><span className="md:hidden">Demo data on this device.</span><span className="hidden md:inline">No database is connected. This runs on demo data stored in this browser.</span></>}
         </p>
         <div className="flex items-center gap-2">
           {admin && (
             <button disabled={busy} onClick={async () => { if (!confirm) { setConfirm(true); return } setBusy(true); await api.resetDemo(); setBusy(false); setConfirm(false) }}
-              className="rounded-md px-2.5 py-1 font-semibold underline underline-offset-2 hover:bg-signal/10">
+              className="whitespace-nowrap rounded-md px-2.5 py-1 font-semibold underline underline-offset-2 hover:bg-signal/10">
               {busy ? 'Resetting' : confirm ? 'Click again to reset this device’s demo data' : 'Reset demo data'}
             </button>
           )}

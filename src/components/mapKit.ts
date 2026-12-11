@@ -21,8 +21,11 @@ export const EMPTY_POINTS: FeatureCollection = { type: 'FeatureCollection', feat
 export function createMap(container: HTMLElement, center: [number, number], zoom: number): maplibregl.Map {
   const map = new maplibregl.Map({
     container, style: STYLE_URL, center, zoom, minZoom: MIN_ZOOM, maxBounds: NCR_BOUNDS,
-    pitch: PITCH_3D, bearing: BEARING_3D, maxPitch: 70,
+    pitch: PITCH_3D, bearing: BEARING_3D, maxPitch: 70, attributionControl: false,
   })
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left')
+  // Compact attribution opens by itself on first draw; start it folded to the (i) button.
+  map.once('load', () => container.querySelectorAll('.maplibregl-compact-show').forEach((el) => { el.classList.remove('maplibregl-compact-show'); el.removeAttribute('open') }))
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
   return map
 }

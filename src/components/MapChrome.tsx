@@ -112,9 +112,9 @@ function RecentReport({ report }: { report: ReportView | undefined }) {
   return (
     <section aria-label={report.status === 'resolved' ? 'Your latest report' : 'Your active report'} inert={!visible} aria-hidden={!visible}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
-      className={cn(card, 'absolute left-3 right-3 top-[5.25rem] z-10 flex gap-3.5 bg-surface p-3 transition-[opacity,translate] duration-500 ease-smooth sm:right-auto sm:w-[26rem] md:left-4 md:top-[5.75rem] lg:left-[5.75rem]',
+      className={cn(card, 'absolute left-3 right-3 top-[5.25rem] z-10 flex gap-3 bg-surface p-2.5 transition-[opacity,translate] duration-500 ease-smooth sm:right-auto sm:w-[26rem] md:left-4 md:top-[5.75rem] lg:left-[5.75rem]',
         visible ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0')}>
-      <img src={report.photos[0]?.image_url} alt="" width={96} height={96} decoding="async" className="size-20 shrink-0 rounded-md bg-sunken object-cover md:size-24" />
+      <img src={report.photos[0]?.image_url} alt="" width={96} height={96} decoding="async" className="size-16 shrink-0 rounded-md bg-sunken object-cover md:size-24" />
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="text-sm text-ink-2">{report.status === 'resolved' ? 'Your latest report' : 'Your active report'}</p>
         <p className="truncate text-lg font-bold leading-tight text-ink">{report.category.name}</p>
@@ -171,8 +171,8 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
 
   return (
     <>
-    <header className={cn(card, 'absolute left-3 right-3 top-3 z-20 flex items-center gap-3 px-3 py-2.5 md:left-4 md:right-4 md:px-4 md:py-3 lg:right-auto lg:w-fit lg:max-w-[calc(100%-2rem)]')}>
-      <Link to={ROLE_HOME[role]} aria-label="SIGAW home" className="flex min-h-11 shrink-0 items-center"><Logo className="h-8" /></Link>
+    <header className={cn(card, 'absolute left-3 right-3 top-3 z-20 flex items-center gap-1 px-3 py-1.5 md:gap-3 md:left-4 md:right-4 md:px-4 md:py-3 lg:right-auto lg:w-fit lg:max-w-[calc(100%-2rem)]')}>
+      <Link to={ROLE_HOME[role]} aria-label="SIGAW home" className="hidden min-h-11 shrink-0 items-center md:flex"><Logo className="h-8" /></Link>
       <span className="hidden h-8 w-px bg-line md:block" aria-hidden="true" />
       <div ref={box} className="relative min-w-0 flex-1 md:w-72 md:flex-none xl:w-96">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
