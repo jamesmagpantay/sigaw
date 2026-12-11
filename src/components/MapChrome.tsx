@@ -14,7 +14,7 @@ import { STATUS_META } from '@/lib/status'
 import { StatusBadge } from '@/components/StatusBadge'
 import { useConnection } from '@/store/connection'
 import { useSession } from '@/store/session'
-import type { LatLng } from './reportContext'
+import type { LatLng } from '@/components/AwarenessMap'
 
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
 
@@ -60,15 +60,17 @@ function AccountMenu({ className, side }: { className?: string; side: 'right' | 
   )
 }
 
-/** The slim floating icon rail on the left of the map (desktop). */
-export function MapRail({ openCount }: { openCount: number }) {
+/** The slim floating icon rail on the left of the map (desktop). Same for every role; the citizen's also shows open and unread counts. */
+export function MapRail({ openCount = 0 }: { openCount?: number }) {
   const user = useSession((s) => s.user)!
   const notes = useQuery(() => api.listNotifications(user.user_id), [user.user_id])
   const unread = notes.data?.some((n) => !n.is_read) ?? false
-  const badge: Record<string, number | boolean> = { '/citizen/reports': openCount, '/citizen/notifications': unread }
+  const badge: Record<string, number | boolean> = user.role === 'citizen'
+    ? { '/citizen/reports': openCount, '/citizen/notifications': unread }
+    : { [`/${user.role}/notifications`]: unread }
   return (
     <nav aria-label="Main" className={cn(card, 'absolute left-4 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-1 p-1.5 md:flex lg:top-[6.5rem] lg:translate-y-0')}>
-      {NAV.citizen.map(({ to, label, icon: Icon, end }) => {
+      {NAV[user.role].map(({ to, label, icon: Icon, end }) => {
         const b = badge[to]
         return (
           <NavLink key={to} to={to} end={end} aria-label={label} title={label}
@@ -130,11 +132,12 @@ function RecentReport({ report }: { report: ReportView | undefined }) {
 /** Top bar of the map home: logo, search, where the map is looking, and system status. */
 export function TopBar({ reports, latest, center, onFocus, onSelect }: {
   reports: ReportView[]
-  latest: ReportView | undefined
+  latest?: ReportView
   center: LatLng | null
   onFocus: (p: LatLng, zoom?: number) => void
   onSelect: (r: ReportView) => void
 }) {
+  const role = useSession((s) => s.user)!.role
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
@@ -169,7 +172,7 @@ export function TopBar({ reports, latest, center, onFocus, onSelect }: {
   return (
     <>
     <header className={cn(card, 'absolute left-3 right-3 top-3 z-20 flex items-center gap-3 px-3 py-2.5 md:left-4 md:right-4 md:px-4 md:py-3 lg:right-auto lg:w-fit lg:max-w-[calc(100%-2rem)]')}>
-      <Link to="/citizen" aria-label="SIGAW home" className="shrink-0"><Logo className="h-8" /></Link>
+      <Link to={ROLE_HOME[role]} aria-label="SIGAW home" className="shrink-0"><Logo className="h-8" /></Link>
       <span className="hidden h-8 w-px bg-line md:block" aria-hidden="true" />
       <div ref={box} className="relative min-w-0 flex-1 md:w-72 md:flex-none xl:w-96">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />

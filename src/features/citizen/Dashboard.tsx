@@ -8,7 +8,7 @@ import type { ReportView } from '@/api'
 import { StatusBadge } from '@/components/StatusBadge'
 import { isReporter } from '@/lib/cluster'
 import { cn } from '@/lib/cn'
-import { MapRail, ReportButton, TopBar } from './MapChrome'
+import { MapRail, ReportButton, TopBar } from '@/components/MapChrome'
 import type { ReportMapContext } from './reportContext'
 
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'

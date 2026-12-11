@@ -49,10 +49,12 @@ export function AppShell() {
   const setMore = (v: boolean | ((m: boolean) => boolean)) => setMoreAt((typeof v === 'function' ? v(more) : v) ? pathname : null)
   if (!user) return null
   const items = NAV[user.role]
-  // The citizen home is a full-bleed map: no page padding or max width.
-  const bleed = user.role === 'citizen' && ['/citizen', '/citizen/report/new'].includes(pathname.replace(/\/$/, ''))
-  // The worker map keeps the sidebar and fills the rest of the page.
-  const mapPage = bleed || (user.role === 'worker' && /^\/worker(\/reports\/[^/]+)?\/?$/.test(pathname))
+  // The three map pages (citizen home, worker jobs map, LGU hazard map) are full-bleed: no sidebar, page padding or max width.
+  const path = pathname.replace(/\/$/, '')
+  const mapPage = user.role === 'citizen' ? ['/citizen', '/citizen/report/new'].includes(path)
+    : user.role === 'worker' ? /^\/worker(\/reports\/[^/]+)?$/.test(path)
+    : path === '/admin/map'
+  const bleed = mapPage
 
   // A job opened on the worker map is still the map, though its address differs.
   const onMap = (to: string) => mapPage && to === `/${user.role}`
@@ -125,7 +127,7 @@ export function AppShell() {
       </div>
       </aside>
 
-      <div className={cn('flex min-h-dvh min-w-0 flex-col pb-16 md:pb-0', !bleed && 'md:min-h-0', mapPage && !bleed && 'pb-[calc(3.5rem+1px+env(safe-area-inset-bottom))]')}>
+      <div className={cn('flex min-h-dvh min-w-0 flex-col pb-16 md:pb-0', !bleed && 'md:min-h-0')}>
         {(offline || !isLiveBackend) && <OfflineBanner admin={user.role === 'admin'} lost={isLiveBackend} />}
         <header className={cn('sticky top-0 z-20 flex items-center justify-between gap-3 bg-brand-800 px-5 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden', bleed && 'hidden')}>
           <Logo tone="light" />

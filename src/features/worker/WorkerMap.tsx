@@ -3,7 +3,8 @@ import { useMatch, useNavigate } from 'react-router-dom'
 import { ChevronUp } from 'lucide-react'
 import { api, useQuery } from '@/api/hooks'
 import type { ReportView } from '@/api'
-import { AwarenessMap } from '@/components/AwarenessMap'
+import { AwarenessMap, type LatLng } from '@/components/AwarenessMap'
+import { MapRail, TopBar } from '@/components/MapChrome'
 import { ErrorState, Skeleton } from '@/components/states'
 import { Button } from '@/components/ui'
 import { AREAS } from '@/data/areas'
@@ -31,6 +32,9 @@ export default function WorkerMap() {
   const linked = useQuery(async () => ({ id, report: id ? await api.getReport(id) : null }), [id])
   const [expanded, setExpanded] = useState(false) // phones: is the list pulled up?
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
+  const [center, setCenter] = useState<LatLng | null>(null)
+  const [focus, setFocus] = useState<(LatLng & { key: number; zoom?: number }) | null>(null)
+  const focusOn = useCallback((p: LatLng, zoom?: number) => setFocus({ ...p, key: Date.now(), zoom }), [])
 
   // The fetched report is the freshest; the list's copy shows at once while it loads.
   const fetched = linked.data?.id === id ? linked.data : null
@@ -54,9 +58,11 @@ export default function WorkerMap() {
   const summary = `${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'} · ${open.length} nearby`
 
   return (
-    <div className="awareness-map absolute inset-0 overflow-hidden [--map-inset-bottom:4.5rem] [--map-tilt-top:0.75rem] lg:[--map-inset-bottom:0px] lg:[--map-inset-right:25rem]">
+    <div className="awareness-map absolute inset-0 overflow-hidden [--map-inset-bottom:4.5rem] lg:[--map-inset-bottom:0px] lg:[--map-inset-right:25rem]">
       <h1 className="sr-only">Jobs map</h1>
-      <AwarenessMap only={onMap} home={home} padding={padding} selectedId={id} onSelect={select} className="absolute inset-0 rounded-none border-0" />
+      <AwarenessMap only={onMap} home={home} padding={padding} selectedId={id} onSelect={select} onView={setCenter} focus={focus} recenterArea={user.area_id} className="absolute inset-0 rounded-none border-0" />
+      <MapRail />
+      <TopBar reports={all} center={center} onFocus={focusOn} onSelect={select} />
 
       <section aria-label="Jobs" data-collapsed={collapsed} onKeyDown={(e) => { if (e.key === 'Escape') select(null) }}
         className="job-panel absolute inset-x-0 bottom-0 z-10 flex max-h-[70%] flex-col rounded-t-2xl border-t border-line bg-surface shadow-pop lg:inset-x-auto lg:bottom-auto lg:right-4 lg:top-4 lg:max-h-[calc(100%-2rem)] lg:w-96 lg:rounded-lg lg:border">
