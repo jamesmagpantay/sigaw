@@ -21,7 +21,6 @@ export default function ReportDetail() {
   if (loading && !r) return <>{back}<Skeleton className="h-8 w-64" /><Skeleton className="mt-6 h-80" /></>
   if (!r) return <>{back}<EmptyState title="Report not found" body="It may have been removed, or the link is wrong." action={<ButtonLink to="/citizen/reports" variant="quiet">Back to my reports</ButtonLink>} /></>
 
-  const a = r.assignment
   const main = r.photos.filter((p) => p.entry_id === null)
   return (
     <>
@@ -82,14 +81,14 @@ export default function ReportDetail() {
             </section>
           )}
 
-          {a?.resolved_at && a.proof_photo_url && (
-            <section aria-labelledby="proof" className="rounded-lg border border-st-resolved/30 bg-st-resolved-bg/50 p-4">
-              <h2 id="proof" className="mb-1 text-lg">Resolved by {a.worker.full_name}</h2>
-              <p className="mb-3 text-sm text-ink-2">{format(new Date(a.resolved_at), 'MMM d, yyyy, h:mm a')}</p>
-              <img src={a.proof_photo_url} alt="Proof photo from the worker after the fix" className="aspect-[3/2] w-full max-w-md rounded-md border border-line object-cover" />
-              {a.action_taken && <p className="mt-3 max-w-prose"><strong>Action taken: </strong>{a.action_taken}</p>}
+          {r.assignments.filter((w) => w.resolved_at && w.proof_photo_url).map((w) => (
+            <section key={w.assignment_id} aria-labelledby={`proof-${w.assignment_id}`} className="rounded-lg border border-st-resolved/30 bg-st-resolved-bg/50 p-4">
+              <h2 id={`proof-${w.assignment_id}`} className="mb-1 text-lg">{r.status === 'resolved' ? 'Resolved' : 'Finished'} by {w.worker.full_name}</h2>
+              <p className="mb-3 text-sm text-ink-2">{format(new Date(w.resolved_at!), 'MMM d, yyyy, h:mm a')}</p>
+              <img src={w.proof_photo_url!} alt={`Proof photo from ${w.worker.full_name} after the fix`} className="aspect-[3/2] w-full max-w-md rounded-md border border-line object-cover" />
+              {w.action_taken && <p className="mt-3 max-w-prose"><strong>Action taken: </strong>{w.action_taken}</p>}
             </section>
-          )}
+          ))}
         </div>
 
         <aside className="space-y-6">

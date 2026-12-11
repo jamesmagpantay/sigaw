@@ -17,8 +17,10 @@ export interface ReportView extends Omit<Report, 'user_id'> {
   photos: ReportPhoto[]
   /** Follow-up reports merged into this thread, oldest first. */
   entries: ThreadEntry[]
-  /** The current assignment, if any (never one that was replaced). */
+  /** The assignment this viewer sees first: their own if they are on the job, else the one still being worked (or the last finished). Never one that was replaced. */
   assignment: (Assignment & { worker: AppUser }) | null
+  /** Everyone on the job, oldest first. Never includes workers who were taken off. */
+  assignments: (Assignment & { worker: AppUser })[]
 }
 
 /** Reports inside a map viewport. `bbox` is [west, south, east, north] in degrees. */
@@ -65,10 +67,12 @@ export interface Api {
   /** Merges into an open report of the same category within 50 m, otherwise creates a new one. */
   createReport(input: NewReport): Promise<SubmitResult>
   /**
-   * The admin gives a report to a worker of the same city. `current` is the worker the admin saw on it (null for none):
+   * The admin gives a report to a worker of the same city. `current` is the worker being replaced (null when nobody is on the job):
    * if that changed meanwhile the call rejects with a JobError and changes nothing.
    */
   assignWorker(report_id: string, worker_id: string, current: string | null): Promise<void>
+  /** The admin adds another worker of the same city to a job that already has one. Only the LGU can do this. */
+  addWorker(report_id: string, worker_id: string): Promise<void>
   /** The signed-in worker takes a pending report in or near their area, in the same city. Rejects with a JobError if they cannot. */
   acceptReport(report_id: string): Promise<void>
   startWork(report_id: string): Promise<void>

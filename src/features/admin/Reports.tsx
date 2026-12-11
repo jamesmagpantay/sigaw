@@ -29,14 +29,14 @@ export default function AdminReports() {
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 4500); return () => clearTimeout(t) }, [notice])
 
   const rows = useMemo(() => (data ?? []).filter((r) =>
-    (status === 'all' || r.status === status) && (!workerId || r.assignment?.worker_id === workerId) && (!area || r.area_id === area) && (!cat || r.category_id === cat)
+    (status === 'all' || r.status === status) && (!workerId || r.assignments.some((a) => a.worker_id === workerId)) && (!area || r.area_id === area) && (!cat || r.category_id === cat)
     && (!q || `${r.description} ${r.category.name} ${r.reporter?.full_name ?? ''}`.toLowerCase().includes(q.toLowerCase()))), [data, status, area, cat, q, workerId])
   const open = data?.find((r) => r.report_id === openId)
   const count = (s: ReportStatus) => data?.filter((r) => r.status === s).length
 
   return (
     <>
-      <PageHeader title="Reports" description="Every report routed to your LGU. Open one to assign or reassign a worker." />
+      <PageHeader title="Reports" description="Every report routed to your LGU. Open one to assign workers, add more, or replace one." />
       <div aria-live="polite" className="min-h-0">
         {notice && <p className="mb-4 flex items-center gap-2 rounded-md bg-st-resolved-bg px-4 py-2.5 text-sm font-medium text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />{notice}</p>}
       </div>
@@ -51,7 +51,7 @@ export default function AdminReports() {
       </div>
       {workerId && (
         <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-brand-100 py-1 pl-3 pr-1.5 text-sm font-medium text-brand-800">
-          Worker: {data?.find((r) => r.assignment?.worker_id === workerId)?.assignment?.worker.full_name ?? 'selected worker'}
+          Worker: {data?.flatMap((r) => r.assignments).find((a) => a.worker_id === workerId)?.worker.full_name ?? 'selected worker'}
           <button onClick={() => setSp({}, { replace: true })} aria-label="Clear worker filter" className="grid size-6 place-items-center rounded-full hover:bg-brand-50"><X className="size-4" aria-hidden="true" /></button>
         </p>
       )}
@@ -91,7 +91,7 @@ export default function AdminReports() {
                     </td>
                     <td className="px-4 py-3 text-ink-2">{r.area?.area_name ?? 'None'}</td>
                     <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                    <td className="px-4 py-3 text-ink-2">{r.assignment?.worker.full_name ?? <span className="text-ink-3">Unassigned</span>}</td>
+                    <td className="px-4 py-3 text-ink-2">{r.assignments.length ? <>{r.assignments[0].worker.full_name}{r.assignments.length > 1 && <span className="ml-1.5 rounded-full bg-sunken px-1.5 py-0.5 text-xs font-medium text-ink-2">+{r.assignments.length - 1}</span>}</> : <span className="text-ink-3">Unassigned</span>}</td>
                     <td className="tnum px-4 py-3 text-ink-2">{formatDistanceToNowStrict(new Date(r.created_at))}</td>
                     <td className="px-4 py-3 text-right">
                       <button onClick={(e) => { e.stopPropagation(); setOpenId(r.report_id) }}
@@ -108,7 +108,7 @@ export default function AdminReports() {
 
       <Drawer open={!!open} onClose={() => { setOpenId(null); if (sp.has('report')) setSp({}, { replace: true }) }} title="Report details">
         {open && <AssignPanel key={open.report_id} report={open}
-          onAssigned={(name) => { setOpenId(null); setNotice(`Assigned to ${name}. They and the reporter have been notified.`) }} />}
+          onAssigned={(message) => { setOpenId(null); setNotice(message) }} />}
       </Drawer>
     </>
   )

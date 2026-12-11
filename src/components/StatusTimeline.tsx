@@ -2,6 +2,7 @@ import { format } from 'date-fns'
 import { Check } from 'lucide-react'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
+import { nameList } from '@/lib/crew'
 import type { ReportView } from '@/api'
 
 const when = (iso?: string | null) => (iso ? format(new Date(iso), 'MMM d, h:mm a') : null)
@@ -9,8 +10,9 @@ const when = (iso?: string | null) => (iso ? format(new Date(iso), 'MMM d, h:mm 
 export function StatusTimeline({ report }: { report: ReportView }) {
   const reached = STATUS_ORDER.indexOf(report.status)
   const a = report.assignment
-  const stamps = [when(report.created_at), when(a?.assigned_at), report.status === 'in_progress' || report.status === 'resolved' ? 'Work started' : null, when(a?.resolved_at)]
-  const who = [report.reporter?.full_name ?? 'A neighbor', a ? `Assigned to ${a.worker.full_name}` : 'Waiting for a worker', null, null]
+  const crew = report.assignments
+  const stamps = [when(report.created_at), when(crew[0]?.assigned_at ?? a?.assigned_at), report.status === 'in_progress' || report.status === 'resolved' ? 'Work started' : null, when(a?.resolved_at)]
+  const who = [report.reporter?.full_name ?? 'A neighbor', crew.length ? `Assigned to ${nameList(crew.map((c) => c.worker.full_name))}` : 'Waiting for a worker', null, null]
   return (
     <ol className="space-y-0">
       {STATUS_ORDER.map((s, i) => {

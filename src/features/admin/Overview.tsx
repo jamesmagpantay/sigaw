@@ -18,7 +18,7 @@ export default function AdminOverview() {
 
   const m = useMemo(() => {
     const rs = reports.data ?? []
-    const resolved = rs.filter((r) => r.assignment?.resolved_at)
+    const resolved = rs.filter((r) => r.status === 'resolved' && r.assignment?.resolved_at)
     const weekAgo = subDays(now, 7)
     const hours = resolved.map((r) => differenceInHours(new Date(r.assignment!.resolved_at!), new Date(r.created_at)))
     const w0 = startOfWeek(now, { weekStartsOn: 1 })

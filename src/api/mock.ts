@@ -4,6 +4,7 @@ import { useMockDb } from '@/store/mockDb'
 import { routeToArea } from '@/data/areas'
 import { haversineMeters, MERGE_RADIUS_M, mainPhotosFirst, maxTier, radiusForCount, tierForCount } from '@/lib/cluster'
 import { JobError } from '@/lib/jobError'
+import { activeCrew, leadOf } from '@/lib/crew'
 import { cityOfArea, cityOfReport, metersFromArea, NEARBY_M } from '@/lib/nearby'
 import { periodStart } from '@/lib/payPeriod'
 import { useSession } from '@/store/session'
@@ -16,16 +17,16 @@ const newId = () => `${Date.now().toString(16)}-${(counter++).toString(16)}-4000
 const areaOf = (id: string | null) => db().areas.find((a) => a.area_id === id) ?? null
 
 const OTHER_CITY = 'This job is in another city. Only workers of that city can take it.'
-/** The assignment in force: the newest one that was not replaced. */
-const currentAssignment = (report_id: string): Assignment | undefined =>
-  db().assignments.filter((a) => a.report_id === report_id && !a.replaced_at).sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
+/** Everyone on the job: assignments that were not replaced. */
+const crewOf = (report_id: string): Assignment[] => activeCrew(db().assignments.filter((a) => a.report_id === report_id))
 const newAssignment = (report_id: string, worker_id: string, assigned_at: string): Assignment =>
   ({ assignment_id: newId(), report_id, worker_id, assigned_at, action_taken: null, proof_photo_url: null, resolved_at: null, replaced_at: null })
 
-/** Start and resolve only work for the worker who holds the job now. */
+/** Start and resolve only work for a worker who is on the job and has not finished their part. */
 function requireHolder(report_id: string): Assignment {
-  const a = currentAssignment(report_id)
-  if (!a || a.worker_id !== useSession.getState().user?.user_id) throw new JobError('This job is no longer assigned to you.')
+  const a = crewOf(report_id).find((x) => x.worker_id === useSession.getState().user?.user_id)
+  if (!a) throw new JobError('This job is no longer assigned to you.')
+  if (a.resolved_at) throw new JobError('You already finished your part of this job.')
   return a
 }
 
@@ -34,7 +35,7 @@ function view(r: Report): ReportView {
   const me = useSession.getState().user
   const known = me?.role === 'admin' || (!!r.user_id && r.user_id === me?.user_id)
   const { users, photos, entries } = db()
-  const asg = currentAssignment(r.report_id)
+  const crew = crewOf(r.report_id).map((a) => ({ ...a, worker: users.find((u) => u.user_id === a.worker_id)! }))
   const area = areaOf(r.area_id)
   const own = photos.filter((p) => p.report_id === r.report_id).sort(mainPhotosFirst)
   return {
@@ -46,7 +47,8 @@ function view(r: Report): ReportView {
     photos: own,
     entries: entries.filter((e) => e.report_id === r.report_id).sort((a, b) => a.created_at.localeCompare(b.created_at))
       .map((e) => ({ ...e, photos: own.filter((p) => p.entry_id === e.entry_id) })),
-    assignment: asg ? { ...asg, worker: users.find((u) => u.user_id === asg.worker_id)! } : null,
+    assignment: leadOf(crew, me?.user_id, r.status),
+    assignments: crew,
   }
 }
 
@@ -144,22 +146,42 @@ export const mockApi: Api = {
     const worker = db().users.find((u) => u.user_id === worker_id && u.role === 'worker')
     if (!rep || !worker) throw new JobError('This report or worker no longer exists.')
     if (rep.status === 'resolved') throw new JobError('This report has already been resolved.')
-    const active = currentAssignment(report_id)
-    if ((active?.worker_id ?? null) !== current) {
-      const name = db().users.find((u) => u.user_id === active?.worker_id)?.full_name
-      throw new JobError(name ? `${name} is now on this job. Nothing was changed.` : 'The worker on this job changed. Check it and try again.')
-    }
-    if (current === worker_id) throw new JobError('This worker is already on this job.')
+    const crew = crewOf(report_id)
+    const holder = current ? crew.find((a) => a.worker_id === current) : undefined
+    if (current && !holder) throw new JobError('That worker is no longer on this job. Nothing was changed.')
+    if (!current && crew.length) throw new JobError('This job already has a crew. Check it and try again.')
+    if (holder?.resolved_at) throw new JobError('That worker has already finished their part.')
+    if (crew.some((a) => a.worker_id === worker_id)) throw new JobError('This worker is already on this job.')
     if (cityOfArea(worker.area_id) !== cityOfReport(rep)) throw new JobError(OTHER_CITY)
     const now = new Date().toISOString()
     const note = (user_id: string, message: string): Notification => ({ notif_id: newId(), user_id, alert_id: null, report_id, message, is_read: false, sent_at: now })
+    const others = crew.filter((a) => a !== holder).length
     commit((d) => ({
-      assignments: [...d.assignments.map((a) => (a === active ? { ...a, replaced_at: now } : a)), newAssignment(report_id, worker_id, now)],
-      reports: d.reports.map((r) => (r.report_id === report_id ? { ...r, status: 'assigned' } : r)),
+      assignments: [...d.assignments.map((a) => (a === holder ? { ...a, replaced_at: now } : a)), newAssignment(report_id, worker_id, now)],
+      // With nobody else on the job the new worker starts from the beginning.
+      reports: d.reports.map((r) => (r.report_id === report_id && !others ? { ...r, status: 'assigned' } : r)),
       notifications: [
-        note(rep.user_id, 'A worker has been assigned to your report.'), note(worker_id, 'You have a new assignment.'),
-        ...(active ? [note(active.worker_id, 'One of your jobs was given to another worker.')] : []), ...d.notifications,
+        ...(!crew.length ? [note(rep.user_id, 'A worker has been assigned to your report.')] : []), note(worker_id, 'You have a new assignment.'),
+        ...(holder ? [note(holder.worker_id, 'One of your jobs was given to another worker.')] : []), ...d.notifications,
       ],
+    }))
+    return delay(undefined)
+  },
+
+  addWorker: async (report_id, worker_id) => {
+    const rep = db().reports.find((r) => r.report_id === report_id)
+    const worker = db().users.find((u) => u.user_id === worker_id && u.role === 'worker')
+    if (!rep || !worker) throw new JobError('This report or worker no longer exists.')
+    if (rep.status === 'resolved') throw new JobError('This report has already been resolved.')
+    if (crewOf(report_id).some((a) => a.worker_id === worker_id)) throw new JobError('This worker is already on this job.')
+    if (cityOfArea(worker.area_id) !== cityOfReport(rep)) throw new JobError(OTHER_CITY)
+    const now = new Date().toISOString()
+    const first = rep.status === 'pending'
+    const note = (user_id: string, message: string): Notification => ({ notif_id: newId(), user_id, alert_id: null, report_id, message, is_read: false, sent_at: now })
+    commit((d) => ({
+      assignments: [...d.assignments, newAssignment(report_id, worker_id, now)],
+      reports: d.reports.map((r) => (r.report_id === report_id && first ? { ...r, status: 'assigned' } : r)),
+      notifications: [...(first ? [note(rep.user_id, 'A worker has been assigned to your report.')] : []), note(worker_id, 'You have a new assignment.'), ...d.notifications],
     }))
     return delay(undefined)
   },
@@ -170,7 +192,7 @@ export const mockApi: Api = {
     if (me?.role !== 'worker') throw new JobError('Only workers can accept jobs.')
     if (!me.area_id) throw new JobError('You have no assigned area yet.')
     if (!rep) throw new JobError('This report no longer exists.')
-    if (rep.status !== 'pending' || currentAssignment(report_id)) throw new JobError('Another worker already accepted this job.')
+    if (rep.status !== 'pending' || crewOf(report_id).length) throw new JobError('Another worker already accepted this job.')
     if (metersFromArea(me.area_id, rep.latitude, rep.longitude) > NEARBY_M) throw new JobError('This report is too far from your assigned area.')
     if (cityOfArea(me.area_id) !== cityOfReport(rep)) throw new JobError(OTHER_CITY)
     const now = new Date().toISOString()
@@ -187,7 +209,7 @@ export const mockApi: Api = {
 
   startWork: async (report_id) => {
     requireHolder(report_id)
-    commit((d) => ({ reports: d.reports.map((r) => (r.report_id === report_id ? { ...r, status: 'in_progress' } : r)) }))
+    commit((d) => ({ reports: d.reports.map((r) => (r.report_id === report_id && r.status === 'assigned' ? { ...r, status: 'in_progress' } : r)) }))
     return delay(undefined)
   },
 
@@ -196,13 +218,16 @@ export const mockApi: Api = {
     const now = new Date().toISOString()
     commit((d) => {
       const rep = d.reports.find((r) => r.report_id === report_id)!
+      const assignments = d.assignments.map((a) => (a === held ? { ...a, action_taken, proof_photo_url, resolved_at: now } : a))
+      // The report is resolved when everyone on the job has finished their part.
+      const allDone = activeCrew(assignments.filter((a) => a.report_id === report_id)).every((a) => a.resolved_at)
       return {
-        assignments: d.assignments.map((a) => (a === held ? { ...a, action_taken, proof_photo_url, resolved_at: now } : a)),
-        reports: d.reports.map((r) => (r.report_id === report_id ? { ...r, status: 'resolved' } : r)),
-        notifications: [
+        assignments,
+        reports: d.reports.map((r) => (r.report_id === report_id && allDone ? { ...r, status: 'resolved' } : r)),
+        notifications: allDone ? [
           { notif_id: newId(), user_id: rep.user_id, alert_id: null, report_id, message: 'Your report was resolved. See the proof photo.', is_read: false, sent_at: now },
           ...d.notifications,
-        ],
+        ] : d.notifications,
       }
     })
     return delay(undefined, 500)
@@ -241,7 +266,7 @@ export const mockApi: Api = {
     const status = new Map(reports.map((r) => [r.report_id, r.status]))
     return delay(users.filter((u) => u.role === 'worker').map((w) => {
       const mine = assignments.filter((a) => a.worker_id === w.user_id && !a.replaced_at)
-      const resolved = mine.filter((a) => status.get(a.report_id) === 'resolved').length
+      const resolved = mine.filter((a) => a.resolved_at || status.get(a.report_id) === 'resolved').length
       return { ...w, area: areaOf(w.area_id), open: mine.length - resolved, resolved }
     }))
   },

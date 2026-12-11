@@ -56,7 +56,9 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
   useEffect(() => { body.current?.scrollTo({ top: 0 }) }, [r.status])
 
   const mine = standing === 'mine'
-  const finishing = mine && r.status === 'in_progress'
+  // Their own part is done, though teammates may still be working.
+  const myDone = mine && !!r.assignment?.resolved_at
+  const finishing = mine && !myDone && r.status === 'in_progress'
 
   let step: Step | null = null
   if (standing === 'open') {
@@ -114,7 +116,7 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
       </header>
 
       <div ref={body} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">
-        {mine ? <Steps status={r.status} /> : <StatusBadge status={r.status} />}
+        {mine ? <Steps status={myDone ? 'resolved' : r.status} /> : <StatusBadge status={r.status} />}
 
         {finishing && (
           <form id="proof-form" onSubmit={go} className="space-y-4 transition-[opacity,translate] duration-200 ease-smooth starting:translate-y-1.5 starting:opacity-0">
@@ -130,9 +132,10 @@ export function JobDetail({ report: r, standing, meters, draft, onDraft, onClose
           </form>
         )}
 
-        {mine && r.status === 'resolved' && r.assignment?.resolved_at && (
+        {myDone && r.assignment?.resolved_at && (
           <section className="rounded-lg bg-st-resolved-bg/50 p-3 transition-[opacity,translate] duration-200 ease-smooth starting:translate-y-1.5 starting:opacity-0">
-            <h3 className="flex items-center gap-2 font-sans text-sm font-semibold tracking-normal text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />Resolved {format(new Date(r.assignment.resolved_at), 'MMM d, h:mm a')}</h3>
+            <h3 className="flex items-center gap-2 font-sans text-sm font-semibold tracking-normal text-st-resolved"><CheckCircle2 className="size-4" aria-hidden="true" />{r.status === 'resolved' ? 'Resolved' : 'You finished your part'} {format(new Date(r.assignment.resolved_at), 'MMM d, h:mm a')}</h3>
+            {r.status !== 'resolved' && <p className="mt-1.5 text-sm text-ink-2">Other workers are still on this job. It is resolved when they finish too.</p>}
             {r.assignment.action_taken && <p className="mt-1.5 text-sm">{r.assignment.action_taken}</p>}
             {r.assignment.proof_photo_url && <img src={r.assignment.proof_photo_url} alt="Your proof photo" className="mt-3 aspect-[3/2] w-full rounded-md object-cover" />}
           </section>

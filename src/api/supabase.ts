@@ -1,3 +1,4 @@
+import { activeCrew, leadOf } from '@/lib/crew'
 import type { Alert, Area, AppUser, Assignment, HazardCategory, Notification, Payroll, Report, ReportEntry, ReportPhoto } from '@/types'
 import type { Api, ReportView } from '@/api/types'
 import { supabase } from '@/lib/supabase'
@@ -44,10 +45,11 @@ async function toView(rows: Row[]): Promise<ReportView[]> {
   let names = strangers.length ? await loadHelpers() : new Map<string, string>()
   // A worker who took the job since the last look is not in the cached names yet.
   if (strangers.some((id) => !names.has(id))) { helpers = null; names = await loadHelpers() }
+  const me = (await sb().auth.getSession()).data.session?.user.id
   const worker = (id: string): AppUser => byId.get(id) ?? { user_id: id, area_id: null, full_name: names.get(id) ?? 'an LGU worker', email: '', role: 'worker' }
   return rows.map(({ report_photo, assignment, report_entry, ...r }) => {
     const photos = [...report_photo].sort(mainPhotosFirst)
-    const latest = assignment.filter((a) => !a.replaced_at).sort((a, b) => b.assigned_at.localeCompare(a.assigned_at))[0]
+    const crew = activeCrew(assignment).map((a) => ({ ...a, worker: worker(a.worker_id) }))
     return {
       ...r,
       category: categories.find((c) => c.category_id === r.category_id)!,
@@ -56,7 +58,8 @@ async function toView(rows: Row[]): Promise<ReportView[]> {
       photos,
       entries: [...report_entry].sort((a, b) => a.created_at.localeCompare(b.created_at))
         .map((e) => ({ ...e, photos: photos.filter((p) => p.entry_id === e.entry_id) })),
-      assignment: latest ? { ...latest, worker: worker(latest.worker_id) } : null,
+      assignment: leadOf(crew, me, r.status),
+      assignments: crew,
     }
   })
 }
@@ -84,13 +87,13 @@ async function currentAssignmentId(report_id: string): Promise<string> {
  * accept_report() and assign_report() lock the report, so two people cannot give out the same job at once.
  * Their refusals (P0001) are written for the user; a unique index (23505) is the last line of defense.
  */
-async function jobCall(fn: 'accept_report' | 'assign_report', args: Record<string, string | null>): Promise<void> {
+async function jobCall(fn: 'accept_report' | 'assign_report' | 'add_report_worker', args: Record<string, string | null>): Promise<void> {
   const { error } = await sb().rpc(fn, args)
   bump() // also after a refusal, so the screen shows who has the job now
   if (!error) return
   if (error.code === 'P0001') throw new JobError(error.message)
   if (error.code === '23505') throw new JobError('Another worker already has this job.')
-  if (error.code === 'PGRST202') throw new JobError('Job assignment is not set up on the server yet (database migration 004).')
+  if (error.code === 'PGRST202') throw new JobError(`Job assignment is not set up on the server yet (database migration ${fn === 'add_report_worker' ? '009' : '004'}).`)
   throw new Error(error.message)
 }
 
@@ -159,6 +162,7 @@ export const supabaseApi: Api = {
   },
 
   assignWorker: (report_id, worker_id, current) => jobCall('assign_report', { p_report: report_id, p_worker: worker_id, p_current: current }),
+  addWorker: (report_id, worker_id) => jobCall('add_report_worker', { p_report: report_id, p_worker: worker_id }),
   acceptReport: (report_id) => jobCall('accept_report', { p_report: report_id }),
   async startWork(report_id) {
     await currentAssignmentId(report_id)
@@ -196,10 +200,10 @@ export const supabaseApi: Api = {
 
   async listWorkers() {
     const { areas, users } = await loadRefs()
-    const rows = ok(await sb().from('assignment').select('*, report!inner(status)')) as unknown as { worker_id: string; replaced_at: string | null; report: { status: string } }[]
+    const rows = ok(await sb().from('assignment').select('*, report!inner(status)')) as unknown as { worker_id: string; replaced_at: string | null; resolved_at: string | null; report: { status: string } }[]
     return users.filter((u) => u.role === 'worker').map((w) => {
       const mine = rows.filter((r) => r.worker_id === w.user_id && !r.replaced_at)
-      const resolved = mine.filter((r) => r.report.status === 'resolved').length
+      const resolved = mine.filter((r) => r.resolved_at || r.report.status === 'resolved').length
       return { ...w, area: areas.find((a) => a.area_id === w.area_id) ?? null, open: mine.length - resolved, resolved }
     })
   },

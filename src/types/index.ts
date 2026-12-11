@@ -28,7 +28,7 @@ export interface ReportPhoto { photo_id: string; report_id: string; entry_id: st
 export interface Assignment {
   assignment_id: string; report_id: string; worker_id: string; assigned_at: string
   action_taken: string | null; proof_photo_url: string | null; resolved_at: string | null
-  /** Set when the LGU gave the job to someone else. A report has at most one assignment that is neither replaced nor resolved. */
+  /** Set when the LGU took this worker off the job. Several workers can be on one report; only the LGU adds them. */
   replaced_at: string | null
 }
 export interface Alert {

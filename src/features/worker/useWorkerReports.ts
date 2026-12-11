@@ -28,7 +28,8 @@ export function useWorkerReports(worker: AppUser, here: LatLng | null) {
       api.listReports({ worker_id: worker.user_id }),
       bbox ? api.listReportsInViewport({ bbox, zoom: 14, status: ['pending', 'assigned', 'in_progress'] }) : [],
     ])
-    const jobs = own.filter((r) => r.status !== 'resolved' && standingOf(r, worker) === 'mine')
+    // A worker who finished their part has nothing left to do, even while teammates are still working.
+    const jobs = own.filter((r) => r.status !== 'resolved' && standingOf(r, worker) === 'mine' && !r.assignment?.resolved_at)
     const ids = new Set(jobs.map((r) => r.report_id))
     const near = around.filter((r) => !ids.has(r.report_id) && cityOfReport(r) === cityOfArea(worker.area_id) && metersFromArea(worker.area_id, r.latitude, r.longitude) <= NEARBY_M)
     return { jobs, near }
