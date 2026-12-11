@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { ArrowRight, Box, Check, ChevronUp, Clock, RefreshCw, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Box, Check, ChevronUp, Clock, LocateFixed, RefreshCw, type LucideIcon } from 'lucide-react'
 import { STA_MESA_CENTER, BEARING_3D, PITCH_3D } from '@/lib/mapConfig'
 import { STATUS_META, STATUS_ORDER } from '@/lib/status'
 import { cn } from '@/lib/cn'
 import { createMap, emphasizeZone, flyToUser, setupLayers } from '@/components/mapKit'
 import { HAZARD_LOOKS } from '@/lib/hazardZone'
+import { useRecenter } from '@/lib/useRecenter'
 import { useReportLayer } from '@/lib/useReportLayer'
 import { useViewportReports } from '@/lib/useViewportReports'
 import type { ReportView } from '@/api'
@@ -43,13 +44,24 @@ const PIN_ICONS: Record<ReportView['status'], LucideIcon> = { pending: Clock, as
 /** Small round-cornered card used for the legend and the 3D switch. */
 const card = 'rounded-lg border border-line bg-surface/95 shadow-pop backdrop-blur-sm'
 
-export function AwarenessMap({ pinned, only, home, padding, selectedId, highlightId, onSelect, picking, onPin, onView, focus, overlay, className }: {
+function RecenterButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-busy={busy} aria-label="Go to my location" title="Go to my location"
+      className="grid w-11 shrink-0 place-items-center self-stretch rounded-r-lg border-l border-line text-ink-2 transition-[background-color,color] duration-150 ease-out-expo hover:bg-sunken hover:text-brand-700 active:bg-sunken">
+      <LocateFixed className={cn('size-[18px]', busy && 'motion-safe:animate-pulse text-brand-600')} aria-hidden="true" />
+    </button>
+  )
+}
+
+export function AwarenessMap({ pinned, only, home, recenterArea, padding, selectedId, highlightId, onSelect, picking, onPin, onView, focus, overlay, className }: {
   /** Always shown on the map (for example the citizen's own reports), in addition to whatever is in view. */
   pinned?: ReportView[]
   /** Show exactly these reports instead of loading whatever is in view. Keep the array stable between renders. */
   only?: ReportView[]
   /** Open on this area and outline it more strongly. */
   home?: { areaId: string; center: LatLng }
+  /** Shows a button beside the 3D switch that goes to the user's location, or to this area when that is unavailable. */
+  recenterArea?: string | null
   /** Map edges covered by a panel, so centered points land in the visible part. */
   padding?: maplibregl.PaddingOptions
   selectedId?: string | null
@@ -141,6 +153,9 @@ export function AwarenessMap({ pinned, only, home, padding, selectedId, highligh
     if (map && focus) map.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? Math.max(map.getZoom(), 17), duration: 700 })
   }, [map, focus])
 
+  const { recenter, busy: locating, note } = useRecenter(map, recenterArea)
+  const canRecenter = recenterArea !== undefined
+
   function toggleTilt() {
     const next = !tilted
     setTilted(next)
@@ -182,18 +197,28 @@ export function AwarenessMap({ pinned, only, home, padding, selectedId, highligh
               </div>
             </div>
           </div>
-          <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} className={cn(card, 'flex items-center justify-between gap-3 px-4 py-3 text-sm font-semibold hover:bg-surface')}>
-            <span className="flex items-center gap-3"><Box className="size-[18px] text-ink-2" aria-hidden="true" />3D View</span>
-            <span aria-hidden="true" className={cn('relative h-6 w-11 rounded-full transition-colors', tilted ? 'bg-brand-600' : 'bg-line-strong')}>
-              <span className={cn('absolute top-0.5 size-5 left-0.5 rounded-full bg-white shadow transition-transform duration-200 ease-smooth', tilted && 'translate-x-5')} />
-            </span>
-          </button>
+          <div className={cn(card, 'flex')}>
+            <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm font-semibold hover:bg-surface">
+              <span className="flex items-center gap-3"><Box className="size-[18px] text-ink-2" aria-hidden="true" />3D View</span>
+              <span aria-hidden="true" className={cn('relative h-6 w-11 rounded-full transition-colors', tilted ? 'bg-brand-600' : 'bg-line-strong')}>
+                <span className={cn('absolute top-0.5 size-5 left-0.5 rounded-full bg-white shadow transition-transform duration-200 ease-smooth', tilted && 'translate-x-5')} />
+              </span>
+            </button>
+            {canRecenter && <RecenterButton busy={locating} onClick={recenter} />}
+          </div>
         </div>
       )}
-      <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} aria-label="3D view"
-        className={cn(card, 'absolute right-3 top-[var(--map-tilt-top,4.75rem)] z-10 inline-flex h-10 items-center gap-2 px-3 text-sm font-semibold lg:hidden', picking && 'hidden')}>
-        <Box className="size-4" aria-hidden="true" />{tilted ? '3D' : '2D'}
-      </button>
+      <div className={cn(card, 'absolute right-3 top-[var(--map-tilt-top,4.75rem)] z-10 flex h-11 lg:hidden', picking && 'hidden')}>
+        <button type="button" role="switch" aria-checked={tilted} onClick={toggleTilt} aria-label="3D view" className="inline-flex items-center gap-2 rounded-lg px-3 text-sm font-semibold">
+          <Box className="size-4" aria-hidden="true" />{tilted ? '3D' : '2D'}
+        </button>
+        {canRecenter && <RecenterButton busy={locating} onClick={recenter} />}
+      </div>
+      {canRecenter && !picking && (
+        <div role="status" className="pointer-events-none absolute right-3 top-[calc(var(--map-tilt-top,4.75rem)+3.25rem)] z-10 max-w-[min(18rem,calc(100%-1.5rem))] lg:bottom-4 lg:left-[17rem] lg:right-auto lg:top-auto">
+          {note && <p className={cn(card, 'px-3 py-2.5 text-sm text-ink-2 transition-[opacity,translate] duration-200 ease-smooth starting:translate-y-1.5 starting:opacity-0')}>{note}</p>}
+        </div>
+      )}
 
       {overlay}
 

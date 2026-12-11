@@ -33,7 +33,7 @@ export default function CitizenDashboard() {
 
   return (
     <div className={cn('awareness-map absolute inset-0 [--map-inset-bottom:4.5rem] md:[--map-inset-bottom:4.5rem]', reporting && '[--map-inset-bottom:17rem] md:[--map-inset-bottom:16rem]')}>
-      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} onPin={setPin} onView={setCenter} focus={focus} className="absolute inset-0 rounded-none border-0" />
+      <AwarenessMap pinned={mine.data} selectedId={selected?.report_id} onSelect={setSelected} picking={picking} onPin={setPin} onView={setCenter} focus={focus} recenterArea={user.area_id} className="absolute inset-0 rounded-none border-0" />
 
       {!reporting && (
         <>
