@@ -49,7 +49,7 @@ function Slip({ slip: p, onChanged }: { slip: PayrollView; onChanged: () => void
   async function respond(a: Parameters<typeof api.respondToPayment>[1]) {
     setBusy(true); setFail(null)
     try { await api.respondToPayment(p.payroll_id, a); setDisputing(false); setNote(''); onChanged() }
-    catch { setFail('Your answer was not saved. Try again.') }
+    catch (e) { setFail(`Your answer was not saved. ${/respond_to_payment|schema cache/i.test(String(e)) ? 'The server has not been updated for this yet (database migration 011).' : 'Try again.'}`) }
     finally { setBusy(false) }
   }
 
