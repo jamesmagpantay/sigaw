@@ -362,7 +362,7 @@ create policy report_insert on report for insert to authenticated
   with check (user_id = auth.uid());
 create policy report_update on report for update to authenticated
   using (app_role() = 'admin'
-         or exists (select 1 from assignment a where a.report_id = report.report_id and a.worker_id = auth.uid() and a.replaced_at is null));
+         or exists (select 1 from assignment a where a.report_id = report.report_id and a.worker_id = auth.uid() and a.replaced_at is null and a.resolved_at is null));
 
 create policy entry_read    on report_entry for select to authenticated using (true);
 create policy photo_read    on report_photo for select to authenticated using (true);
@@ -373,7 +373,9 @@ create policy asg_read      on assignment for select to authenticated
          or exists (select 1 from report r where r.report_id = assignment.report_id and r.user_id = auth.uid()));
 create policy asg_admin     on assignment for insert to authenticated with check (app_role() = 'admin');
 create policy asg_update    on assignment for update to authenticated
-  using ((worker_id = auth.uid() and replaced_at is null) or app_role() = 'admin');
+  using ((worker_id = auth.uid() and replaced_at is null and resolved_at is null) or app_role() = 'admin')
+  -- A finished job is a record: the worker can resolve it once, then not change it.
+  with check ((worker_id = auth.uid() and replaced_at is null) or app_role() = 'admin');
 
 create policy alert_read    on alert for select to authenticated
   using (area_id = app_area() or app_role() = 'admin');

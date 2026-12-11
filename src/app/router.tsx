@@ -15,7 +15,8 @@ const MyReports = lazy(() => import('@/features/citizen/MyReports'))
 const ReportDetail = lazy(() => import('@/features/citizen/ReportDetail'))
 const Notifications = lazy(() => import('@/features/citizen/Notifications'))
 const WorkerMap = lazy(() => import('@/features/worker/WorkerMap'))
-const WorkAndPay = lazy(() => import('@/features/worker/WorkAndPay'))
+const WorkerHistory = lazy(() => import('@/features/worker/History'))
+const WorkerPay = lazy(() => import('@/features/worker/Pay'))
 const AdminReports = lazy(() => import('@/features/admin/Reports'))
 const AdminOverview = lazy(() => import('@/features/admin/Overview'))
 const AdminMap = lazy(() => import('@/features/admin/AdminMap'))
@@ -33,10 +34,11 @@ const PAGES: Record<Role, Record<string, React.ReactNode>> = {
     notifications: <Notifications />,
   },
   worker: {
-    record: <WorkAndPay />,
-    // Old addresses, now one page.
-    history: <Navigate to="/worker/record" replace />,
-    payroll: <Navigate to="/worker/record" replace />,
+    history: <WorkerHistory />,
+    pay: <WorkerPay />,
+    // Old addresses.
+    record: <Navigate to="/worker/history" replace />,
+    payroll: <Navigate to="/worker/pay" replace />,
     notifications: <Notifications base="/worker" />,
   },
   admin: { '': <AdminOverview />, reports: <AdminReports />, map: <AdminMap />, alerts: <AdminAlerts />, payroll: <AdminPayroll />, workers: <AdminWorkers />, users: <AdminUsers />, settings: <AdminSettings /> },

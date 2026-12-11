@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Map, ClipboardList, Bell, Wallet,
-  Users, Megaphone, HardHat, Settings2, type LucideIcon,
+  Users, Megaphone, HardHat, Settings2, History, type LucideIcon,
 } from 'lucide-react'
 import type { Role } from '@/types'
 
@@ -14,7 +14,8 @@ export const NAV: Record<Role, NavItem[]> = {
   ],
   worker: [
     { to: '/worker', label: 'Jobs map', icon: Map, end: true },
-    { to: '/worker/record', label: 'Work and pay', icon: Wallet },
+    { to: '/worker/history', label: 'History', icon: History },
+    { to: '/worker/pay', label: 'Pay', icon: Wallet },
     { to: '/worker/notifications', label: 'Notifications', icon: Bell },
   ],
   admin: [
